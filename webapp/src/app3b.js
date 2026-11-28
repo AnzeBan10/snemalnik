@@ -54,7 +54,6 @@ const GCAND = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
 function aiProv() { return S.gkey ? 'gemini' : null; }
 async function aiCall(parts, o = {}) {
   if (!S.gkey) throw new AIError('AI ključ še ni nastavljen (Nastavitve → Umetna inteligenca).', 'nokey');
-  if (navigator.onLine === false) throw new AIError('Ni internetne povezave.', 'offline');
   return geminiCall(parts, o);
 }
 const waitFor = (ms, sig) => new Promise((ok, no) => {
@@ -68,6 +67,36 @@ function retryMs(d, att) {
   } catch (e) { }
   return Math.min(40000, 4000 * Math.pow(2, att));
 }
+/* bere Gemini odgovor, ki prihaja sproti (SSE), in sproti kliče o.onText(besedilo do zdaj) */
+async function readGeminiStream(r, o, arm) {
+  const rd = r.body.getReader(), dec = new TextDecoder();
+  let buf = '', text = '', fr = '', block = '', gm = null;
+  const onLine = line => {
+    line = line.trim(); if (line.indexOf('data:') !== 0) return;
+    let j; try { j = JSON.parse(line.slice(5)); } catch (e) { return; }
+    if (j.error) throw new AIError('Napaka Gemini: ' + (j.error.message || 'neznana napaka'), 'api');
+    if (j.promptFeedback && j.promptFeedback.blockReason) block = j.promptFeedback.blockReason;
+    const c = j.candidates && j.candidates[0]; if (!c) return;
+    if (c.finishReason) fr = c.finishReason;
+    if (c.groundingMetadata) gm = c.groundingMetadata;
+    const add = ((c.content && c.content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
+    if (add) { text += add; try { o.onText(text); } catch (e) { } }
+  };
+  try {
+    for (; ;) {
+      arm(60000);
+      const { done, value } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i; while ((i = buf.indexOf('\n')) >= 0) { onLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
+    }
+    if (buf.trim()) onLine(buf);
+  } catch (e) {
+    if (e instanceof AIError || e.name === 'AbortError' || !text.trim()) throw e;
+    return { text: text + '\n\n*(odgovor se je prekinil)*', gm };
+  }
+  if (!text.trim()) throw new AIError(block ? 'Google je zavrnil obdelavo vsebine (' + block + ').' : fr === 'SAFETY' ? 'Google je zavrnil obdelavo vsebine.' : 'Model je vrnil prazen odgovor.', 'empty');
+  return { text, gm };
+}
 async function geminiCall(parts, o) {
   const body = {
     contents: o.contents || [{ role: 'user', parts: parts.map(p => p.text != null ? { text: p.text } : { inlineData: { mimeType: p.mime, data: p.b64 } }) }],
@@ -78,27 +107,46 @@ async function geminiCall(parts, o) {
   if (o.tools) body.tools = o.tools.map(t => Object.assign({}, t));
   const pref = S.gpref === 'fast' ? ['gemini-flash-lite-latest'] : S.gpref === 'pro' ? ['gemini-pro-latest'] : [];
   const models = (o.models || [...pref, S.gmodel, ...GCAND]).filter((m, i, a) => m && a.indexOf(m) === i);
-  let last;
+  let last, think = !!o.fast;     // fast: kratka opravila brez dolgega »razmišljanja« (hitrejši odgovor)
+  const tmo = o.timeout || (o.fast ? 90000 : 240000);
   for (const model of models) {
     for (let att = 0; att < 4; att++) {
-      let r, d;
+      if (think && !/pro/i.test(model)) body.generationConfig.thinkingConfig = { thinkingBudget: 0 }; else delete body.generationConfig.thinkingConfig;
+      let r, d, tOut = false; const t0 = Date.now(), ctl = new AbortController();
+      const onAb = () => ctl.abort();
+      if (o.signal) { if (o.signal.aborted) throw new DOMException('Preklicano', 'AbortError'); o.signal.addEventListener('abort', onAb, { once: true }); }
+      let tm = 0; const arm = ms => { clearTimeout(tm); tm = setTimeout(() => { tOut = true; ctl.abort(); }, ms); };
+      const clean = () => { clearTimeout(tm); if (o.signal) o.signal.removeEventListener('abort', onAb); };
+      const url = GBASE + 'models/' + model + (o.onText ? ':streamGenerateContent?alt=sse&key=' : ':generateContent?key=') + encodeURIComponent(S.gkey);
+      const fin = (text, g) => {
+        if (!o.models && !pref.length && S.gmodel !== model) { S.gmodel = model; saveS(); }
+        if (o.meta) {
+          o.meta.model = model; o.meta.ms = Date.now() - t0;
+          if (g) { o.meta.src = (g.groundingChunks || []).map(x => x.web).filter(Boolean).map(w => ({ t: w.title || w.uri, u: w.uri })); o.meta.q = g.webSearchQueries || []; }
+        }
+        return text;
+      };
       try {
-        r = await fetch(GBASE + 'models/' + model + ':generateContent?key=' + encodeURIComponent(S.gkey), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: o.signal });
+        arm(tmo);
+        r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
+        if (r.ok && o.onText) { const st = await readGeminiStream(r, o, arm); clean(); return fin(st.text, st.gm); }
         d = await r.json().catch(() => ({}));
-      } catch (e) { if (e.name === 'AbortError') throw e; throw new AIError('Povezava z Googlom ni uspela. Preveri internet.', 'net'); }
+        clean();
+      } catch (e) {
+        clean();
+        if (tOut) throw new AIError('Google se ni odzval v ' + Math.round((Date.now() - t0) / 1000) + ' s. Poskusi znova ali v Nastavitve AI izberi hitrejši model.', 'timeout');
+        if (e && (e.name === 'AbortError' || e instanceof AIError)) throw e;
+        throw new AIError('Povezava z Googlom ni uspela (' + ((e && e.message) || 'napaka') + ' po ' + Math.round((Date.now() - t0) / 1000) + ' s' + (navigator.onLine === false ? '; naprava javlja, da ni omrežja' : '') + '). Preveri internet in poskusi znova.', 'net');
+      }
       if (r.ok) {
         const c = d.candidates && d.candidates[0];
         if (!c) { const br = d.promptFeedback && d.promptFeedback.blockReason; throw new AIError(br ? 'Google je zavrnil obdelavo vsebine (' + br + ').' : 'Model ni vrnil odgovora.', 'empty'); }
         const t = ((c.content && c.content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
         if (!t.trim()) throw new AIError(c.finishReason === 'SAFETY' ? 'Google je zavrnil obdelavo vsebine.' : 'Model je vrnil prazen odgovor.', 'empty');
-        if (!o.models && !pref.length && S.gmodel !== model) { S.gmodel = model; saveS(); }
-        if (o.meta) {
-          o.meta.model = model; const g = c.groundingMetadata;
-          if (g) { o.meta.src = (g.groundingChunks || []).map(x => x.web).filter(Boolean).map(w => ({ t: w.title || w.uri, u: w.uri })); o.meta.q = g.webSearchQueries || []; }
-        }
-        return t;
+        return fin(t, c.groundingMetadata);
       }
       const msg = (d.error && d.error.message) || ('HTTP ' + r.status);
+      if (think && r.status === 400 && /thinking/i.test(msg)) { think = false; att--; continue; }
       if (o.tools && body.tools && (r.status === 400 || r.status === 403 || r.status === 429) && /search|ground|tool|url.?context/i.test(msg)) {
         if (body.tools.length > 1) { body.tools = [body.tools[0]]; att--; continue; }
         last = new AIError('Iskanje po spletu ni na voljo (brezplačna kvota je porabljena ali ključ tega ne dovoli). Izklopi »Splet« ali poskusi jutri.', 'search'); break;

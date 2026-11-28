@@ -348,7 +348,7 @@ function aiSettings() {
     apply(); const res = $('#ai-res', w);
     if (!S.gkey) { res.textContent = 'Najprej vnesi ključ.'; return; }
     res.textContent = 'Preizkušam …';
-    try { await aiCall([{ text: 'Odgovori samo z besedo: V redu' }]); res.textContent = 'Gemini: deluje ✓'; }
+    try { const meta = {}; await aiCall([{ text: 'Odgovori samo z besedo: V redu' }], { fast: true, meta }); res.textContent = 'Gemini: deluje ✓ (' + (meta.ms / 1000).toFixed(1) + ' s, ' + meta.model + ')'; }
     catch (e) { res.textContent = 'Gemini: ' + e.message; }
   };
 }

@@ -11,7 +11,7 @@ const MODES = {
   plan: ['Načrt učenja', 'Si mentor za načrtovanje učenja. Če manjka podatek (rok, čas na dan, predznanje), ga vprašaj, sicer pripravi konkreten načrt po dnevih s cilji, časom in kratkimi ponovitvami.', 'načrt po dnevih'],
   math: ['Matematika in naloge', 'Naloge rešuj korak za korakom, vsak korak jasno razloži, na koncu navedi rezultat in ga preveri. Formule piši v preprostem besedilu (npr. x^2, a/b).', 'korak za korakom']
 };
-const A = { id: '', msgs: [], src: { k: 'none', id: '' }, mode: 'teacher', pend: [], busy: false, ctl: null, waitKey: false, tried: '', lastAbort: false };
+const A = { live: '', sraf: 0, id: '', msgs: [], src: { k: 'none', id: '' }, mode: 'teacher', pend: [], busy: false, ctl: null, waitKey: false, tried: '', lastAbort: false };
 let CH = [], readIdx = -1;
 function loadChats() {
   try { CH = JSON.parse(localStorage.getItem('snem_chats') || '[]'); if (!Array.isArray(CH)) CH = []; } catch (e) { CH = []; }
@@ -86,7 +86,10 @@ async function renderAi(scroll) {
   if (has) {
     box.innerHTML = '';
     A.msgs.forEach((m, k) => box.append(bubble(m, k)));
-    if (A.busy) { const t = document.createElement('div'); t.className = 'bub m typing'; t.innerHTML = '<i></i><i></i><i></i>'; box.append(t); }
+    if (A.busy) {
+      if (A.live) { const t = document.createElement('div'); t.className = 'bub m stream'; t.innerHTML = '<div class="md"></div>'; $('.md', t).innerHTML = mdHtml(A.live); box.append(t); }
+      else { const t = document.createElement('div'); t.className = 'bub m typing'; t.innerHTML = '<i></i><i></i><i></i>'; box.append(t); }
+    }
   }
   updChips();
   const si = await srcInfo();
@@ -103,6 +106,17 @@ async function renderAi(scroll) {
   $('#ai-send').classList.toggle('stop', A.busy);
   $('#ai-send').innerHTML = ic(A.busy ? 'stop' : 'send');
   if (scroll) setTimeout(() => { body.scrollTop = body.scrollHeight; }, 30);
+}
+/* sproti dopisuje odgovor, ki prihaja od Googla */
+function streamUi() {
+  if (A.sraf) return;
+  A.sraf = requestAnimationFrame(() => {
+    A.sraf = 0; if (cur !== 'ai' || !A.busy) return;
+    const box = $('#ai-msgs'); let el = $('.bub.stream', box);
+    if (!el) { const ty = $('.bub.typing', box); el = document.createElement('div'); el.className = 'bub m stream'; el.innerHTML = '<div class="md"></div>'; if (ty) ty.replaceWith(el); else box.append(el); }
+    $('.md', el).innerHTML = mdHtml(A.live);
+    const b = $('#ai-body'); if (b.scrollHeight - b.scrollTop - b.clientHeight < 220) b.scrollTop = b.scrollHeight;
+  });
 }
 function updChips() {
   $('#ai-modeb').textContent = 'Način: ' + (MODES[A.mode] || MODES.teacher)[0];
@@ -197,7 +211,8 @@ async function aiSend(text, opt = {}) {
     const hasUrl = /https?:\/\/\S+/i.test(text);
     const tools = S.aiWeb ? [{ google_search: {} }, ...(hasUrl ? [{ url_context: {} }] : [])] : hasUrl ? [{ url_context: {} }] : null;
     const meta = {};
-    const raw = await aiCall(null, { contents, sys, signal: A.ctl.signal, temp: 0.4, tools, models: tools ? ['gemini-2.5-flash', 'gemini-2.5-flash-lite', ...GCAND] : undefined, meta });
+    A.live = '';
+    const raw = await aiCall(null, { contents, sys, signal: A.ctl.signal, temp: 0.4, tools, models: tools ? ['gemini-2.5-flash', 'gemini-2.5-flash-lite', ...GCAND] : undefined, meta, fast: true, onText: t => { A.live = t; streamUi(); } });
     ans = cleanMd(raw);
     const seen = new Set(), srcs = [];
     (meta.src || []).forEach(s => { if (s && s.u && !seen.has(s.t + s.u)) { seen.add(s.t + s.u); srcs.push({ t: String(s.t || '').slice(0, 60), u: s.u }); } });
@@ -207,7 +222,7 @@ async function aiSend(text, opt = {}) {
     if (e && e.name === 'AbortError') { A.lastAbort = true; A.msgs.push({ r: 'e', t: 'Preklicano.' }); }
     else A.msgs.push({ r: 'e', t: (e && e.message) || 'Ni uspelo.', key: e && (e.code === 'key' || e.code === 'nokey') });
   }
-  A.busy = false; A.ctl = null; saveChat(); if (cur === 'ai') renderAi(true);
+  A.busy = false; A.ctl = null; A.live = ''; saveChat(); if (cur === 'ai') renderAi(true);
   if (ans && cur === 'ai' && (S.aiSpeak || opt.speak)) {
     const p = readMsg(A.msgs.length - 1);
     if (opt.speak) { const r = await p; if (r !== 'done' && r !== 'cancel') LV.fail = true; }
@@ -317,7 +332,7 @@ function listen(o = {}) {
 async function transcribeShort(pcm, signal) {
   const p = toRate(pcm, 16000); let mx = 0; for (const v of p.peaks) if (v > mx) mx = v;
   if (p.dur < 0.4 || mx < 0.02) return '';
-  try { return (await aiCall([{ text: TR_PROMPT }, { mime: 'audio/wav', b64: await blobB64(wavBlob(p)) }], { signal })).trim(); }
+  try { return (await aiCall([{ text: TR_PROMPT }, { mime: 'audio/wav', b64: await blobB64(wavBlob(p)) }], { signal, fast: true })).trim(); }
   catch (e) { if (e && e.code === 'empty') return ''; throw e; }
 }
 function micUi(st) {
@@ -456,7 +471,7 @@ async function aiKeyCheck(tries = 3) {
       A.tried = m[0]; A.waitKey = false; S.gkey = m[0]; saveS();
       const f = $('#ai-g'); if (f) f.value = S.gkey;
       toast('Ključ je najden v odložišču. Preizkušam …', 3000);
-      try { await aiCall([{ text: 'Odgovori samo z besedo: V redu' }]); closeDlg(); toast('AI je vklopljen ✓', 4000); if (cur === 'ai') renderAi(); }
+      try { await aiCall([{ text: 'Odgovori samo z besedo: V redu' }], { fast: true }); closeDlg(); toast('AI je vklopljen ✓', 4000); if (cur === 'ai') renderAi(); }
       catch (e) { S.gkey = ''; saveS(); dlg('Ključ ne deluje', '<p>' + esc(e.message || 'Napaka') + '</p>', [{ t: 'V redu' }]); }
       return;
     }

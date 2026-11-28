@@ -12,6 +12,15 @@ def gem(text): return {"candidates": [{"content": {"parts": [{"text": text}]}, "
 async def handler(route):
     req = route.request; url = req.url
     if 'generativelanguage' in url:
+        _orig = route.fulfill
+        async def _ful(**kw):
+            if 'streamGenerateContent' in url and kw.get('status') == 200:
+                d = json.loads(kw['body']); c = d['candidates'][0]; t = c['content']['parts'][0]['text']
+                h = max(1, len(t) // 2); c1 = {'candidates': [{'content': {'parts': [{'text': t[:h]}]}}]}
+                c2 = {'candidates': [{'content': {'parts': [{'text': t[h:]}]}, 'finishReason': 'STOP', **({'groundingMetadata': c['groundingMetadata']} if 'groundingMetadata' in c else {})}]}
+                kw['content_type'] = 'text/event-stream'; kw['body'] = 'data: ' + json.dumps(c1) + '\r\n\r\n' + 'data: ' + json.dumps(c2) + '\r\n\r\n'
+            await _orig(**kw)
+        route.fulfill = _ful
         body = json.loads(req.post_data); key = re.search(r'key=([^&]+)', url).group(1)
         contents = body['contents']; sysi = (body.get('systemInstruction') or {}).get('parts', [{}])[0].get('text', '')
         last = contents[-1]['parts'][-1].get('text', '')

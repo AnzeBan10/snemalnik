@@ -32,16 +32,27 @@ def gem(text, g=None):
 async def handler(route):
     req = route.request; url = req.url
     if 'generativelanguage' in url:
+        _orig = route.fulfill
+        async def _ful(**kw):
+            if 'streamGenerateContent' in url and kw.get('status') == 200:
+                d = json.loads(kw['body']); c = d['candidates'][0]; t = c['content']['parts'][0]['text']
+                h = max(1, len(t) // 2); c1 = {'candidates': [{'content': {'parts': [{'text': t[:h]}]}}]}
+                c2 = {'candidates': [{'content': {'parts': [{'text': t[h:]}]}, 'finishReason': 'STOP', **({'groundingMetadata': c['groundingMetadata']} if 'groundingMetadata' in c else {})}]}
+                kw['content_type'] = 'text/event-stream'; kw['body'] = 'data: ' + json.dumps(c1) + '\r\n\r\n' + 'data: ' + json.dumps(c2) + '\r\n\r\n'
+            await _orig(**kw)
+        route.fulfill = _ful
         body = json.loads(req.post_data); model = re.search(r'models/([^:]+):', url).group(1)
         contents = body['contents']; sysi = (body.get('systemInstruction') or {}).get('parts', [{}])[0].get('text', '')
         last = contents[-1]['parts'][-1].get('text', '')
         parts = [p for c in contents for p in c['parts']]
-        calls.append({'model': model, 'n': len(contents), 'sys': sysi, 'last': last, 'tools': body.get('tools'), 'mimes': [p['inlineData']['mimeType'] for p in parts if 'inlineData' in p], 'texts': [p.get('text', '') for p in parts if 'text' in p]})
+        calls.append({'think': (body.get('generationConfig') or {}).get('thinkingConfig'), 'stream': 'streamGenerateContent' in url, 'model': model, 'n': len(contents), 'sys': sysi, 'last': last, 'tools': body.get('tools'), 'mimes': [p['inlineData']['mimeType'] for p in parts if 'inlineData' in p], 'texts': [p.get('text', '') for p in parts if 'text' in p]})
         J = lambda status, d: route.fulfill(status=status, content_type='application/json', body=json.dumps(d))
         if 'V redu' in last: return await J(200, gem('V redu'))
         if any(t.startswith('Natančno prepiši') for t in [p.get('text', '') for p in parts]): return await J(200, gem('Kaj je mitoza?'))
         if 'FAILSEARCH' in last and body.get('tools'): return await J(400, {"error": {"message": "Search grounding is not supported for this model"}})
         if 'SLOW' in last: await asyncio.sleep(3)
+        if 'NETFAIL' in last: return await route.abort()
+        if 'NOTHINK' in last and (body.get('generationConfig') or {}).get('thinkingConfig'): return await J(400, {'error': {'message': 'Thinking budget is not supported for this model'}})
         if body.get('tools') and any('google_search' in t for t in body['tools']):
             return await J(200, gem('Danes je sončno.', {"groundingChunks": [{"web": {"uri": "https://vreme.arso.gov.si/x", "title": "arso.gov.si"}}, {"web": {"uri": "https://example.com/a", "title": "example.com"}}], "webSearchQueries": ["vreme danes"]}))
         return await J(200, gem('# Mitoza\n\nCelična delitev poteka v **štirih fazah**.\n\n- profaza\n- metafaza'))
@@ -109,10 +120,27 @@ async def main():
         # ponovi
         n0 = len(calls); await pg.click('#ai-msgs [data-a=regen]'); await pg.wait_for_timeout(900)
         ok('regenerate re-asks last question', len(calls) == n0 + 1 and calls[-1]['last'] == 'Še eno' and await pg.locator('#ai-msgs .bub.u').count() == 2, calls[-1]['last'])
+        # pretočni odgovor, brez razmišljanja, brez lažnega »ni interneta«
+        ok('chat uses streaming endpoint', calls[-1]['stream'])
+        ok('thinking disabled for chat', calls[-1]['think'] == {'thinkingBudget': 0}, calls[-1]['think'])
+        txt = await pg.inner_text('#ai-msgs .bub.m >> nth=-1')
+        ok('streamed chunks joined into one answer', 'Mitoza' in txt and 'fazah' in txt and 'metafaza' in txt, txt)
         # uredi
         await pg.click('#ai-msgs .bub.u [data-a=edit]'); await pg.wait_for_timeout(200)
         ok('edit puts text back and drops exchange', await pg.input_value('#ai-ta') == 'Še eno' and await pg.locator('#ai-msgs .bub.u').count() == 1)
         await pg.fill('#ai-ta', '')
+        n0 = len(calls); await pg.fill('#ai-ta', 'NOTHINK vprašanje'); await pg.click('#ai-send'); await pg.wait_for_timeout(1200)
+        ok('thinking 400 retried without thinkingConfig', len(calls) == n0 + 2 and calls[-1]['think'] is None and await pg.locator('#ai-msgs .bub.m').count() >= 1, [c['think'] for c in calls[n0:]])
+        await pg.evaluate("Object.defineProperty(navigator,'onLine',{get:()=>false,configurable:true})")
+        await pg.fill('#ai-ta', 'ONLINEFALSE vprašanje'); await pg.click('#ai-send'); await pg.wait_for_timeout(1000)
+        ok('navigator.onLine=false does not block AI', 'Ni internetne povezave' not in (await pg.inner_text('#ai-msgs')) and calls[-1]['last'].startswith('ONLINEFALSE'))
+        await pg.evaluate("delete navigator.onLine")
+        await pg.fill('#ai-ta', 'NETFAIL vprašanje'); await pg.click('#ai-send'); await pg.wait_for_timeout(1200)
+        em = await pg.inner_text('#ai-msgs .bub.e >> nth=-1')
+        ok('network error shows real details', 'Povezava z Googlom ni uspela (' in em and ' s' in em, em)
+        await pg.click('#ai-msgs .bub.e [data-a], #ai-msgs .bub.e button'); await pg.wait_for_timeout(300)
+        await pg.evaluate("A.msgs=A.msgs.filter(m=>m.r!=='e'); renderAi()")
+        await pg.evaluate("A.msgs=[]; renderAi()")
         # ---------- načini ----------
         await pg.click('#ai-modeb'); await pg.wait_for_timeout(200)
         await shot('91_modes')
