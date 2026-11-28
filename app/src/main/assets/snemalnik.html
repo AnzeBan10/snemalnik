@@ -910,12 +910,13 @@ const DB = {
   async note(id) { return this.ok ? this.req('notes', 'readonly', t => t.objectStore('notes').get(id)) : this.mem.notes.get(id); },
   async putNote(n) { if (!this.ok) { this.mem.notes.set(n.id, n); return; } return this.req('notes', 'readwrite', t => { t.objectStore('notes').put(n); }); },
   async delNote(id) {
-    if (!this.ok) { this.mem.notes.delete(id); this.mem.pcm.delete('narr:' + id); this.mem.pcm.delete('narrm:' + id); return; }
-    return this.req(['notes', 'pcm'], 'readwrite', t => { t.objectStore('notes').delete(id); t.objectStore('pcm').delete('narr:' + id); t.objectStore('pcm').delete('narrm:' + id); });
+    if (!this.ok) { this.mem.notes.delete(id); [...this.mem.pcm.keys()].forEach(k => { if (typeof k === 'string' && (k === 'narr:' + id || k === 'narrm:' + id || k === 'narrpm:' + id || k.startsWith('narrp:' + id + ':'))) this.mem.pcm.delete(k); }); return; }
+    return this.req(['notes', 'pcm'], 'readwrite', t => { const p = t.objectStore('pcm'); t.objectStore('notes').delete(id); p.delete('narr:' + id); p.delete('narrm:' + id); p.delete('narrpm:' + id); p.delete(IDBKeyRange.bound('narrp:' + id + ':', 'narrp:' + id + ':\uffff')); });
   },
   /* poljubni zapisi (zvočna verzija zapiskov): ključ 'narr:ID' (zvok) in 'narrm:ID' (podatki) */
   async kv(k) { return this.ok ? this.req('pcm', 'readonly', t => t.objectStore('pcm').get(k)) : this.mem.pcm.get(k); },
   async setKv(k, v) { if (!this.ok) { this.mem.pcm.set(k, v); return; } return this.req('pcm', 'readwrite', t => { t.objectStore('pcm').put(v, k); }); },
+  async delKvPrefix(pre) { if (!this.ok) { [...this.mem.pcm.keys()].forEach(k => { if (typeof k === 'string' && k.startsWith(pre)) this.mem.pcm.delete(k); }); return; } return this.req('pcm', 'readwrite', t => { t.objectStore('pcm').delete(IDBKeyRange.bound(pre, pre + '\uffff')); }); },
   async delKv(k) { if (!this.ok) { this.mem.pcm.delete(k); return; } return this.req('pcm', 'readwrite', t => { t.objectStore('pcm').delete(k); }); }
 };
 
@@ -3826,7 +3827,7 @@ function helpDlg() {
   <h3>Zapiski</h3><p>Odpri posnetek → Več → <b>Naredi zapiske (AI)</b>. Zapiske lahko narediš tudi iz fotografij strani ali ročno. Iz zapiskov nastanejo kartice za učenje, izvoziš jih v Word.</p>
   <h3>AI učitelj</h3><p>Postavljaj vprašanja, izberi zapisek kot vir, vklopi <b>Splet</b> za aktualne odgovore ali tapni mikrofon in govori. Potrebuješ brezplačen Gemini ključ (Nastavitve → Umetna inteligenca).</p>
   <h3>Dodaj gradivo k zapisku</h3><p>V zapisku tapni »Dodaj gradivo«: dodaš lahko nove fotografije, posnetek ali besedilo. AI jih vključi v obstoječe zapiske ali doda na konec. Če ti ni všeč, tapni ✨ AI → Razveljavi.</p>
-  <h3>Zvočna verzija zapiskov</h3><p>Ko so zapiski narejeni, aplikacija sama pripravi eno tekočo zvočno datoteko. V zapisku jo najdeš na vrhu: pritisni predvajaj, premikaj drsnik, spremeni hitrost ali jo shrani. Zapiski se zanjo prej preoblikujejo v lep govorjeni jezik.</p>
+  <h3>Zvočna verzija zapiskov</h3><p>Ko so zapiski narejeni, aplikacija sama pripravi eno tekočo zvočno datoteko. V zapisku jo najdeš na vrhu: pritisni predvajaj, premikaj drsnik, spremeni hitrost ali jo shrani. Zapiski se zanjo prej preoblikujejo v lep govorjeni jezik. Priprava dolgih zapiskov traja; pripravljen del lahko poslušaš že med pripravo, če se prekine, pa nadaljuje, kjer je obstala.</p>
   <h3>Branje na glas</h3><p>Aplikacija ima vgrajen slovenski glas, ki dela brez interneta in ni omejen. Nič ni treba nameščati. Ob prvi uporabi se pripravi nekaj sekund. Izbereš lahko tudi Googlov glas ali glas naprave: Nastavitve → Umetna inteligenca.</p>
   <h3>Profil</h3><p>Ikona osebe zgoraj: z njo prenesi zapiske, kartice, pogovore in Gemini ključ na vse svoje naprave. Posnetki zvoka ostanejo v napravi.</p>
   <h3>Bližnjice (računalnik)</h3><p><kbd>R</kbd> snemanje · <kbd>N</kbd> nov zapisek · <kbd>Preslednica</kbd> predvajaj ali snemaj · <kbd>Esc</kbd> nazaj</p>`;
@@ -3999,7 +4000,7 @@ async function cvTest() {
 /* ================= Slovenski glas v aplikaciji (Piper, v spletnem delavcu): dela brez interneta in kvote =================
  * Vrstni red: glas v aplikaciji → (po izbiri) Googlov glas Gemini → glas naprave. */
 const PV = { w: null, state: 'idle', rate: 22050, h: null, err: '', ready: null, noted: 0 };
-const NARR = { gen: null, q: [], cur: null, au: null, playId: null, url: null, speed: 1, err: null };   // zvočna verzija zapiskov (app9.js)
+const NARR = { gen: null, q: [], cur: null, au: null, playId: null, url: null, speed: 1, err: null, slow: null, ck: null, clock: null };   // zvočna verzija zapiskov (app9.js)
 const pvUsable = () => (S.voice || 'auto') !== 'device' && typeof Worker !== 'undefined' && typeof WebAssembly === 'object' && PV.state !== 'failed';
 const pvCan = () => pvUsable() && !NARR.gen;   // med pripravo zvočne verzije je delavec zaseden: branje gre prek glasu naprave
 function pvStop() { if (NARR.gen) return; try { if (PV.w) PV.w.postMessage({ t: 'stop' }); } catch (e) { } PV.h = null; }
@@ -4123,8 +4124,24 @@ function narrNorm(t) {
   t = t.replace(/[ \t]+/g, ' ').replace(/ ([,.;:!?])/g, '$1');
   return t.split('\n').map(l => l.trim()).filter(Boolean).map(l => /[.!?…:;]$/.test(l) ? l : l + '.').join('\n');
 }
-/* AI: zapiske preoblikuje v tekoč govorjeni jezik (po delih, da ni predolgo) */
-async function narrAiText(md, g) {
+const NARR_SHORT = 'Spodaj so zapiski v Markdownu. Napiši ZGOŠČENO različico za poslušanje, ki jo bo prebral umetni glas v slovenščini.\nPravila:\n- Največ 700 besed (približno 5 minut govora). Ohrani najpomembnejše pojme, definicije, pravila in ključna dejstva; opusti podrobnosti in daljše primere.\n- Ničesar ne izmišljaj. Ohrani vrstni red tem.\n- Brez Markdown oznak, alinej, tabel in posebnih znakov: vse naj bodo tekoče, kratke povedi (do 25 besed) z naravnimi prehodi. Odstavke loči s prazno vrstico.\n- Okrajšave in znake napiši z besedami (npr. → na primer, % → odstotkov).\n- Brez uvoda in zaključka tipa »Tukaj je besedilo«. Vrni SAMO besedilo za poslušanje.\n\n=== ZAPISKI ===\n';
+const narrWords = md => (String(md || '').match(/\S+/g) || []).length;
+const narrRtf = () => S.narrRtf > 0 ? S.narrRtf : (window.Android ? 1.2 : 0.3);   // sekund računanja na sekundo govora (izmerjeno na tej napravi)
+const narrMins = md => narrWords(ttsClean(md)) / 145;
+function narrDur(min) { min = Math.max(0, min); if (min < 1) return 'manj kot minuto'; if (min < 90) return 'približno ' + Math.round(min) + ' min'; return 'približno ' + Math.floor(min / 60) + ' h ' + Math.round(min % 60) + ' min'; }
+const narrNow = () => NARR.clock ? NARR.clock() : Date.now();
+const narrWork = (on, txt) => { try { if (window.Android) { if (on && Android.workOn) Android.workOn(txt || 'Priprava zvoka …'); else if (!on && Android.workOff) Android.workOff(); } } catch (e) { } };
+/* brez AI: samo razdelek Povzetek (če ga je), sicer prvih 700 besed */
+function narrShortFallback(md) {
+  const m = String(md).match(/^##\s*Povzetek[^\n]*\n([\s\S]*?)(?=\n#{1,2}\s|$)/mi), t = ttsClean(m && m[1].trim().length > 80 ? m[1] : md).trim(), w = t.split(/\s+/);
+  return w.length > 700 ? w.slice(0, 700).join(' ') + '.' : t;
+}
+/* AI: zapiske preoblikuje v tekoč govorjeni jezik (cela: po delih; skrajšana: ena zahteva) */
+async function narrAiText(md, g, len) {
+  if (len === 'short') {
+    g.stage = 'AI piše skrajšano besedilo za poslušanje …'; narrUi();
+    return cleanMd(await aiCall([{ text: NARR_SHORT + String(md).slice(0, 60000) }], { sys: NARR_SYS, signal: g.ctl.signal, fast: true, temp: 0.3 })).replace(/[*_`#>|]+/g, ' ');
+  }
   const paras = String(md).split(/\n{2,}/), parts = []; let cur = '';
   paras.forEach(p => { if (cur && (cur + '\n\n' + p).length > 7000) { parts.push(cur); cur = p; } else cur = cur ? cur + '\n\n' + p : p; });
   if (cur) parts.push(cur);
@@ -4148,7 +4165,9 @@ function narrSegs(text) {
 }
 
 /* ---------- sinteza ---------- */
-function narrSynth(segs, g) {
+const NARR_BATCH = 30;   // toliko kosov se shrani naenkrat (kontrolna točka za nadaljevanje)
+/* ck: { done: [Int16Array] že narejeni kosi s prejšnjega zagona, save(items) } */
+function narrSynth(segs, g, ck) {
   return new Promise((res, rej) => {
     const sig = g.ctl.signal, abort = () => { try { if (PV.w) PV.w.postMessage({ t: 'stop' }); } catch (e) { } PV.h = null; rej(new DOMException('Preklicano', 'AbortError')); };
     if (sig.aborted) return abort();
@@ -4156,22 +4175,41 @@ function narrSynth(segs, g) {
     pvEnsure().then(() => {
       if (sig.aborted) return;
       const id = ++TTS.tok, total = segs.length, parts = new Array(total), W = segs.map(s => s.t.length), sumW = W.reduce((a, b) => a + b, 0) || 1;
-      let got = 0, done = 0, rate = PV.rate; const t0 = Date.now();
+      const k0 = ck && ck.done ? ck.done.length : 0, pend = [];
+      let got = k0, done = 0, run = 0, runSec = 0, rate = PV.rate, lastNote = -1, aud = 0, saving = Promise.resolve(); const t0 = narrNow();
+      for (let k = 0; k < k0; k++) { parts[k] = ck.done[k]; done += W[k]; aud += ck.done[k].length + Math.round(segs[k].p * rate); }
+      g.cnt = k0; g.aud = aud / rate;
+      g.snap = () => {   // že pripravljeni del zvoka (za poslušanje med pripravo)
+        let n = 0; for (let k = 0; k < got; k++) n += (parts[k] ? parts[k].length : 0) + Math.round(segs[k].p * rate);
+        const out = new Int16Array(n); let o = 0; for (let k = 0; k < got; k++) { if (parts[k]) { out.set(parts[k], o); o += parts[k].length; } o += Math.round(segs[k].p * rate); }
+        return { rate, i16: out };
+      };
+      const done0 = done;
+      g.flush = () => { if (!ck || !pend.length) return saving; const items = pend.splice(0); saving = saving.then(() => ck.save(items, got, done / sumW)).catch(() => { }); return saving; };
+      const finish = () => {
+        PV.h = null; let n = 0; segs.forEach((s, k) => { n += (parts[k] ? parts[k].length : 0) + Math.round(s.p * rate); });
+        const out = new Int16Array(n); let o = 0; segs.forEach((s, k) => { if (parts[k]) { out.set(parts[k], o); o += parts[k].length; } o += Math.round(s.p * rate); });
+        res({ rate, i16: out });
+      };
+      if (k0 >= total) return finish();
       PV.h = m => {
         if (m.id !== id) return;
+        const k = k0 + m.k;
         if (m.t === 'pcm') {
-          rate = m.rate || rate; got++; done += W[m.k] || 0;
-          if (m.f) { const f = m.f, i16 = new Int16Array(f.length); for (let i = 0; i < f.length; i++) { const v = f[i] < -1 ? -1 : f[i] > 1 ? 1 : f[i]; i16[i] = v < 0 ? v * 32768 : v * 32767; } parts[m.k] = i16; }
-          g.pct = done / sumW; g.eta = g.pct > 0.03 ? (Date.now() - t0) / g.pct * (1 - g.pct) : 0; narrUi(true);
+          rate = m.rate || rate; got++; run++; done += W[k] || 0;
+          let i16 = new Int16Array(0);
+          if (m.f) { const f = m.f; i16 = new Int16Array(f.length); for (let i = 0; i < f.length; i++) { const v = f[i] < -1 ? -1 : f[i] > 1 ? 1 : f[i]; i16[i] = v < 0 ? v * 32768 : v * 32767; } runSec += f.length / rate; }
+          parts[k] = i16; pend.push(i16); aud += i16.length + Math.round(segs[k].p * rate); g.cnt = got; g.aud = aud / rate;
+          const el = narrNow() - t0, frac = (done - done0) / Math.max(1, sumW - done0);
+          g.pct = done / sumW; g.eta = run >= 3 && frac > 0.01 ? el / frac * (1 - frac) : 0;
+          if (run >= 8 && runSec > 5) g.rtf = el / 1000 / runSec;
+          narrUi(true); const st = Math.floor(g.pct * 20); if (st !== lastNote) { lastNote = st; narrWork(true, 'Priprava zvoka: ' + Math.round(g.pct * 100) + ' %'); }
+          if (pend.length >= NARR_BATCH) g.flush();
           try { PV.w.postMessage({ t: 'allow', id, n: m.k + 8 }); } catch (e) { }
-          if (got === total) {
-            PV.h = null; let n = 0; segs.forEach((s, k) => { n += (parts[k] ? parts[k].length : 0) + Math.round(s.p * rate); });
-            const out = new Int16Array(n); let o = 0; segs.forEach((s, k) => { if (parts[k]) { out.set(parts[k], o); o += parts[k].length; } o += Math.round(s.p * rate); });
-            res({ rate, i16: out });
-          }
+          if (got === total) finish();
         } else if (m.t === 'err') { PV.h = null; rej(new Error(m.msg)); }
       };
-      PV.w.postMessage({ t: 'say', id, sents: segs.map(s => s.t), mode: 'rms' });
+      PV.w.postMessage({ t: 'say', id, sents: segs.slice(k0).map(s => s.t), mode: 'rms' });
     }).catch(rej);
   });
 }
@@ -4179,41 +4217,88 @@ function narrSynth(segs, g) {
 /* ---------- vrsta in priprava ---------- */
 function narrAuto(n) {
   if (!n || !n.md || n.md.trim().length < 60 || S.narrAuto === false || !narrUsable()) return;
-  narrQueue(n.id, { ai: S.narrAi !== false && !!aiProv(), auto: true });
+  narrQueue(n.id, { ai: S.narrAi !== false && !!aiProv(), auto: true, len: 'full' });   // vedno cela verzija: vse iz zapiskov, enaka kakovost
 }
 function narrQueue(id, o) {
   if (NARR.gen && NARR.gen.id === id) return;
   NARR.err = null; const k = NARR.q.findIndex(x => x.id === id); if (k >= 0) NARR.q.splice(k, 1);
-  NARR.q.push({ id, ...o }); narrUi(); if (!NARR.gen) narrNext();
+  NARR.q.push({ id, len: 'full', ...o }); narrUi(); if (!NARR.gen) narrNext();
 }
+async function narrCkLoad(id, h) {
+  const m = await DB.kv('narrpm:' + id); if (!m || m.h !== h) return null;
+  const done = [];
+  for (let b = 0; b < m.nb; b++) { const r = await DB.kv('narrp:' + id + ':' + String(b).padStart(4, '0')); if (!r) return null; let o = 0; r.lens.forEach(l => { done.push(new Int16Array(r.ab, o * 2, l)); o += l; }); }
+  return { m, done };
+}
+async function narrCkClear(id) { await DB.delKvPrefix('narrp:' + id + ':'); await DB.delKv('narrpm:' + id); if (NARR.ck && NARR.ck.id === id) NARR.ck = null; }
 async function narrNext() {
   if (NARR.gen) return; const job = NARR.q.shift(); if (!job) return;
-  const g = NARR.gen = { id: job.id, pct: 0, eta: 0, stage: 'Pripravljam …', ctl: new AbortController(), auto: !!job.auto };
-  narrUi();
+  const g = NARR.gen = { id: job.id, pct: 0, eta: 0, stage: 'Pripravljam …', ctl: new AbortController(), auto: !!job.auto, len: job.len, rtf: 0 };
+  narrUi(); narrWork(true, 'Pripravljam zvočno verzijo …');
   try {
     if (N.note && N.note.id === job.id) await saveNoteNow();
     const n = (N.note && N.note.id === job.id) ? N.note : await DB.note(job.id);
     if (!n || !n.md) throw new Error('Zapisek je prazen.');
-    let text = null, ai = false;
-    if (job.ai && aiProv()) {
-      try { const t = await narrAiText(n.md, g); if (t.trim().length >= 0.3 * ttsClean(n.md).length) { text = t; ai = true; } else if (!g.auto) toast('AI je besedilo preveč skrajšal; uporabljam izvirne zapiske.', 3500); }
-      catch (e) { if (e && e.name === 'AbortError') throw e; if (!g.auto) toast('AI besedila ni naredil (' + ((e && e.message) || 'napaka') + '). Uporabljam izvirne zapiske.', 4500); }
+    const h = narrHash(n) + '|' + job.len;
+    let text = null, ai = false, done = [], resumed = null;
+    if (job.resume) resumed = await narrCkLoad(n.id, h); else await narrCkClear(n.id);
+    if (resumed) { text = resumed.m.script; ai = resumed.m.ai; done = resumed.done; }
+    else {
+      if (job.ai && aiProv()) {
+        try { const t = await narrAiText(n.md, g, job.len); if (t.trim().length >= (job.len === 'short' ? 200 : 0.3 * ttsClean(n.md).length)) { text = t; ai = true; } else if (!g.auto) toast('AI je besedilo preveč skrajšal; uporabljam izvirne zapiske.', 3500); }
+        catch (e) { if (e && e.name === 'AbortError') throw e; if (!g.auto) toast('AI besedila ni naredil (' + ((e && e.message) || 'napaka') + '). Uporabljam izvirne zapiske.', 4500); }
+      }
+      if (text == null) text = job.len === 'short' ? narrShortFallback(n.md) : ttsClean(n.md);
     }
-    if (text == null) text = ttsClean(n.md);
     const segs = narrSegs(narrNorm(text)); if (!segs.length) throw new Error('V zapisku ni besedila za branje.');
-    g.stage = 'Pripravljam glas …'; narrUi();
-    const r = await narrSynth(segs, g);
-    const dur = r.i16.length / r.rate, ab = r.i16.buffer;
-    await DB.setKv('narr:' + n.id, ab);
-    await DB.setKv('narrm:' + n.id, { h: narrHash(n), ai, rate: r.rate, dur, ts: Date.now(), bytes: ab.byteLength });
+    if (done.length > segs.length) done = [];
+    let nb = resumed ? resumed.m.nb : 0;
+    const ck = {
+      done,
+      async save(items, k, pct) {
+        const lens = items.map(x => x.length), buf = new Int16Array(lens.reduce((a, b) => a + b, 0)); let o = 0; items.forEach(x => { buf.set(x, o); o += x.length; });
+        await DB.setKv('narrp:' + n.id + ':' + String(nb).padStart(4, '0'), { lens, ab: buf.buffer }); nb++;
+        await DB.setKv('narrpm:' + n.id, { h, len: job.len, ai, script: text, nb, k, pct, ts: Date.now() });
+      }
+    };
+    g.stage = done.length ? 'Nadaljujem pripravo glasu …' : 'Pripravljam glas …'; g.pct = done.length ? done.reduce((a, x, i) => a + segs[i].t.length, 0) / (segs.reduce((a, x) => a + x.t.length, 0) || 1) : 0; narrUi();
+    let r;
+    try { r = await narrSynth(segs, g, ck); }
+    catch (e) { try { if (g.flush) await g.flush(); } catch (x) { } throw e; }
+    const dur = r.i16.length / r.rate, ab = r.i16.buffer, meta = { h: narrHash(n), ai, len: job.len, rate: r.rate, dur, ts: Date.now(), bytes: ab.byteLength };
+    await DB.setKv('narr:' + n.id, ab); await DB.setKv('narrm:' + n.id, meta); await narrCkClear(n.id);
     if (NARR.playId === n.id) { narrPause(); narrReset(); }
-    NARR.cur = { id: n.id, meta: { h: narrHash(n), ai, rate: r.rate, dur, ts: Date.now(), bytes: ab.byteLength } };
+    if (String(NARR.playId) === 'part:' + n.id) { NARR.resumeAt = NARR.au && !isNaN(NARR.au.currentTime) ? NARR.au.currentTime : (NARR.partPos || 0); narrReset(); }
+    NARR.partPos = 0;
+    NARR.cur = { id: n.id, meta };
     if (!g.auto || (N.note && N.note.id === n.id)) toast('Zvočna verzija je pripravljena.', 2500);
   } catch (e) {
     if (!(e && e.name === 'AbortError')) NARR.err = { id: job.id, msg: (e && e.message) || 'neznana napaka' };
-  } finally { NARR.gen = null; narrUi(); narrNext(); }
+  } finally {
+    if (g.rtf > 0) { S.narrRtf = Math.max(0.02, Math.round(g.rtf * 100) / 100); try { saveS(); } catch (e) { } }   // zapomni si hitrost te naprave
+    NARR.gen = null; narrWork(false);
+    try { const m = await DB.kv('narrpm:' + job.id); NARR.ck = m ? { id: job.id, h: m.h, len: m.len, ai: m.ai, pct: m.pct } : (NARR.ck && NARR.ck.id === job.id ? null : NARR.ck); } catch (e) { }
+    narrUi(); narrNext();
+  }
 }
 function narrCancel(id) { const k = NARR.q.findIndex(x => x.id === id); if (k >= 0) NARR.q.splice(k, 1); if (NARR.gen && NARR.gen.id === id) NARR.gen.ctl.abort(); narrUi(); }
+
+/* ---------- poslušanje že pripravljenega dela med pripravo ---------- */
+function narrPartPlay() {
+  const g = NARR.gen; if (!g || !g.snap) return; const a = narrAu();
+  if (NARR.partOn && NARR.playId === 'part:' + g.id) { if (!a.paused) { a.pause(); return; } }
+  const s = g.snap(), pos = NARR.partPos || 0;
+  if (!s.i16.length) { toast('Še ni dovolj pripravljenega.'); return; }
+  narrReset(); NARR.partOn = true; NARR.playId = 'part:' + g.id; NARR.partDur = s.i16.length / s.rate;
+  NARR.url = URL.createObjectURL(wavBlob(new Pcm(s.rate, s.i16))); a.src = NARR.url; a.defaultPlaybackRate = NARR.speed; a.playbackRate = NARR.speed;
+  a.addEventListener('loadedmetadata', () => { try { a.currentTime = Math.min(pos, Math.max(0, NARR.partDur - 0.3)); } catch (e) { } a.play().catch(() => { }); }, { once: true });
+  narrUi();
+}
+function narrPartEnd() {   // konec pripravljenega dela: če je medtem nastalo več zvoka, nadaljuj
+  const a = NARR.au, g = NARR.gen; if (!a || !String(NARR.playId).startsWith('part:')) return;
+  NARR.partPos = a.currentTime;
+  if (g && g.snap && g.aud > NARR.partDur + 1.5) { NARR.partPos = NARR.partDur; narrPartPlay(); } else narrUi();
+}
 
 /* ---------- predvajalnik ---------- */
 function narrAu() {
@@ -4222,11 +4307,12 @@ function narrAu() {
   a.addEventListener('timeupdate', () => narrTick());
   ['play', 'pause', 'ended'].forEach(ev => a.addEventListener(ev, () => {
     if (ev === 'play') { try { audio.pause(); } catch (e) { } try { ttsCancel(); ttsOn = false; updTts(); } catch (e) { } }
+    if (String(NARR.playId).startsWith('part:')) { if (ev === 'ended') narrPartEnd(); else { if (ev === 'pause') NARR.partPos = a.currentTime; narrUi(); } return; }
     narrTick(true);
   }));
   return a;
 }
-function narrReset() { const a = NARR.au; if (a) { a.pause(); a.removeAttribute('src'); try { a.load(); } catch (e) { } } if (NARR.url) URL.revokeObjectURL(NARR.url); NARR.url = null; NARR.playId = null; }
+function narrReset() { const a = NARR.au; if (a) { a.pause(); a.removeAttribute('src'); try { a.load(); } catch (e) { } } if (NARR.url) URL.revokeObjectURL(NARR.url); NARR.url = null; NARR.playId = null; NARR.partOn = false; }
 function narrPause() { if (NARR.au && !NARR.au.paused) NARR.au.pause(); }
 async function narrPlay() {
   const id = N.note.id, a = narrAu();
@@ -4234,6 +4320,7 @@ async function narrPlay() {
     narrReset(); const ab = await DB.kv('narr:' + id), m = NARR.cur && NARR.cur.id === id && NARR.cur.meta;
     if (!ab || !m) { toast('Zvočne verzije ni mogoče naložiti.'); return; }
     NARR.url = URL.createObjectURL(wavBlob(new Pcm(m.rate, new Int16Array(ab)))); a.src = NARR.url; NARR.playId = id; a.defaultPlaybackRate = NARR.speed; a.playbackRate = NARR.speed;
+    if (NARR.resumeAt > 1) { const at = NARR.resumeAt; NARR.resumeAt = 0; a.addEventListener('loadedmetadata', () => { try { a.currentTime = at; } catch (e) { } }, { once: true }); }   // nadaljuj tam, kjer si končal med pripravo
     try { if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: N.note.title || 'Zapisek', artist: 'SnemalniZapiski' }); } catch (e) { }
   }
   if (a.paused) { try { await a.play(); } catch (e) { toast('Predvajanje ni uspelo.'); } } else a.pause();
@@ -4249,23 +4336,33 @@ async function narrMount(body) {
   if (!narrUsable() && !(NARR.cur && NARR.cur.id === N.note.id)) return;
   const d = document.createElement('div'); d.className = 'narr'; d.id = 'narr-bar'; body.prepend(d);
   const id = N.note.id;
-  if (!NARR.cur || NARR.cur.id !== id) { NARR.cur = { id, meta: null, loading: true }; narrUi(); try { const m = await DB.kv('narrm:' + id); if (N.note && N.note.id === id) NARR.cur = { id, meta: m || null }; } catch (e) { NARR.cur = { id, meta: null }; } }
+  if (!NARR.cur || NARR.cur.id !== id) {
+    NARR.cur = { id, meta: null, loading: true }; narrUi();
+    try { const m = await DB.kv('narrm:' + id), c = await DB.kv('narrpm:' + id); if (N.note && N.note.id === id) { NARR.cur = { id, meta: m || null }; NARR.ck = c ? { id, h: c.h, len: c.len, ai: c.ai, pct: c.pct } : null; } } catch (e) { NARR.cur = { id, meta: null }; }
+  }
   narrUi();
 }
 function narrUi(light) {
   const bar = $('#narr-bar'), n = N.note; if (!bar || !n) return;
   const id = n.id, g = NARR.gen && NARR.gen.id === id ? NARR.gen : null, queued = NARR.q.some(x => x.id === id);
-  if (g && light) { const pg = $('#nr-pg i', bar), tx = $('#nr-pt', bar); if (pg) { pg.style.width = Math.round(g.pct * 100) + '%'; if (tx) tx.textContent = Math.round(g.pct * 100) + ' %' + (g.eta > 4000 ? ' · še približno ' + (g.eta > 90000 ? Math.round(g.eta / 60000) + ' min' : Math.round(g.eta / 1000) + ' s') : ''); return; } }
-  const meta = NARR.cur && NARR.cur.id === id ? NARR.cur.meta : null, loading = NARR.cur && NARR.cur.id === id && NARR.cur.loading;
-  const hdr = '<div class="nr-h">' + ic('headphones') + '<span>Zvočna verzija</span><span class="sp"></span>';
-  if (g || queued) {
-    bar.innerHTML = hdr + '</div><div class="nr-sub" id="nr-st">' + esc(g ? g.stage : 'V vrsti …') + '</div>' + (g ? '<div class="nr-pg" id="nr-pg"><i style="width:' + Math.round(g.pct * 100) + '%"></i></div><div class="nr-time"><span id="nr-pt">' + Math.round(g.pct * 100) + ' %</span></div>' : '') + '<div class="nr-row" style="justify-content:flex-end"><button class="sbtn sm" id="nr-x">Prekliči</button></div>';
-    $('#nr-x', bar).onclick = () => narrCancel(id); return;
+  if (g && light) {
+    const pg = $('#nr-pg i', bar), tx = $('#nr-pt', bar), pa = $('#nr-pa', bar);
+    if (pg && (!g.snap || g.cnt < 6 || $('#nr-part', bar))) { pg.style.width = Math.round(g.pct * 100) + '%'; if (tx) tx.textContent = Math.round(g.pct * 100) + ' %' + (g.eta > 4000 ? ' · še ' + narrDur(g.eta / 60000) : ''); if (pa) pa.textContent = 'Pripravljeno za poslušanje: ' + narrT(g.aud); return; }
   }
-  if (loading) { bar.innerHTML = hdr + '</div>'; return; }
+  const meta = NARR.cur && NARR.cur.id === id ? NARR.cur.meta : null, loading = NARR.cur && NARR.cur.id === id && NARR.cur.loading;
+  const hdr = (meta && meta.len === 'short' ? 'Zvočna verzija (skrajšana)' : 'Zvočna verzija');
+  const head = '<div class="nr-h">' + ic('headphones') + '<span>' + hdr + '</span><span class="sp"></span>';
+  const redo = (len, resume) => narrQueue(id, { ai: S.narrAi !== false && !!aiProv(), len, resume });
+  if (g || queued) {
+    bar.innerHTML = head + '</div><div class="nr-sub" id="nr-st">' + esc(g ? g.stage : 'V vrsti …') + '</div>' + (g ? '<div class="nr-pg" id="nr-pg"><i style="width:' + Math.round(g.pct * 100) + '%"></i></div><div class="nr-time"><span id="nr-pt">' + Math.round(g.pct * 100) + ' %</span></div>' + (g.snap && g.cnt >= 6 ? '<div class="nr-sub" id="nr-pa">Pripravljeno za poslušanje: ' + narrT(g.aud) + '</div><button class="sbtn acc wide" id="nr-part">' + ic(NARR.partOn && NARR.au && !NARR.au.paused ? 'pause' : 'play') + (NARR.partOn && NARR.au && !NARR.au.paused ? ' Premor' : ' Poslušaj pripravljeni del') + '</button>' : '') + (window.Android ? '<div class="nr-sub">Delo poteka tudi, če zaslon ugasneš ali zapustiš aplikacijo.</div>' : '') : '') + '<div class="nr-row" style="justify-content:flex-end"><button class="sbtn sm" id="nr-x">Prekliči</button></div>';
+    $('#nr-x', bar).onclick = () => narrCancel(id);
+    const pt = $('#nr-part', bar); if (pt) pt.onclick = () => narrPartPlay();
+    return;
+  }
+  if (loading) { bar.innerHTML = head + '</div>'; return; }
   if (meta) {
     const stale = meta.h !== narrHash(n), a = NARR.au, mine = a && NARR.playId === id, pos = mine ? a.currentTime : 0, playing = mine && !a.paused;
-    bar.innerHTML = hdr + '<button class="ibtn" id="nr-more" aria-label="Več">⋯</button></div>' +
+    bar.innerHTML = head + '<button class="ibtn" id="nr-more" aria-label="Več">⋯</button></div>' +
       '<div class="nr-row"><button class="nr-play" id="nr-play">' + ic(playing ? 'pause' : 'play') + '</button><div class="nr-mid"><input type="range" id="nr-seek" min="0" max="' + meta.dur.toFixed(2) + '" step="0.1" value="' + pos + '"><div class="nr-time"><span id="nr-t">' + narrT(pos) + '</span><span>' + narrT(meta.dur) + '</span></div></div><button class="sbtn sm" id="nr-sp">' + NARR.speed + '×</button></div>' +
       (stale ? '<div class="nr-stale">Zapiski so se spremenili.<button class="sbtn sm acc" id="nr-upd">Posodobi</button></div>' : '') +
       (NARR.err && NARR.err.id === id ? '<div class="nr-err">Priprava ni uspela: ' + esc(NARR.err.msg) + '</div>' : '');
@@ -4274,18 +4371,27 @@ function narrUi(light) {
     $('#nr-sp', bar).onclick = () => { const L = [1, 1.25, 1.5, 0.85]; NARR.speed = L[(L.indexOf(NARR.speed) + 1) % L.length]; const au = narrAu(); au.defaultPlaybackRate = NARR.speed; au.playbackRate = NARR.speed; $('#nr-sp', bar).textContent = NARR.speed + '×'; };
     $('#nr-more', bar).onclick = () => menu([
       { t: 'Shrani zvočno datoteko (WAV)', fn: async () => { const ab = await DB.kv('narr:' + id); if (ab) await saveBlob(wavBlob(new Pcm(meta.rate, new Int16Array(ab))), safeName(n.title || 'zapisek') + ' (zvočno).wav', 'audio/wav'); } },
-      { t: 'Naredi znova', fn: () => narrQueue(id, { ai: S.narrAi !== false && !!aiProv() }) },
+      meta.len === 'short' ? { t: 'Naredi celo verzijo', fn: () => redo('full') } : { t: 'Naredi skrajšano verzijo (okoli 5 min)', fn: () => redo('short') },
+      { t: 'Naredi znova', fn: () => redo(meta.len || 'full') },
       { t: 'Izbriši zvočno verzijo', cls: 'danger', fn: async () => { narrPause(); if (NARR.playId === id) narrReset(); await DB.delKv('narr:' + id); await DB.delKv('narrm:' + id); NARR.cur = { id, meta: null }; narrUi(); } }
     ]);
-    const u = $('#nr-upd', bar); if (u) u.onclick = () => narrQueue(id, { ai: S.narrAi !== false && !!aiProv() });
+    const u = $('#nr-upd', bar); if (u) u.onclick = () => redo(meta.len || 'full');
     return;
   }
-  const hasKey = !!aiProv();
-  bar.innerHTML = hdr + '</div><div class="nr-sub">Zapiske pretvori v eno tekočo zvočno datoteko. Nato samo pritisneš predvajaj.</div><button class="sbtn acc wide" id="nr-make">' + ic('headphones') + ' Naredi zvočno verzijo</button>' +
-    (hasKey ? '<label class="chk"><input type="checkbox" id="nr-ai" ' + (S.narrAi !== false ? 'checked' : '') + '><span>AI besedilo naredi bolj tekoče</span></label>' : '') +
-    (NARR.err && NARR.err.id === id ? '<div class="nr-err">Priprava ni uspela: ' + esc(NARR.err.msg) + '</div>' : '');
+  /* še ni zvočne verzije: ocena časa, izbira cela / skrajšana, nadaljevanje prekinjene priprave */
+  const hasKey = !!aiProv(), mins = narrMins(n.md), rtf = narrRtf();
+  const ck = NARR.ck && NARR.ck.id === id && NARR.ck.h === narrHash(n) + '|' + NARR.ck.len ? NARR.ck : null;
+  let h = '';
+  h += '<div class="nr-sub">Zapiske pretvori v eno tekočo zvočno datoteko. ' + (mins >= 1 ? 'Zapiski so dolgi okoli ' + Math.round(mins) + ' min govora. Priprava traja ' + narrDur(mins * rtf) + ' (ocena za ta telefon); pripravljen del lahko poslušaš že med pripravo.' : '') + '</div>';
+  if (ck) h += '<button class="sbtn acc wide" id="nr-resume">' + ic('headphones') + ' Nadaljuj pripravo (' + Math.round((ck.pct || 0) * 100) + ' % je že narejeno)</button>';
+  h += '<button class="sbtn acc wide" id="nr-make"' + (ck ? ' style="margin-top:8px"' : '') + '>' + ic('headphones') + (ck ? ' Začni znova' : ' Naredi zvočno verzijo') + '</button>';
+  if (hasKey) h += '<label class="chk"><input type="checkbox" id="nr-ai" ' + (S.narrAi !== false ? 'checked' : '') + '><span>AI besedilo naredi bolj tekoče</span></label>';
+  if (NARR.err && NARR.err.id === id) h += '<div class="nr-err">Priprava ni uspela: ' + esc(NARR.err.msg) + '</div>';
+  bar.innerHTML = head + '</div>' + h;
   const ai = $('#nr-ai', bar); if (ai) ai.onchange = () => { S.narrAi = ai.checked; saveS(); };
-  $('#nr-make', bar).onclick = () => narrQueue(id, { ai: S.narrAi !== false && hasKey });
+  const go1 = (len, resume) => narrQueue(id, { ai: S.narrAi !== false && hasKey, len, resume });
+  $('#nr-make', bar).onclick = () => go1('full');
+  const rs = $('#nr-resume', bar); if (rs) rs.onclick = () => go1(ck.len || 'full', true);
 }
 
 /* ================= Dodaj gradivo obstoječemu zapisku (slike, posnetek, besedilo) ================= */

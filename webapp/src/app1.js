@@ -268,12 +268,13 @@ const DB = {
   async note(id) { return this.ok ? this.req('notes', 'readonly', t => t.objectStore('notes').get(id)) : this.mem.notes.get(id); },
   async putNote(n) { if (!this.ok) { this.mem.notes.set(n.id, n); return; } return this.req('notes', 'readwrite', t => { t.objectStore('notes').put(n); }); },
   async delNote(id) {
-    if (!this.ok) { this.mem.notes.delete(id); this.mem.pcm.delete('narr:' + id); this.mem.pcm.delete('narrm:' + id); return; }
-    return this.req(['notes', 'pcm'], 'readwrite', t => { t.objectStore('notes').delete(id); t.objectStore('pcm').delete('narr:' + id); t.objectStore('pcm').delete('narrm:' + id); });
+    if (!this.ok) { this.mem.notes.delete(id); [...this.mem.pcm.keys()].forEach(k => { if (typeof k === 'string' && (k === 'narr:' + id || k === 'narrm:' + id || k === 'narrpm:' + id || k.startsWith('narrp:' + id + ':'))) this.mem.pcm.delete(k); }); return; }
+    return this.req(['notes', 'pcm'], 'readwrite', t => { const p = t.objectStore('pcm'); t.objectStore('notes').delete(id); p.delete('narr:' + id); p.delete('narrm:' + id); p.delete('narrpm:' + id); p.delete(IDBKeyRange.bound('narrp:' + id + ':', 'narrp:' + id + ':\uffff')); });
   },
   /* poljubni zapisi (zvočna verzija zapiskov): ključ 'narr:ID' (zvok) in 'narrm:ID' (podatki) */
   async kv(k) { return this.ok ? this.req('pcm', 'readonly', t => t.objectStore('pcm').get(k)) : this.mem.pcm.get(k); },
   async setKv(k, v) { if (!this.ok) { this.mem.pcm.set(k, v); return; } return this.req('pcm', 'readwrite', t => { t.objectStore('pcm').put(v, k); }); },
+  async delKvPrefix(pre) { if (!this.ok) { [...this.mem.pcm.keys()].forEach(k => { if (typeof k === 'string' && k.startsWith(pre)) this.mem.pcm.delete(k); }); return; } return this.req('pcm', 'readwrite', t => { t.objectStore('pcm').delete(IDBKeyRange.bound(pre, pre + '\uffff')); }); },
   async delKv(k) { if (!this.ok) { this.mem.pcm.delete(k); return; } return this.req('pcm', 'readwrite', t => { t.objectStore('pcm').delete(k); }); }
 };
 

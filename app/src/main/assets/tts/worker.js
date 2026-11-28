@@ -40,17 +40,24 @@ function init() {
     const model = await getBuf(BASE + 'sl.onnx', (n, t) => post({ t: 'prog', n, total: t }));
     post({ t: 'stage', s: 'start' });
     sess = await ORT.InferenceSession.create(model, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
-    const lines = [];
-    phon = await self.createPiperPhonemize({ print: l => lines.push(l), printErr: () => { }, locateFile: f => BASE + f });
-    phon.__lines = lines;
+    await newPhon();
     post({ t: 'ready', rate: (cfg.audio && cfg.audio.sample_rate) || 22050 });
   })();
   initP.catch(() => { initP = null; });
   return initP;
 }
 
-function phonemize(sents) {
-  const lines = phon.__lines; lines.length = 0;
+/* Fonemizator (espeak-ng v WASM) pušča pomnilnik: po ~150 povedih ob nadaljnjem klicu pade (»memory access out of bounds«).
+   Zato ga po omejenem številu povedi ustvarimo na novo in fonemiziramo po majhnih delih. */
+let phonSent = 0;
+async function newPhon() {
+  const lines = [];
+  phon = await self.createPiperPhonemize({ print: l => lines.push(l), printErr: () => { }, locateFile: f => BASE + f });
+  phon.__lines = lines; phonSent = 0;
+}
+async function phonemize(sents) {
+  if (phonSent > 0 && phonSent + sents.length > 60) await newPhon();
+  const lines = phon.__lines; lines.length = 0; phonSent += sents.length;
   phon.callMain(['-l', (cfg.espeak && cfg.espeak.voice) || 'sl', '--input', JSON.stringify(sents.map(text => ({ text }))), '--espeak_data', '/espeak-ng-data']);
   return lines.map(l => { try { return JSON.parse(l).phoneme_ids || []; } catch (e) { return []; } });
 }
@@ -77,9 +84,11 @@ async function say(id, sents, mode) {
   cur = id; allow = 3;
   try {
     await init();
-    const ids = phonemize(sents);
+    const ids = [];   // fonemizacija po delih (po 30 povedi), sproti med sintezo
     for (let k = 0; k < sents.length; k++) {
       while (cur === id && k >= allow) await sleep(40);
+      if (cur !== id) return;
+      if (k >= ids.length) { const part = await phonemize(sents.slice(k, k + 30)); for (let j = 0; j < Math.min(30, sents.length - k); j++) ids.push(part[j] || []); }
       if (cur !== id) return;
       let f = null;
       if (ids[k] && ids[k].length > 2) { f = await synth(ids[k], mode); }

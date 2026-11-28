@@ -1,7 +1,7 @@
 /* ================= Slovenski glas v aplikaciji (Piper, v spletnem delavcu): dela brez interneta in kvote =================
  * Vrstni red: glas v aplikaciji → (po izbiri) Googlov glas Gemini → glas naprave. */
 const PV = { w: null, state: 'idle', rate: 22050, h: null, err: '', ready: null, noted: 0 };
-const NARR = { gen: null, q: [], cur: null, au: null, playId: null, url: null, speed: 1, err: null };   // zvočna verzija zapiskov (app9.js)
+const NARR = { gen: null, q: [], cur: null, au: null, playId: null, url: null, speed: 1, err: null, slow: null, ck: null, clock: null };   // zvočna verzija zapiskov (app9.js)
 const pvUsable = () => (S.voice || 'auto') !== 'device' && typeof Worker !== 'undefined' && typeof WebAssembly === 'object' && PV.state !== 'failed';
 const pvCan = () => pvUsable() && !NARR.gen;   // med pripravo zvočne verzije je delavec zaseden: branje gre prek glasu naprave
 function pvStop() { if (NARR.gen) return; try { if (PV.w) PV.w.postMessage({ t: 'stop' }); } catch (e) { } PV.h = null; }

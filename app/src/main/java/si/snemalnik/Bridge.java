@@ -403,6 +403,47 @@ public class Bridge {
         }, "snem-pick").start();
     }
 
+    /* ================= Dolgo delo (priprava zvočne verzije): storitev v ospredju + zaslon ostane prižgan ================= */
+    @JavascriptInterface
+    public void workOn(final String txt) {
+        act.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent i = new Intent(act, WorkService.class);
+                    i.putExtra("txt", txt);
+                    act.startForegroundService(i);
+                } catch (Throwable e) {
+                    // brez storitve delo še vedno poteka, dokler je aplikacija odprta
+                }
+                try {
+                    act.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                } catch (Throwable e) {
+                    // nič
+                }
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public void workOff() {
+        act.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    act.stopService(new Intent(act, WorkService.class));
+                } catch (Throwable e) {
+                    // nič
+                }
+                try {
+                    act.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                } catch (Throwable e) {
+                    // nič
+                }
+            }
+        });
+    }
+
     private void post(final String js) {
         try {
             web.post(new Runnable() {
