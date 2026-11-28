@@ -1,3 +1,3 @@
 /* ================= strežnik za profile (Supabase) =================
- * Javni naslov in javni (anon) ključ projekta; podatke varuje pravilo vrstične varnosti (RLS), zato ključ ni skrivnost. */
-const SB = { url: '', key: '' };
+ * Javni naslov in javni (publishable) ključ projekta; podatke varuje pravilo vrstične varnosti (RLS), zato ključ ni skrivnost. */
+const SB = { url: 'https://zrikfdrzrmujcvffincv.supabase.co', key: 'sb_publishable_SEMsr5mnP2f0OPhNCqVRXQ_C15TlXK-' };

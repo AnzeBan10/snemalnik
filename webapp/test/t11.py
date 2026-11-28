@@ -91,7 +91,7 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--no-sandbox'])
         # --- brez nastavitve ---
         ctx0 = await b.new_context(); pg0 = await ctx0.new_page(); await pg0.goto(URL); await pg0.wait_for_timeout(400)
-        await pg0.evaluate("accountDlg()")
+        await pg0.evaluate("SB.url=''; SB.key=''; accountDlg()")
         ok('no config -> info dialog', 'še niso vklopljeni' in await pg0.inner_text('#dlg'))
         await ctx0.close()
         # ================= naprava A (telefon) =================
