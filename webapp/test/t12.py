@@ -14,7 +14,7 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 412, 'height': 915})
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        plan = {'mode': 'daily-first'}; calls = []
+        plan = {'mode': 'daily-first'}; calls = []; think_seen = []
         LIST = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro', 'gemini-flash-latest', 'text-embedding-004']
         lists = {'n': 0, 'fail': False}
         async def h(route):
@@ -27,6 +27,10 @@ async def main():
             mode = plan['mode']
             def ok_(): return route.fulfill(status=200, content_type='application/json', body=json.dumps({'candidates': [{'content': {'parts': [{'text': 'Odgovor od ' + model}]}}]}))
             def q(daily, retry='1s'): return route.fulfill(status=429, content_type='application/json', body=json.dumps(err429(daily, retry, model)))
+            if mode == 'think400' and b'thinkingConfig' in (route.request.post_data_buffer or b''):
+                think_seen.append((model, 'thinkingLevel' in route.request.post_data, 'thinkingBudget' in route.request.post_data))
+                return await route.fulfill(status=400, content_type='application/json', body=json.dumps({'error': {'code': 400, 'message': 'Request contains an invalid argument.', 'status': 'INVALID_ARGUMENT'}}))
+            if mode == 'bad400' and model == FAST1: return await route.fulfill(status=400, content_type='application/json', body=json.dumps({'error': {'code': 400, 'message': 'Request contains an invalid argument.', 'status': 'INVALID_ARGUMENT'}}))
             if mode == 'hang': return await (asyncio.sleep(30) if model == FAST1 else ok_())
             if mode == 'daily-first': return await (q(True) if model == FAST1 else ok_())
             if mode == 'all-daily': return await q(True)
@@ -74,6 +78,17 @@ async def main():
         r = await pg.evaluate("aiCall([{text:'x'}], {fast:true, timeout:1500})")
         dt = await pg.evaluate("Date.now()") - t0
         ok('hanging model: moves on after timeout', r == 'Odgovor od gemini-3.8-flash' and calls[0] == FAST1 and 1400 < dt < 6000, (r, calls, dt))
+        # 5c2) »invalid argument« zaradi nastavitve razmišljanja -> ponovi brez nje, model si zapomni
+        plan['mode'] = 'think400'; calls.clear(); think_seen.clear()
+        r = await pg.evaluate("aiCall([{text:'x'}], {fast:true})")
+        ok('invalid argument (thinking): retries same model without it', r == 'Odgovor od ' + FAST1 and calls == [FAST1, FAST1] and think_seen == [(FAST1, True, False)], (r, calls, think_seen))
+        calls.clear(); think_seen.clear()
+        r = await pg.evaluate("aiCall([{text:'x'}], {fast:true})")
+        ok('model that rejected thinking is not asked with it again', r == 'Odgovor od ' + FAST1 and calls == [FAST1] and not think_seen, (r, calls, think_seen))
+        plan['mode'] = 'bad400'; calls.clear()
+        r = await pg.evaluate("aiCall([{text:'x'}], {fast:true})")
+        ok('other 400 from a model: next model is tried', r == 'Odgovor od gemini-3.8-flash' and calls[0] == FAST1, (r, calls))
+        await pg.evaluate("GNOTHINK.clear()")
         # 5d) seznam ni dosegljiv -> rezervni modeli
         await pg.evaluate("gDisc = null; localStorage.removeItem('snem_models')"); lists['fail'] = True; plan['mode'] = 'ok'; calls.clear()
         r = await pg.evaluate("aiCall([{text:'x'}], {fast:true})")

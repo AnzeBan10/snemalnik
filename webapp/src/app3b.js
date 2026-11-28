@@ -53,7 +53,7 @@ const GBASE = 'https://generativelanguage.googleapis.com/v1beta/';
 const GCAND = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];   // rezerva, če seznama modelov ni mogoče prebrati
 if (/^gemini-(2\.5-)?flash(-lite)?(-latest)?$/.test(S.gmodel || '')) { S.gmodel = ''; try { localStorage.setItem('snem_s', JSON.stringify(S)); } catch (e) { } }   // samodejno izbrani model ni več shranjen
 /* Google pogosto zamenja modele: z ključem preberemo, kaj je trenutno na voljo (osveži se enkrat na dan), in izberemo stabilne različice */
-let gDisc = null;
+let gDisc = null; const GNOTHINK = new Set();
 async function gDiscover() {
   const k = S.gkey.slice(-8);
   if (!gDisc) { try { gDisc = JSON.parse(localStorage.getItem('snem_models') || 'null'); } catch (e) { gDisc = null; } }
@@ -141,11 +141,13 @@ async function geminiCall(parts, o) {
   const pref = S.gpref === 'fast' ? ['gemini-flash-lite-latest'] : S.gpref === 'pro' ? ['gemini-pro-latest'] : [];
   const models = (o.models || [...pref, S.gmodel, ...(await aiCands(!!o.fast, !!o.tools))]).filter((m, i, a) => m && a.indexOf(m) === i);
   let last, think = !!o.fast;     // fast: kratka opravila brez dolgega »razmišljanja« (hitrejši odgovor)
+  const thinkOk = !!o.fast;
   const qinfo = []; let skipped = false;                // modeli, ki so zavrnili zaradi kvote
   let tmo = o.timeout || (o.fast ? 90000 : 240000);
   for (const model of models) {
+    think = thinkOk && !GNOTHINK.has(model);   // nekateri modeli ne sprejmejo nastavitve razmišljanja
     for (let att = 0; att < 4; att++) {
-      if (think && !/pro/i.test(model)) body.generationConfig.thinkingConfig = { thinkingBudget: 0 }; else delete body.generationConfig.thinkingConfig;
+      if (think && !/pro/i.test(model)) body.generationConfig.thinkingConfig = gVer(model) >= 3 ? { thinkingLevel: 'minimal' } : { thinkingBudget: 0 }; else delete body.generationConfig.thinkingConfig;
       let r, d, tOut = false; const t0 = Date.now(), ctl = new AbortController();
       const onAb = () => ctl.abort();
       if (o.signal) { if (o.signal.aborted) throw new DOMException('Preklicano', 'AbortError'); o.signal.addEventListener('abort', onAb, { once: true }); }
@@ -179,7 +181,7 @@ async function geminiCall(parts, o) {
         return fin(t, c.groundingMetadata);
       }
       const msg = (d.error && d.error.message) || ('HTTP ' + r.status);
-      if (think && r.status === 400 && /thinking/i.test(msg)) { think = false; att--; continue; }
+      if (r.status === 400 && body.generationConfig.thinkingConfig && !/API key/i.test(msg)) { think = false; GNOTHINK.add(model); att--; continue; }   // »invalid argument« zaradi razmišljanja: ponovi brez
       if (o.tools && body.tools && (r.status === 400 || r.status === 403 || r.status === 429) && /search|ground|tool|url.?context/i.test(msg)) {
         if (body.tools.length > 1) { body.tools = [body.tools[0]]; att--; continue; }
         last = new AIError('Iskanje po spletu ni na voljo (brezplačna kvota je porabljena ali ključ tega ne dovoli). Izklopi »Splet« ali poskusi jutri.', 'search'); break;
@@ -199,7 +201,7 @@ async function geminiCall(parts, o) {
       if (r.status === 400 && /API key/i.test(msg)) throw new AIError('Gemini ključ ni veljaven. Preveri ga v Nastavitve → AI.', 'key');
       if (r.status === 401 || r.status === 403) throw new AIError('Google je zavrnil ključ (' + msg + ').', 'key');
       if (r.status === 413 || /too large|exceeds the maximum/i.test(msg)) throw new AIError('Posnetek ali slike so prevelike za eno zahtevo.', 'size');
-      throw new AIError('Napaka Gemini: ' + msg, 'api');
+      last = new AIError('Napaka Gemini (' + model + '): ' + msg, 'api'); break;   // morda model ne podpira zahteve: poskusi naslednjega
     }
   }
   if (qinfo.length && last && last.code === 'quota') {
