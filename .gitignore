@@ -7,3 +7,7 @@ webapp/test/*.png
 webapp/snemalnik.html
 __pycache__/
 webapp/test/vp/
+site/tts/*
+!site/tts/worker.js
+app/src/main/assets/tts/*
+!app/src/main/assets/tts/worker.js

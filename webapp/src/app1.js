@@ -531,7 +531,7 @@ function micError(e) {
 /* ================= branje na glas: izvorni Android TextToSpeech, sicer brskalnik ================= */
 const TTS = { tok: 0, cb: null, ev: null, hinted: false };
 const ttsDevAvail = () => !!(window.Android && Android.ttsSpeak) || ('speechSynthesis' in window);
-const ttsAvail = () => ttsDevAvail() || (typeof cvCan === 'function' && cvCan());
+const ttsAvail = () => ttsDevAvail() || (typeof pvCan === 'function' && pvCan()) || (typeof cvCan === 'function' && cvCan());
 window.onNativeTts = (id, st) => { if (TTS.ev) TTS.ev(String(id), String(st)); };
 /* besedilo razdelimo na kratke stavke, ker dolgih odlomkov mehanizmi ne preberejo do konca */
 function ttsChunks(text, max = 200) {
@@ -555,6 +555,7 @@ function ttsCancel() {
   try { if (window.Android && Android.ttsStop) Android.ttsStop(); } catch (e) { }
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { }
   try { cvStop(); } catch (e) { }
+  try { pvStop(); } catch (e) { }
   const f = TTS.cb; TTS.cb = null; if (f) f('cancel');
 }
 /* prebere besedilo; vrne 'done' | 'cancel' | 'nolang' | 'noinit' | 'err' | 'unsupported' */

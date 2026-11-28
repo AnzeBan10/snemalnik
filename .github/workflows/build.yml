@@ -23,6 +23,9 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Prenesi slovenski glas (Piper) in knjižnice
+        run: bash scripts/fetch_voice.sh app/src/main/assets/tts
+
       - name: Sestavi APK
         run: gradle --no-daemon assembleDebug
 

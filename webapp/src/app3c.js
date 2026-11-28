@@ -336,19 +336,19 @@ function aiSettings() {
   <button class="sbtn wide" id="ai-test">Preizkusi ključ</button><div id="ai-res" class="hint" style="text-align:left;padding:6px 0"></div>
   <label class="l">Izbira modela</label><select class="txt" id="ai-pref"><option value="">Samodejno (priporočeno)</option><option value="fast">Hitri (Flash-Lite)</option><option value="pro">Najpametnejši (Pro; pogosto ni brezplačen)</option></select>
   <label class="l">Gemini model po meri (pusti prazno za samodejno izbiro)</label><input class="txt" id="ai-m" placeholder="gemini-flash-latest">
-  <label class="l">Glas za branje na glas</label><select class="txt" id="ai-voice"><option value="auto">Samodejno: Googlov slovenski glas, sicer glas naprave (priporočeno)</option><option value="device">Samo glas naprave</option></select>
+  <label class="l">Glas za branje na glas</label><select class="txt" id="ai-voice"><option value="auto">Slovenski glas v aplikaciji (priporočeno, brez interneta)</option><option value="gemini">Googlov glas Gemini (lepši, a dnevno omejen)</option><option value="device">Glas naprave</option></select>
   <button class="sbtn wide" id="ai-vtest" style="margin-top:8px">Preizkusi slovenski glas</button><div id="ai-vres" class="hint" style="text-align:left;padding:6px 0"></div>`;
   const key = v => { const m = /AIza[0-9A-Za-z_\-]{20,}/.exec(v || ''); return m ? m[0] : (v || '').trim(); };
   const apply = () => { S.gkey = key($('#ai-g', w).value); S.gmodel = $('#ai-m', w).value.trim(); S.gpref = $('#ai-pref', w).value; S.voice = $('#ai-voice', w).value || 'auto'; saveS(); };
   dlg('Umetna inteligenca (Gemini)', w, [{ t: 'Prekliči' }, { t: 'Shrani', fn: () => { apply(); toast(S.gkey ? 'Ključ je shranjen.' : 'Ključ ni vnesen.'); } }]);
-  $('#ai-g', w).value = S.gkey; $('#ai-m', w).value = S.gmodel; $('#ai-pref', w).value = S.gpref || ''; $('#ai-voice', w).value = S.voice === 'device' ? 'device' : 'auto';
+  $('#ai-g', w).value = S.gkey; $('#ai-m', w).value = S.gmodel; $('#ai-pref', w).value = S.gpref || ''; $('#ai-voice', w).value = ['device', 'gemini'].includes(S.voice) ? S.voice : 'auto';
   $('#ai-open', w).onclick = aiSetupOpen;
   $('#ai-paste', w).onclick = async () => {
     const t = await pasteText(), k = key(t);
     if (/^AIza/.test(k)) { $('#ai-g', w).value = k; toast('Ključ prilepljen. Tapni »Preizkusi ključ«.'); }
     else toast('V odložišču ni ključa. Najprej ga kopiraj v Google AI Studio.', 4000);
   };
-  $('#ai-vtest', w).onclick = async () => { apply(); const res = $('#ai-vres', w); if (!S.gkey) { res.textContent = 'Najprej vnesi Gemini ključ.'; return; } res.textContent = 'Preizkušam …'; res.textContent = await cvTest(); };
+  $('#ai-vtest', w).onclick = async () => { apply(); const res = $('#ai-vres', w); if (S.voice === 'gemini' && !S.gkey) { res.textContent = 'Za Googlov glas najprej vnesi Gemini ključ.'; return; } res.textContent = 'Preizkušam …'; res.textContent = await voiceTest(); };
   $('#ai-test', w).onclick = async () => {
     apply(); const res = $('#ai-res', w);
     if (!S.gkey) { res.textContent = 'Najprej vnesi ključ.'; return; }

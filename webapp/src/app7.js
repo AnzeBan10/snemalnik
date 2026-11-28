@@ -2,7 +2,7 @@
  * Poskusi najprej Googlov glas; če ne uspe (kvota, omrežje, model), preostanek prebere glas naprave. */
 class CvErr extends Error { constructor(msg, kind) { super(msg); this.kind = kind; } }
 const CV = { ac: null, src: null, done: null, ctl: null, cool: 0, bad: new Set(), noted: 0, used: '' };
-const cvCan = () => (S.voice || 'auto') !== 'device' && !!S.gkey;
+const cvCan = () => S.voice === 'gemini' && !!S.gkey;
 const cvOn = () => cvCan() && Date.now() > CV.cool && navigator.onLine !== false;
 function cvStop() {
   try { if (CV.ctl) CV.ctl.abort(); } catch (e) { } CV.ctl = null;
@@ -97,10 +97,10 @@ function cvGroups(text) {
 function cvNote(e) {
   const t = Date.now(); if (t - CV.noted < 120000) return; CV.noted = t;
   const m = { quota: 'Googlov slovenski glas je trenutno omejen (brezplačna kvota).', key: 'Gemini ključ ne dovoli glasu.', model: 'Googlov glas na tvojem ključu ni na voljo.', timeout: 'Googlov glas se ne odziva.', net: 'Googlov glas ni dosegljiv.' }[e && e.kind] || 'Googlov glas ni uspel.';
-  toast(m + ' Berem z glasom naprave.', 4500);
+  toast(m + ' Berem z glasom v aplikaciji.', 4500);
 }
 function ttsSay(text) {
-  if (!cvOn()) return ttsSayDevice(text);
+  if (!cvOn()) return pvCan() ? pvSay(text) : ttsSayDevice(text);
   ttsCancel();
   const groups = cvGroups(String(text));
   if (!groups.length) return Promise.resolve('done');
@@ -113,8 +113,8 @@ function ttsSay(text) {
     const dead = () => fin || TTS.tok !== tok;
     const fall = e => {
       if (fin) return; fin = true; if (TTS.tok === tok) TTS.cb = null;
-      if (!ttsDevAvail()) { TTS.cvErr = (e && e.message) || ''; res('cvfail'); return; }
-      cvNote(e); res(ttsSayDevice(groups.slice(k).join(' ')));
+      if (!ttsDevAvail() && !pvCan()) { TTS.cvErr = (e && e.message) || ''; res('cvfail'); return; }
+      cvNote(e); res(pvCan() ? pvSay(groups.slice(k).join(' ')) : ttsSayDevice(groups.slice(k).join(' ')));
     };
     (async () => {
       const pend = []; const get = i => { if (i < groups.length && !pend[i]) { pend[i] = cvSpeak(groups[i], ctl.signal); pend[i].catch(() => { }); } };

@@ -6,7 +6,7 @@ here = pathlib.Path(__file__).parent
 src = here / 'src'
 css = (src / 'style.css').read_text()
 body = (src / 'body.html').read_text()
-js = '\n'.join((src / f).read_text() for f in ['config.js', 'app1.js', 'app2.js', 'app3a.js', 'app3b.js', 'app3c.js', 'app3d.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js'])
+js = '\n'.join((src / f).read_text() for f in ['config.js', 'app1.js', 'app2.js', 'app3a.js', 'app3b.js', 'app3c.js', 'app3d.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js'])
 icon = (here / 'icon.svg').read_text()
 fav = 'data:image/svg+xml,' + urllib.parse.quote(icon)
 
@@ -45,4 +45,7 @@ site = here.parent / 'site'
 site.mkdir(exist_ok=True)
 (site / 'index.html').write_text(page(True))
 (here / 'snemalnik.html').write_text(page(False))   # za teste (ni v gitu)
+worker = (here / 'tts/worker.js').read_text()          # slovenski glas: delavec (glas in knjižnice prenese scripts/fetch_voice.sh)
+for d in (site / 'tts', here.parent / 'app/src/main/assets/tts'):
+    d.mkdir(parents=True, exist_ok=True); (d / 'worker.js').write_text(worker)
 print(len(page(False)), 'bytes')

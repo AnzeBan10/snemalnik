@@ -10,8 +10,8 @@ android {
         applicationId 'si.snemalnik.recorder'
         minSdk 29
         targetSdk 34
-        versionCode 12
-        versionName '3.0'
+        versionCode 13
+        versionName '3.1'
     }
 
     // Stalen podpisni ključ: vsaka nova različica se namesti čez staro (podatki ostanejo).

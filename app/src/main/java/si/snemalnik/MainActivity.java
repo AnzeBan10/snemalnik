@@ -96,6 +96,17 @@ public class MainActivity extends Activity {
                             // pade na 404 spodaj
                         }
                     }
+                    if (p != null && p.startsWith("/tts/") && p.indexOf("..") < 0) {
+                        // slovenski glas v aplikaciji (delavec, knjižnice, model): datoteke iz assets/tts
+                        try {
+                            InputStream in = getAssets().open(p.substring(1));
+                            String mime = p.endsWith(".js") ? "application/javascript" : p.endsWith(".wasm") ? "application/wasm"
+                                    : p.endsWith(".json") ? "application/json" : "application/octet-stream";
+                            return new WebResourceResponse(mime, null, 200, "OK", new HashMap<String, String>(), in);
+                        } catch (Exception e) {
+                            // pade na 404 spodaj
+                        }
+                    }
                 } else if (netAllowed(host)) {
                     return null; // navadno omrežno nalaganje (samo AI strežniki)
                 }

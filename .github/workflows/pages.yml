@@ -3,7 +3,7 @@ name: Spletna različica (računalnik)
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'scripts/fetch_voice.sh', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Prenesi slovenski glas (Piper) in knjižnice
+        run: bash scripts/fetch_voice.sh site/tts
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
