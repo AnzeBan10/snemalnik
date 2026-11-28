@@ -348,3 +348,7 @@ html.wide #s-note header.bar,html.wide #s-play header.bar,html.wide #s-rec heade
 html.wide .aiacts{grid-template-columns:repeat(3,1fr)}
 html.wide #ai-body{padding:0 28px 8px}
 html.wide .aibar{padding:10px 28px 12px}
+
+/* ===== vir snemanja in značka zvoka zaslona ===== */
+.srcrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:6px 14px 0}
+.srchint{margin:6px auto 0;max-width:420px;padding:0 18px;text-align:center;color:var(--mute);font-size:12.5px;line-height:1.35}

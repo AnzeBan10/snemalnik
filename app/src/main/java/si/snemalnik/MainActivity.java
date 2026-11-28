@@ -190,6 +190,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
+        if (req == Bridge.REQ_PROJ) {
+            if (bridge != null) bridge.onProjection(res, data);
+            return;
+        }
         if (req == REQ_FILE) {
             if (fileCb != null) {
                 fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));

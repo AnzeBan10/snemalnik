@@ -8,14 +8,18 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioFormat;
 import android.media.AudioManager;
+import android.media.AudioPlaybackCaptureConfiguration;
 import android.media.AudioRecord;
 import android.media.AudioRecordingConfiguration;
 import android.media.MediaRecorder;
 import android.media.audiofx.AutomaticGainControl;
 import android.media.audiofx.NoiseSuppressor;
+import android.media.projection.MediaProjection;
+import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -46,9 +50,13 @@ public class Bridge {
     private OutputStream out;
     private Uri uri;
 
+    static final int REQ_PROJ = 3;
+    private static volatile Bridge inst;
+
     Bridge(Activity a, WebView w) {
         act = a;
         web = w;
+        inst = this;
     }
 
     /* ================= Izvorno snemanje mikrofona (AudioRecord) =================
@@ -64,6 +72,7 @@ public class Bridge {
 
     private final Object recLock = new Object();
     private AudioRecord rec;
+    private AudioRecord rec2;
     private Thread recThread;
     private NoiseSuppressor recNs;
     private AutomaticGainControl recAgc;
@@ -223,12 +232,14 @@ public class Bridge {
     }
 
     private void startReader(final AudioRecord ar, final int rate) {
+        final AudioRecord ar2 = rec2;
         recRun = true;
         recPaused = false;
         recThread = new Thread(new Runnable() {
             @Override
             public void run() {
                 short[] buf = new short[rate / 10];
+                short[] buf2 = new short[rate / 10];
                 byte[] bytes = new byte[buf.length * 2];
                 while (recRun) {
                     int n;
@@ -242,7 +253,20 @@ public class Bridge {
                         post("window.onNativeMicLost&&window.onNativeMicLost()");
                         break;
                     }
-                    if (n == 0 || recPaused) continue;
+                    if (n == 0) continue;
+                    if (ar2 != null) {
+                        int m;
+                        try {
+                            m = ar2.read(buf2, 0, n);
+                        } catch (Throwable e) {
+                            m = 0;
+                        }
+                        for (int i = 0; i < m && i < n; i++) {
+                            int v = buf[i] + buf2[i];
+                            buf[i] = (short) (v > 32767 ? 32767 : (v < -32768 ? -32768 : v));
+                        }
+                    }
+                    if (recPaused) continue;
                     for (int i = 0; i < n; i++) {
                         bytes[2 * i] = (byte) buf[i];
                         bytes[2 * i + 1] = (byte) (buf[i] >> 8);
@@ -294,6 +318,20 @@ public class Bridge {
         }
         recNs = null;
         recAgc = null;
+        AudioRecord ar2 = rec2;
+        rec2 = null;
+        if (ar2 != null) {
+            try {
+                ar2.stop();
+            } catch (Throwable e) {
+                // ignoriraj
+            }
+            try {
+                ar2.release();
+            } catch (Throwable e) {
+                // ignoriraj
+            }
+        }
         AudioRecord ar = rec;
         rec = null;
         if (ar != null) {
@@ -315,6 +353,7 @@ public class Bridge {
         synchronized (recLock) {
             micStopInner();
         }
+        ScreenService.stop(act);
     }
 
     @JavascriptInterface
@@ -583,6 +622,142 @@ public class Bridge {
                 }
             }
         });
+    }
+
+    /* ================= Zvok zaslona (Android 10+: AudioPlaybackCapture) =================
+     * Posname zvok, ki ga predvajajo druge aplikacije (video, spletno predavanje). Zvoka klicev (Zoom, WhatsApp)
+     * Android ne dovoli. Potrebno je dovoljenje za zajem zaslona, ki teče v storitvi v ospredju (obvestilo). */
+
+    private int pendingMic = 0;
+
+    /** Zahteva dovoljenje za zajem; rezultat pride v window.onScreenPrep('ok' | 'err:...'). */
+    @JavascriptInterface
+    public void screenStart(final int withMic) {
+        pendingMic = withMic;
+        act.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    MediaProjectionManager mpm = (MediaProjectionManager) act.getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+                    act.startActivityForResult(mpm.createScreenCaptureIntent(), REQ_PROJ);
+                } catch (Throwable e) {
+                    post("window.onScreenPrep&&window.onScreenPrep(" + JSONObject.quote("err:" + e.getMessage()) + ")");
+                }
+            }
+        });
+    }
+
+    void onProjection(int res, Intent data) {
+        if (res != Activity.RESULT_OK || data == null) {
+            post("window.onScreenPrep&&window.onScreenPrep(" + JSONObject.quote("err:Zajem zvoka je bil preklican.") + ")");
+            return;
+        }
+        try {
+            Intent i = new Intent(act, ScreenService.class);
+            i.putExtra("code", res);
+            i.putExtra("data", data);
+            i.putExtra("mic", pendingMic);
+            act.startForegroundService(i);
+        } catch (Throwable e) {
+            post("window.onScreenPrep&&window.onScreenPrep(" + JSONObject.quote("err:" + e.getMessage()) + ")");
+        }
+    }
+
+    /** Kliče ScreenService, ko je zajem pripravljen ali ni uspel. */
+    static void screenPrep(String st) {
+        Bridge b = inst;
+        if (b != null) b.post("window.onScreenPrep&&window.onScreenPrep(" + JSONObject.quote(st) + ")");
+    }
+
+    /** Kliče ScreenService, ko Android prekine zajem (npr. uporabnik ga ustavi v obvestilu). */
+    static void screenLost() {
+        Bridge b = inst;
+        if (b != null) b.post("window.onNativeMicLost&&window.onNativeMicLost()");
+    }
+
+    @JavascriptInterface
+    public String screenOpen(int rate, int withMic, int flags) {
+        synchronized (recLock) {
+            micStopInner();
+            MediaProjection mp = ScreenService.projection;
+            if (mp == null) return "err:Dovoljenje za zajem zvoka ni dodeljeno.";
+            if (!hasMicPerm()) return "err:Aplikacija nima dovoljenja za mikrofon (potrebno je tudi za zajem zvoka).";
+            String[] err = new String[1];
+            StringBuilder log = new StringBuilder();
+            for (int r : ratesFor(rate)) {
+                err[0] = "";
+                AudioRecord pb = openPlayback(mp, r, err);
+                if (pb == null) {
+                    log.append(r).append(": ").append(err[0]).append("; ");
+                    continue;
+                }
+                AudioRecord mic = null;
+                if (withMic == 1) {
+                    mic = openRecord(MediaRecorder.AudioSource.MIC, r, 0, err);
+                    if (mic == null) {
+                        try {
+                            pb.stop();
+                        } catch (Throwable e) {
+                            // ignoriraj
+                        }
+                        pb.release();
+                        log.append("mikrofon/").append(r).append(": ").append(err[0]).append("; ");
+                        continue;
+                    }
+                }
+                rec = pb;
+                rec2 = mic;
+                startReader(pb, r);
+                return "ok:" + r + ":100";
+            }
+            return "err:" + log;
+        }
+    }
+
+    private AudioRecord openPlayback(MediaProjection mp, int rate, String[] err) {
+        AudioRecord ar = null;
+        try {
+            AudioPlaybackCaptureConfiguration cfg = new AudioPlaybackCaptureConfiguration.Builder(mp)
+                    .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
+                    .addMatchingUsage(AudioAttributes.USAGE_GAME)
+                    .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
+                    .build();
+            AudioFormat fmt = new AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(rate)
+                    .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
+                    .build();
+            int min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            if (min <= 0) {
+                err[0] = "hitrost ni podprta";
+                return null;
+            }
+            ar = new AudioRecord.Builder()
+                    .setAudioFormat(fmt)
+                    .setBufferSizeInBytes(Math.max(min * 2, rate / 5 * 2))
+                    .setAudioPlaybackCaptureConfig(cfg)
+                    .build();
+            if (ar.getState() != AudioRecord.STATE_INITIALIZED) {
+                err[0] = "ni se odprl";
+                ar.release();
+                return null;
+            }
+            ar.startRecording();
+            if (ar.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+                err[0] = "se ni zagnal";
+                ar.release();
+                return null;
+            }
+            return ar;
+        } catch (Throwable e) {
+            err[0] = String.valueOf(e.getMessage());
+            try {
+                if (ar != null) ar.release();
+            } catch (Throwable x) {
+                // ignoriraj
+            }
+            return null;
+        }
     }
 
     /* ================= Branje na glas (Android TextToSpeech) =================

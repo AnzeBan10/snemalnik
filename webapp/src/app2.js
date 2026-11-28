@@ -152,6 +152,7 @@ $('#sel-del').onclick = async () => {
 };
 
 /* ================= SNEMANJE ================= */
+const screenSilent = () => toast('Zvok zaslona je tih. Preveri, ali se zvok res predvaja in da si pri deljenju označila »Deli zvok«.', 7000);
 const silentWarn = () => toast('Mikrofon daje samo tišino. Morda ga uporablja druga aplikacija (klic, glasovno sporočilo) ali je izklopljen.', 7000);
 function nextName(all) {
   let n = 0; all.forEach(m => { const x = /^Posnetek (\d+)$/.exec(m.name); if (x) n = Math.max(n, +x[1]); });
@@ -168,19 +169,27 @@ function updRec() {
   $('#rec-bm').disabled = st === 'idle'; $('#rec-bm').style.visibility = st === 'idle' ? 'hidden' : 'visible';
   let h = '';
   if (st === 'idle') h = 'Tapni rdeči gumb za začetek snemanja.';
-  else if (st === 'rec') h = 'Snemam …';
+  else if (st === 'rec') h = Cap.kind === 'mic' ? 'Snemam …' : '● Snemam zvok zaslona …';
   else h = R.pos < R.pcm.dur - 0.05 ? `Snemanje se bo nadaljevalo od ${fmt(R.pos, true)}. Kar je po tem, se zamenja.` : 'Premor. Če si se zmotil, povleci valovanje nazaj ali tapni »5 s nazaj«.';
-  $('#rec-hint').textContent = h; audioUI();
+  $('#rec-hint').textContent = h;
+  const sr = $('#rec-src'); sr.style.display = st === 'idle' ? 'flex' : 'none';
+  $$('#rec-src .chip').forEach(b => b.classList.toggle('on', b.dataset.s === S.recSrc));
+  const sh = $('#rec-srchint'); sh.style.display = st === 'idle' && S.recSrc !== 'mic' ? 'block' : 'none';
+  sh.textContent = NATSCREEN() ? 'Posname zvok videov, spletnih predavanj in drugih aplikacij. Zvoka klicev (Zoom, WhatsApp) Android ne dovoli. Ob začetku potrdi dovoljenje.' + (S.recSrc === 'both' ? ' Zraven se posname še tvoj mikrofon.' : '')
+    : 'Ob začetku izberi zaslon ali zavihek in označi »Deli zvok«. Za Zoom izberi »Cel zaslon« ali zavihek s predavanjem.' + (S.recSrc === 'both' ? ' Zraven se posname še tvoj mikrofon.' : '');
+  audioUI();
 }
+$$('#rec-src .chip').forEach(b => { b.onclick = () => { const v = b.dataset.s; if (v !== 'mic' && !SCREEN_OK()) { toast('Ta naprava ne podpira snemanja zvoka zaslona.', 4000); return; } S.recSrc = v; saveS(); updRec(); }; });
 async function recMain() {
   if (R.state === 'rec') { recPause(); return; }
-  const tt = setTimeout(() => toast('Čakam na mikrofon …', 3000), 600);
-  try { await recBegin(); } catch (e) { micError(e); } finally { clearTimeout(tt); }
+  if (S.recSrc !== 'mic') pipOpen();
+  const tt = setTimeout(() => toast(S.recSrc === 'mic' ? 'Čakam na mikrofon …' : 'Čakam na dovoljenje za zvok zaslona …', 3000), 600);
+  try { await recBegin(); } catch (e) { pipClose(); micError(e); } finally { clearTimeout(tt); }
 }
 async function recBegin() {
   audio.pause();
   const rate = R.pcm ? R.pcm.rate : S.rate;
-  await Cap.open(rate);
+  await Cap.open(rate, S.recSrc);
   if (!R.pcm) { R.pcm = new Pcm(Cap.rate); R.bm = []; R.pos = 0; }
   else {
     if (Cap.rate !== R.pcm.rate) throw new Error('Vzorčna frekvenca naprave se ne ujema s posnetkom.');
@@ -188,8 +197,8 @@ async function recBegin() {
   }
   R.takeStart = R.pcm.dur; R.state = 'rec';
   Cap.on = f => R.pcm.append(f);
-  Cap.onmute = () => { if (R.state === 'rec') { recPause(); toast('Mikrofon je bil prekinjen – snemanje je v premoru.', 4500); } };
-  Cap.watch(silentWarn); Cap.live = true; wake(true); updRec(); inv();
+  Cap.onmute = () => { if (R.state === 'rec') { recPause(); toast(Cap.kind === 'mic' ? 'Mikrofon je bil prekinjen – snemanje je v premoru.' : 'Deljenje zvoka zaslona se je ustavilo – snemanje je v premoru.', 4500); } };
+  Cap.watch(Cap.kind === 'mic' ? silentWarn : screenSilent); Cap.live = true; wake(true); updRec(); inv();
 }
 function recPause() {
   if (R.state !== 'rec') return;
@@ -211,7 +220,7 @@ async function recSave() {
   try { await DB.put(meta, R.pcm.buf.slice(0, R.pcm.len).buffer); } catch (e) { toast('Shranjevanje ni uspelo (premalo prostora?).', 5000); return; }
   recReset(); toast('Posnetek shranjen.'); go('#list', true);
 }
-function recReset() { Cap.close(); R.state = 'idle'; R.pcm = null; R.pos = 0; R.bm = []; wake(false); if (aOwner === 'R') clearAudio(); }
+function recReset() { pipClose(); Cap.close(); R.state = 'idle'; R.pcm = null; R.pos = 0; R.bm = []; wake(false); if (aOwner === 'R') clearAudio(); }
 function guardRec() {
   dlg('Snemanje še poteka', '<p>Posnetka še nisi shranil.</p>', [
     { t: 'Nadaljuj' }, { t: 'Zavrži', fn: () => { recReset(); go('#list', true); } }, { t: 'Shrani', fn: recSave }
@@ -539,7 +548,7 @@ window.addEventListener('resize', inv);
 let bgNote = false;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    const svc = !!(window.Android && Android.recService && S.bg !== false);   // storitev v ospredju: snemanje teče naprej
+    const svc = !!(window.Android && Android.recService && S.bg !== false) || (Cap.kind !== 'mic' && !!Cap.mode);   // zvok zaslona teče tudi, ko je okno zakrito (Zoom, predavanje)   // storitev v ospredju: snemanje teče naprej
     if (!svc) {
       if (R.state === 'rec') { recPause(); bgNote = true; }
       if (E.recording) { edRecStop(); bgNote = true; }
@@ -550,3 +559,39 @@ window.addEventListener('beforeunload', e => { if (R.state !== 'idle' || E.chang
 window.addEventListener('error', e => { toast('Napaka: ' + e.message, 5000); });
 window.addEventListener('unhandledrejection', e => { toast('Napaka: ' + ((e.reason && e.reason.message) || e.reason), 5000); });
 
+
+/* plavajoče okno »Snemam zvok zaslona« (Chrome na računalniku): ostane nad Zoomom ali predavanjem, da veš, da snemanje deluje */
+const PIP = { w: null, tick: 0 };
+const PIP_CSS = 'html,body{margin:0;height:100%;background:#1f2937;font:600 14px/1.2 system-ui,sans-serif;color:#fff}#p{display:flex;align-items:center;gap:10px;height:100%;padding:0 14px;box-sizing:border-box}#p i{flex:none;width:12px;height:12px;border-radius:50%;background:#ef4444;animation:b 1.1s infinite}#p.pa i{background:#9ca3af;animation:none}#p span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#p b{font-variant-numeric:tabular-nums;font-weight:600;opacity:.85}#p em{flex:none;display:block;width:34px;height:7px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}#p u{display:block;height:100%;width:0;background:#34d399;transition:width .25s}#p button{flex:none;border:0;border-radius:8px;background:#374151;color:#fff;font:600 13px system-ui,sans-serif;padding:7px 10px;cursor:pointer}@keyframes b{50%{opacity:.25}}';
+async function pipOpen() {
+  if (PIP.w || window.Android || !(window.documentPictureInPicture && documentPictureInPicture.requestWindow)) return;
+  try {
+    const w = await documentPictureInPicture.requestWindow({ width: 330, height: 64 });
+    if (PIP.w) { try { w.close(); } catch (e) { } return; }
+    PIP.w = w; const d = w.document;
+    d.title = 'Snemam zvok zaslona';
+    const st = d.createElement('style'); st.textContent = PIP_CSS; d.head.append(st);
+    d.body.innerHTML = '<div id="p"><i></i><span id="t">Snemam zvok zaslona</span><b id="tm">00:00</b><em><u id="lv"></u></em><button id="pb">Premor</button></div>';
+    d.getElementById('pb').onclick = () => { recMain(); };
+    w.addEventListener('pagehide', () => { if (PIP.w === w) { PIP.w = null; clearInterval(PIP.tick); } });
+    clearInterval(PIP.tick); PIP.tick = setInterval(pipUpd, 400); pipUpd();
+  } catch (e) { PIP.w = null; }
+}
+function pipUpd() {
+  const w = PIP.w; if (!w) return;
+  try {
+    const d = w.document, rec = R.state === 'rec';
+    d.getElementById('p').className = rec ? '' : 'pa';
+    d.getElementById('t').textContent = rec ? 'Snemam zvok zaslona' : 'Premor';
+    d.getElementById('tm').textContent = fmt(R.pcm ? R.pcm.dur : 0);
+    d.getElementById('pb').textContent = rec ? 'Premor' : 'Nadaljuj';
+    let pk = 0; if (R.pcm) { const a = R.pcm.peaks, n = a.length; for (let i = Math.max(0, n - 6); i < n; i++) if (a[i] > pk) pk = a[i]; }
+    d.getElementById('lv').style.width = Math.round(Math.min(1, pk * 3) * 100) + '%';
+  } catch (e) { PIP.w = null; clearInterval(PIP.tick); }
+}
+function pipClose() { clearInterval(PIP.tick); const w = PIP.w; PIP.w = null; try { w && w.close(); } catch (e) { } }
+/* naslov okna kaže, da zajem teče (viden tudi v opravilni vrstici) */
+setInterval(() => {
+  const t = R.state === 'rec' && !!Cap.mode && Cap.kind !== 'mic' ? '● Snemam zvok zaslona – SnemalniZapiski' : 'SnemalniZapiski';
+  if (document.title !== t) document.title = t;
+}, 500);

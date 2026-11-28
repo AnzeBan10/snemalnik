@@ -55,7 +55,7 @@ function paintIcons(root = document) { $$('[data-ic]', root).forEach(e => { e.in
 const S = {
   rate: 24000, wake: true, ovMode: 'cut', sort: 'new',
   micId: '', micName: '', micNat: 0, micMode: 'auto', ns: true, agc: true, bg: true,
-  gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, subjects: [], style: 'study'
+  recSrc: 'mic', gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, subjects: [], style: 'study'
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('snem_s') || '{}')); } catch (e) { }
 const saveS = () => { try { localStorage.setItem('snem_s', JSON.stringify(S)); } catch (e) { } };
@@ -298,6 +298,8 @@ async function getMic() {
 }
 const DESK = !window.Android && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const NAT = () => !!(window.Android && Android.micStart);
+const NATSCREEN = () => !!(window.Android && Android.screenStart && Android.screenOpen);
+const SCREEN_OK = () => NATSCREEN() || !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && !(window.Android));
 function b64ToF32(b64) {
   const bin = atob(b64), n = bin.length >> 1, f = new Float32Array(n);
   for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v & 0x8000) v -= 0x10000; f[i] = v / 32768; }
@@ -318,10 +320,16 @@ const Cap = {
     if (!nat) return ['browser'];
     return m === 'browser' ? ['browser', 'native'] : ['native', 'browser'];
   },
-  async open(rate) {
+  /* kind: 'mic' (mikrofon), 'screen' (zvok zaslona) ali 'both' (zvok zaslona + mikrofon) */
+  async open(rate, kind = 'mic') {
     const want = this.mode === 'native' ? 'n' + (S.micNat || 0) : S.micId;
-    if (this.isLive() && this.want === rate && this.dev === want) { if (this.ctx && this.ctx.state === 'suspended') await this.ctx.resume(); return; }
+    if (this.isLive() && this.want === rate && this.dev === want && this.kind === kind) { if (this.ctx && this.ctx.state === 'suspended') await this.ctx.resume(); return; }
     this.close();
+    if (kind !== 'mic') {
+      if (NATSCREEN()) await this._openScreenNative(rate, kind === 'both'); else await this._openScreenBrowser(rate, kind === 'both');
+      this.kind = kind; return;
+    }
+    this.kind = 'mic';
     const errs = [], errsList = []; let first = null;
     for (const m of this._order()) {
       try { if (m === 'native') await this._openNative(rate); else await this._openBrowser(rate); return; }
@@ -359,15 +367,21 @@ const Cap = {
     }
   },
   /* --- snemanje prek brskalnika --- */
-  async _openBrowser(rate) {
+  async _openBrowser(rate, streams) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { const e = new Error('no mic api'); e.name = 'NoMediaDevices'; throw e; }
-    const stream = await getMic();
+    const stream = streams ? streams[0] : await getMic();
+    await this._wire(stream, streams ? streams.slice(1) : [], rate, !!streams);
+  },
+  async _wire(stream, extra, rate, mix) {
     const AC = window.AudioContext || window.webkitAudioContext;
     let ctx; try { ctx = new AC({ sampleRate: rate }); } catch (e) { ctx = new AC(); }
     try { await ctx.resume(); } catch (e) { }
-    const src = ctx.createMediaStreamSource(stream);
     const sink = ctx.createGain(); sink.gain.value = 0; sink.connect(ctx.destination);
-    let node = null;
+    let src, node = null;
+    if (mix) {   // zvok zaslona + mikrofon: vse seštejemo v en mono kanal
+      src = ctx.createGain(); src.channelCount = 1; src.channelCountMode = 'explicit'; src.channelInterpretation = 'speakers';
+      [stream, ...extra].forEach(st => ctx.createMediaStreamSource(st).connect(src));
+    } else src = ctx.createMediaStreamSource(stream);
     if (ctx.audioWorklet && window.AudioWorkletNode) {
       try {
         const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
@@ -377,15 +391,45 @@ const Cap = {
     }
     if (!node) { node = ctx.createScriptProcessor(4096, 1, 1); node.onaudioprocess = e => this._f(e.inputBuffer.getChannelData(0)); }
     src.connect(node); node.connect(sink);
-    stream.getAudioTracks().forEach(t => { t.onmute = () => this.onmute && this.onmute(); t.onended = () => this.onmute && this.onmute(); });
-    Object.assign(this, { mode: 'browser', ctx, stream, node, src, sink, want: rate, rate: ctx.sampleRate, _live: false, dev: S.micId });
+    [stream, ...extra].forEach(st => st.getAudioTracks().forEach(t => { t.onmute = () => this.onmute && this.onmute(); t.onended = () => this.onmute && this.onmute(); }));
+    Object.assign(this, { mode: 'browser', ctx, stream, extra, node, src, sink, want: rate, rate: ctx.sampleRate, _live: false, dev: S.micId });
+  },
+  /* --- zvok zaslona (računalnik: Chrome prosi za izbiro zaslona/zavihka in »Deli zvok«) --- */
+  async _openScreenBrowser(rate, withMic) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { const e = new Error('Ta brskalnik ne omogoča snemanja zvoka zaslona.'); e.name = 'ScreenUnsupported'; throw e; }
+    let ds;
+    try { ds = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: 'include' }); }
+    catch (e) { if (e && (e.name === 'NotAllowedError' || e.name === 'AbortError')) e.name = 'ScreenCancel'; throw e; }
+    if (!ds.getAudioTracks().length) { ds.getTracks().forEach(t => t.stop()); const e = new Error('Pri deljenju zaslona ni bil označen zvok.'); e.name = 'ScreenNoAudio'; throw e; }
+    ds.getVideoTracks().forEach(t => { try { t.stop(); ds.removeTrack(t); } catch (e) { } });
+    let mic = null;
+    if (withMic) { try { mic = await getMic(); } catch (e) { ds.getTracks().forEach(t => t.stop()); throw e; } }
+    await this._wire(ds, mic ? [mic] : [], rate, true);
+    this.zlimit = 10;
+  },
+  /* --- zvok zaslona (Android: AudioPlaybackCapture prek MediaProjection) --- */
+  async _openScreenNative(rate, withMic) {
+    const prep = await new Promise(res => {
+      const to = setTimeout(() => res('err:Časovna omejitev: potrdilo za zajem zvoka ni prišlo.'), 90000);
+      window.onScreenPrep = st => { clearTimeout(to); res(String(st)); };
+      try { Android.screenStart(withMic ? 1 : 0); } catch (e) { clearTimeout(to); res('err:' + e.message); }
+    });
+    window.onScreenPrep = null;
+    if (prep.slice(0, 2) !== 'ok') { const e = new Error(prep.replace(/^err:/, '')); e.name = /preklic|cancel/i.test(prep) ? 'ScreenCancel' : 'NativeMicError'; e.screen = true; e.details = e.message; try { Android.micStop(); } catch (x) { } throw e; }
+    const fl = (S.ns !== false ? 1 : 0) | (S.agc !== false ? 2 : 0);
+    let r; try { r = String(Android.screenOpen(rate, withMic ? 1 : 0, fl)); } catch (e) { r = 'err:' + e.message; }
+    if (r.slice(0, 2) !== 'ok') { const e = new Error(r.replace(/^err:/, '')); e.name = 'NativeMicError'; e.screen = true; e.details = e.message; try { Android.micStop(); } catch (x) { } throw e; }
+    const p = r.split(':');
+    window.onNativePcm = b64 => this._nat(b64);
+    window.onNativeMicLost = () => { if (this.nOpen) { this.nOpen = false; try { this.onmute && this.onmute(); } catch (e) { } } };
+    Object.assign(this, { mode: 'native', want: rate, rate, nrate: +p[1] || rate, nOpen: true, np: false, _live: false, nst: { pos: 0 }, dev: 'n-screen', zlimit: 10 });
   },
   /* sprejem zvoka; če je mikrofon 3 s povsem tih (npr. ga uporablja druga aplikacija), opozori */
   _f(f) {
     if (!this._live || !this.on) return;
     if (this.onsilent) {
       let m = 0; for (let i = 0; i < f.length; i += 4) { const a = f[i] < 0 ? -f[i] : f[i]; if (a > m) m = a; }
-      if (m === 0) { this.zr += f.length; if (this.zr > this.rate * 3) { this.zr = -1e12; try { this.onsilent(); } catch (e) { } } }
+      if (m === 0) { this.zr += f.length; if (this.zr > this.rate * (this.zlimit || 3)) { this.zr = -1e12; try { this.onsilent(); } catch (e) { } } }
       else if (this.zr >= 0) this.zr = 0;
     }
     this.on(f);
@@ -397,6 +441,8 @@ const Cap = {
     this.nOpen = false; this.np = false; this.mode = '';
     try { this.node && this.node.disconnect(); } catch (e) { }
     try { this.stream && this.stream.getTracks().forEach(t => { t.onmute = t.onended = null; t.stop(); }); } catch (e) { }
+    try { (this.extra || []).forEach(st => st.getTracks().forEach(t => { t.onmute = t.onended = null; t.stop(); })); } catch (e) { }
+    this.extra = null; this.kind = 'mic'; this.zlimit = 0;
     try { this.ctx && this.ctx.state !== 'closed' && this.ctx.close(); } catch (e) { }
     this.ctx = this.stream = this.node = this.src = this.sink = null;
   }
@@ -461,18 +507,22 @@ function menu(items) {
 function hideMenu() { $('#menu').hidden = true; $('#menuov').hidden = true; }
 $('#menuov').onclick = hideMenu;
 function micError(e) {
+  if (e && e.name === 'ScreenCancel') { toast('Snemanje zvoka zaslona je preklicano.', 3500); return; }
   const n = e && e.name, where = location.protocol + (window.isSecureContext ? '' : ' (ni varen stik)');
   let msg;
   if (n === 'NotAllowedError' || n === 'SecurityError') msg = 'Mikrofon ni dovoljen. Dovoli ga v nastavitvah telefona (Aplikacije → SnemalniZapiski → Dovoljenja → Mikrofon) in poskusi znova.';
   else if (n === 'NoMediaDevices') msg = 'Ta način odpiranja ne omogoča mikrofona. Namesti aplikacijo ali jo odpri neposredno v Chromu.';
   else if (n === 'MicTimeout') msg = 'Mikrofon se ni odzval. Preveri, ali se je pojavilo vprašanje za dovoljenje, in poskusi znova.';
+  else if (n === 'ScreenNoAudio') msg = 'Pri deljenju zaslona ni bil označen zvok. Poskusi znova: izberi zaslon ali zavihek in vklopi »Deli zvok« (pri zavihku »Deli zvok zavihka«).';
+  else if (n === 'ScreenUnsupported') msg = 'Ta brskalnik ne omogoča snemanja zvoka zaslona. Uporabi Chrome ali Edge na računalniku.';
+  else if (e && e.screen && n === 'NativeMicError') msg = 'Zvoka zaslona ni mogoče posneti. Poskusi znova in v oknu Androida potrdi »Začni zdaj«. Nekatere aplikacije (npr. s prepovedjo snemanja) svojega zvoka ne dovolijo.';
   else if (n === 'NotFoundError') msg = 'Naprava ne najde mikrofona.';
   else if (n === 'NativeMicError' && /dovoljenja/.test((e && e.message) || '')) msg = 'Aplikacija nima dovoljenja za mikrofon. Dovoli ga v nastavitvah telefona (Aplikacije → SnemalniZapiski → Dovoljenja → Mikrofon).';
   else if (n === 'NotReadableError' || n === 'AbortError' || n === 'NativeMicError') msg = 'Mikrofona ni mogoče odpreti. Običajno ga uporablja druga aplikacija (klic, glasovni pomočnik, snemalnik zaslona). Tapni »Test mikrofona«, da vidiš, kaj točno ne dela.';
   else if (n === 'OverconstrainedError') msg = 'Izbranega mikrofona ni več. V nastavitvah izberi »Samodejno«.';
   else msg = (e && e.message) || String(e);
   const det = (e && e.details) || ((n || 'napaka') + ' · ' + where);
-  dlg('Snemanje ni uspelo', '<p>' + esc(msg) + '</p><p class="hint" style="text-align:left;padding:0">Podrobnosti: ' + esc(det) + '</p>', [{ t: 'V redu' }, { t: 'Test mikrofona', fn: () => micTest() }]);
+  dlg('Snemanje ni uspelo', '<p>' + esc(msg) + '</p><p class="hint" style="text-align:left;padding:0">Podrobnosti: ' + esc(det) + '</p>', [{ t: 'V redu' }, ...(e && (e.screen || /^Screen/.test(n || '')) ? [] : [{ t: 'Test mikrofona', fn: () => micTest() }])]);
 }
 
 /* ================= branje na glas: izvorni Android TextToSpeech, sicer brskalnik ================= */
