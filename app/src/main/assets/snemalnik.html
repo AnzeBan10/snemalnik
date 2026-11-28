@@ -4033,6 +4033,8 @@ async function voiceTest() {
     });
   } catch (e) { return 'Ni uspelo: ' + ((e && e.message) || 'napaka') + '. Berem z glasom naprave.'; }
 }
+/* v aplikaciji (datoteke so lokalne) glas pripravimo vnaprej, da je ob prvem dotiku na »Beri« že pripravljen */
+if (window.Android) setTimeout(() => { try { if (pvCan() && (S.voice || 'auto') === 'auto') pvEnsure().catch(() => { }); } catch (e) { } }, 7000);
 
 </script>
 </body>
