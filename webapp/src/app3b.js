@@ -50,7 +50,40 @@ function openExternal(url) { if (window.Android && Android.openUrl) Android.open
 /* ================= AI: samo Gemini (brezplačen Google ključ) ================= */
 class AIError extends Error { constructor(msg, code) { super(msg); this.code = code; } }
 const GBASE = 'https://generativelanguage.googleapis.com/v1beta/';
-const GCAND = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
+const GCAND = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];   // rezerva, če seznama modelov ni mogoče prebrati
+if (/^gemini-(2\.5-)?flash(-lite)?(-latest)?$/.test(S.gmodel || '')) { S.gmodel = ''; try { localStorage.setItem('snem_s', JSON.stringify(S)); } catch (e) { } }   // samodejno izbrani model ni več shranjen
+/* Google pogosto zamenja modele: z ključem preberemo, kaj je trenutno na voljo (osveži se enkrat na dan), in izberemo stabilne različice */
+let gDisc = null;
+async function gDiscover() {
+  const k = S.gkey.slice(-8);
+  if (!gDisc) { try { gDisc = JSON.parse(localStorage.getItem('snem_models') || 'null'); } catch (e) { gDisc = null; } }
+  if (gDisc && gDisc.k === k && Date.now() - gDisc.t < 864e5) return gDisc.ids;
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const ids = []; let tok = '';
+    for (let i = 0; i < 4; i++) {
+      const r = await fetch(GBASE + 'models?pageSize=200&key=' + encodeURIComponent(S.gkey) + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''), { signal: ctl.signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      (j.models || []).forEach(m => { if ((m.supportedGenerationMethods || []).includes('generateContent')) ids.push(String(m.name).replace(/^models\//, '')); });
+      tok = j.nextPageToken || ''; if (!tok) break;
+    }
+    if (ids.length) { gDisc = { t: Date.now(), k, ids }; try { localStorage.setItem('snem_models', JSON.stringify(gDisc)); } catch (e) { } return ids; }
+  } catch (e) { } finally { clearTimeout(to); }
+  return gDisc && gDisc.k === k ? gDisc.ids : null;
+}
+const gVer = id => { const m = /^gemini-(\d+(?:\.\d+)?)-/.exec(id); return m ? parseFloat(m[1]) : 0; };
+async function aiCands(fast, tools) {
+  const ids = await gDiscover();
+  if (!ids || !ids.length) return tools ? ['gemini-2.5-flash', 'gemini-2.5-flash-lite', ...GCAND] : GCAND;
+  const st = re => ids.filter(i => re.test(i)).sort((a, b) => gVer(b) - gVer(a));
+  const flash = st(/^gemini-\d+(\.\d+)?-flash$/), lite = st(/^gemini-\d+(\.\d+)?-flash-lite$/), l25 = ids.filter(i => /^gemini-2\.5-flash(-lite)?$/.test(i));
+  // hitra opravila najprej poskusijo lahki model, zahtevnejša (zapiski, kartice) navadni Flash; iskanje po spletu je brezplačno na modelih 2.5
+  let c = tools ? [...l25, ...flash.slice(0, 2), ...lite.slice(0, 1)] : fast ? [...lite.slice(0, 1), ...flash.slice(0, 2), ...lite.slice(1, 2)] : [...flash.slice(0, 2), ...lite.slice(0, 2)];
+  c = c.concat(['gemini-flash-latest', 'gemini-flash-lite-latest'].filter(a => ids.includes(a)));
+  c = [...new Set(c)].slice(0, 6);
+  return c.length ? c : GCAND;
+}
 function aiProv() { return S.gkey ? 'gemini' : null; }
 async function aiCall(parts, o = {}) {
   if (!S.gkey) throw new AIError('AI ključ še ni nastavljen (Nastavitve → Umetna inteligenca).', 'nokey');
@@ -106,9 +139,10 @@ async function geminiCall(parts, o) {
   if (o.sys) body.systemInstruction = { parts: [{ text: o.sys }] };
   if (o.tools) body.tools = o.tools.map(t => Object.assign({}, t));
   const pref = S.gpref === 'fast' ? ['gemini-flash-lite-latest'] : S.gpref === 'pro' ? ['gemini-pro-latest'] : [];
-  const models = (o.models || [...pref, S.gmodel, ...GCAND]).filter((m, i, a) => m && a.indexOf(m) === i);
+  const models = (o.models || [...pref, S.gmodel, ...(await aiCands(!!o.fast, !!o.tools))]).filter((m, i, a) => m && a.indexOf(m) === i);
   let last, think = !!o.fast;     // fast: kratka opravila brez dolgega »razmišljanja« (hitrejši odgovor)
-  const tmo = o.timeout || (o.fast ? 90000 : 240000);
+  const qinfo = []; let skipped = false;                // modeli, ki so zavrnili zaradi kvote
+  let tmo = o.timeout || (o.fast ? 90000 : 240000);
   for (const model of models) {
     for (let att = 0; att < 4; att++) {
       if (think && !/pro/i.test(model)) body.generationConfig.thinkingConfig = { thinkingBudget: 0 }; else delete body.generationConfig.thinkingConfig;
@@ -119,7 +153,6 @@ async function geminiCall(parts, o) {
       const clean = () => { clearTimeout(tm); if (o.signal) o.signal.removeEventListener('abort', onAb); };
       const url = GBASE + 'models/' + model + (o.onText ? ':streamGenerateContent?alt=sse&key=' : ':generateContent?key=') + encodeURIComponent(S.gkey);
       const fin = (text, g) => {
-        if (!o.models && !pref.length && S.gmodel !== model) { S.gmodel = model; saveS(); }
         if (o.meta) {
           o.meta.model = model; o.meta.ms = Date.now() - t0;
           if (g) { o.meta.src = (g.groundingChunks || []).map(x => x.web).filter(Boolean).map(w => ({ t: w.title || w.uri, u: w.uri })); o.meta.q = g.webSearchQueries || []; }
@@ -134,7 +167,7 @@ async function geminiCall(parts, o) {
         clean();
       } catch (e) {
         clean();
-        if (tOut) throw new AIError('Google se ni odzval v ' + Math.round((Date.now() - t0) / 1000) + ' s. Poskusi znova ali v Nastavitve AI izberi hitrejši model.', 'timeout');
+        if (tOut) { last = new AIError('Google se ni odzval v ' + Math.round((Date.now() - t0) / 1000) + ' s (model ' + model + '). Poskusi znova čez nekaj minut.', 'timeout'); tmo = Math.min(tmo, 120000); skipped = true; break; }   // zatika se: poskusi naslednji model
         if (e && (e.name === 'AbortError' || e instanceof AIError)) throw e;
         throw new AIError('Povezava z Googlom ni uspela (' + ((e && e.message) || 'napaka') + ' po ' + Math.round((Date.now() - t0) / 1000) + ' s' + (navigator.onLine === false ? '; naprava javlja, da ni omrežja' : '') + '). Preveri internet in poskusi znova.', 'net');
       }
@@ -153,8 +186,14 @@ async function geminiCall(parts, o) {
       }
       if (r.status === 429 && /limit:\s*0/.test(msg)) { last = new AIError('Model ' + model + ' ni vključen v brezplačno različico.', 'model'); break; }
       if (r.status === 429 || r.status === 503 || r.status === 500) {
-        if (att < 3) { await waitFor(retryMs(d, att), o.signal); continue; }
-        throw new AIError(r.status === 429 ? 'Dosežena je omejitev brezplačne uporabe (preveč zahtev ali dnevna kvota). Počakaj nekaj minut ali poskusi jutri.' : 'Googlov strežnik je preobremenjen. Poskusi čez nekaj minut.', 'quota');
+        const wait = retryMs(d, att), daily = r.status === 429 && /PerDay/i.test(JSON.stringify((d.error && d.error.details) || '') + msg);
+        if (r.status === 429) {
+          // dnevna omejitev ali dolga čakalna doba: takoj poskusi naslednji model (vsak ima svojo kvoto); kratko minutno omejitev počakaj
+          if (daily || wait > 25000 || att >= 1) { qinfo.push({ model, daily, wait }); last = new AIError('Omejitev za ' + model, 'quota'); break; }
+          await waitFor(wait, o.signal); continue;
+        }
+        if (att < 2) { await waitFor(wait, o.signal); continue; }
+        last = new AIError('Googlov strežnik je preobremenjen. Poskusi čez nekaj minut.', 'quota'); break;
       }
       if (r.status === 404) { last = new AIError('Model ' + model + ' ni na voljo.', 'model'); break; }
       if (r.status === 400 && /API key/i.test(msg)) throw new AIError('Gemini ključ ni veljaven. Preveri ga v Nastavitve → AI.', 'key');
@@ -162,6 +201,12 @@ async function geminiCall(parts, o) {
       if (r.status === 413 || /too large|exceeds the maximum/i.test(msg)) throw new AIError('Posnetek ali slike so prevelike za eno zahtevo.', 'size');
       throw new AIError('Napaka Gemini: ' + msg, 'api');
     }
+  }
+  if (qinfo.length && last && last.code === 'quota') {
+    const allDaily = qinfo.every(q => q.daily), w = Math.max(5, Math.ceil(Math.min(...qinfo.map(q => q.wait)) / 1000));
+    throw new AIError(allDaily
+      ? 'Dnevna brezplačna omejitev Googla je porabljena za vse modele (' + qinfo.map(q => q.model.replace(/^gemini-/, '')).join(', ') + '). Poskusi jutri ali preveri kvote v Google AI Studio.'
+      : 'Google omejuje brezplačno uporabo na število zahtev v minuti in dnevu. Počakaj približno ' + w + ' s in poskusi znova.', 'quota');
   }
   throw last || new AIError('Gemini modela ni mogoče uporabiti.', 'model');
 }
@@ -219,7 +264,7 @@ async function transcribePcm(pcm, ui, parts) {
     let mx = 0; for (const v of seg.peaks) if (v > mx) mx = v;
     if (mx < 0.015) { continue; }
     try {
-      const t = await aiCall([{ text: TR_PROMPT }, { mime: 'audio/wav', b64: await blobB64(wavBlob(seg)) }], { audio: true, signal: ui.signal });
+      const t = await aiCall([{ text: TR_PROMPT }, { mime: 'audio/wav', b64: await blobB64(wavBlob(seg)) }], { audio: true, fast: true, timeout: 180000, signal: ui.signal });
       parts.push(t.trim());
     } catch (e) { e.partial = parts.filter(Boolean).join('\n\n'); throw e; }
     if (k < ch.length - 1) await waitFor(1200, ui.signal);

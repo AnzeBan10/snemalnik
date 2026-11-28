@@ -12,6 +12,7 @@ def gem(text): return {"candidates": [{"content": {"parts": [{"text": text}]}, "
 async def handler(route):
     req = route.request; url = req.url
     if 'generativelanguage' in url:
+        if route.request.method == 'GET': return await route.fulfill(status=404, content_type='application/json', body='{}')   # seznam modelov: rezervni modeli
         _orig = route.fulfill
         async def _ful(**kw):
             if 'streamGenerateContent' in url and kw.get('status') == 200:

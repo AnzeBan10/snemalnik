@@ -12,6 +12,7 @@ def gem_text(t):
 async def handler(route, request):
     url = request.url
     if 'generativelanguage' in url:
+        if route.request.method == 'GET': return await route.fulfill(status=404, content_type='application/json', body='{}')   # seznam modelov: rezervni modeli
         body = json.loads(request.post_data or '{}')
         parts = body['contents'][0]['parts']
         kinds = [('audio' if 'audio' in p.get('inlineData', {}).get('mimeType', '') else 'image') for p in parts if 'inlineData' in p]
@@ -174,13 +175,13 @@ async def main():
         await pg.click('#notes-chips .chip:nth-child(1)'); await pg.wait_for_timeout(200)
 
         # 11. varnostna kopija izvoz + uvoz
-        await pg.click('#notes-more'); await pg.click('#menu button:nth-child(2)'); await pg.wait_for_timeout(200)
+        await pg.click('#notes-more'); await pg.click('#menu button:has-text("Varnostna kopija")'); await pg.wait_for_timeout(200)
         async with pg.expect_download() as dl2:
             await pg.click('#dlg .lrow:nth-child(1)')
         d2 = await dl2.value; await d2.save_as('/tmp/backup.json'); j = json.load(open('/tmp/backup.json')); print('backup notes:', len(j['notes']), j['subjects'])
         ok('backup has notes', len(j['notes']) >= 3 and j['app'] == 'snemalnik')
         await pg.evaluate("DB.notes().then(a=>Promise.all(a.map(n=>DB.delNote(n.id)))).then(()=>renderNotes())"); await pg.wait_for_timeout(300)
-        await pg.click('#notes-more'); await pg.click('#menu button:nth-child(2)'); await pg.wait_for_timeout(200)
+        await pg.click('#notes-more'); await pg.click('#menu button:has-text("Varnostna kopija")'); await pg.wait_for_timeout(200)
         async with pg.expect_file_chooser() as fc2:
             await pg.click('#dlg .lrow:nth-child(2)')
         await (await fc2.value).set_files('/tmp/backup.json'); await pg.wait_for_timeout(700)

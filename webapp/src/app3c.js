@@ -18,7 +18,7 @@ async function renderNotes() {
 }
 $('#notes-search').onclick = () => { const q = $('#notes-q'); q.hidden = !q.hidden; if (!q.hidden) q.focus(); else { q.value = ''; FS.nq = ''; renderNotes(); } };
 $('#notes-q').oninput = e => { FS.nq = e.target.value.trim(); renderNotes(); };
-$('#notes-more').onclick = () => menu([{ t: 'Nastavitve', fn: settingsDlg }, { t: 'Varnostna kopija zapiskov', fn: backupDlg }]);
+$('#notes-more').onclick = () => menu([{ t: 'Nastavitve', fn: settingsDlg }, { t: syOn() ? 'Profil (' + SY.st.email + ')' : 'Prijava / profil', fn: accountDlg }, { t: 'Varnostna kopija zapiskov', fn: backupDlg }]);
 $('#notes-add').onclick = () => menu([
   { t: 'Prazen zapisek', fn: newBlankNote },
   { t: 'Iz posnetka (govor → zapiski)', fn: pickRecForNote },

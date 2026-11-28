@@ -213,7 +213,7 @@ async function aiSend(text, opt = {}) {
     const tools = S.aiWeb ? [{ google_search: {} }, ...(hasUrl ? [{ url_context: {} }] : [])] : hasUrl ? [{ url_context: {} }] : null;
     const meta = {};
     A.live = '';
-    const raw = await aiCall(null, { contents, sys, signal: A.ctl.signal, temp: 0.4, tools, models: tools ? ['gemini-2.5-flash', 'gemini-2.5-flash-lite', ...GCAND] : undefined, meta, fast: true, onText: t => { A.live = t; streamUi(); } });
+    const raw = await aiCall(null, { contents, sys, signal: A.ctl.signal, temp: 0.4, tools, meta, fast: true, onText: t => { A.live = t; streamUi(); } });
     ans = cleanMd(raw);
     const seen = new Set(), srcs = [];
     (meta.src || []).forEach(s => { if (s && s.u && !seen.has(s.t + s.u)) { seen.add(s.t + s.u); srcs.push({ t: String(s.t || '').slice(0, 60), u: s.u }); } });
@@ -449,6 +449,7 @@ $('#ai-more').onclick = () => menu([
   { t: 'Izberi vir (zapisek)', fn: aiSrcDlg },
   { t: 'Način pogovora', fn: aiModeDlg },
   { t: 'Glasovni pogovor', fn: liveStart },
+  { t: syOn() ? 'Profil (' + SY.st.email + ')' : 'Prijava / profil', fn: accountDlg },
   { t: 'Nastavitve AI', fn: aiSettings }
 ]);
 $('#ai-key-b').onclick = aiSetupOpen;

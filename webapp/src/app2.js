@@ -139,6 +139,7 @@ $('#list-more').onclick = () => menu([
   { t: 'Razvrsti: najstarejši', fn: () => { S.sort = 'old'; saveS(); renderList(); } },
   { t: 'Razvrsti: po imenu', fn: () => { S.sort = 'name'; saveS(); renderList(); } },
   { t: 'Uvozi zvočno datoteko', fn: importAudio },
+  { t: syOn() ? 'Profil (' + SY.st.email + ')' : 'Prijava / profil', fn: accountDlg },
   { t: 'Nastavitve', fn: settingsDlg }
 ]);
 $('#list-search').onclick = () => { const q = $('#list-q'); q.hidden = !q.hidden; if (!q.hidden) q.focus(); else { q.value = ''; FS.rq = ''; renderList(); } };
@@ -232,6 +233,7 @@ $('#rec-right').onclick = () => { if (R.state === 'idle') go('#list', true); els
 $('#rec-back').onclick = () => { if (R.state === 'idle') back('#list'); else guardRec(); };
 $('#rec-name').onclick = async () => { if (R.state === 'idle') return; const n = await promptD('Ime posnetka', R.name, 'V redu'); if (n != null) { R.name = n; updRec(); } };
 $('#rec-more').onclick = () => menu([
+  { t: syOn() ? 'Profil (' + SY.st.email + ')' : 'Prijava / profil', fn: accountDlg },
   { t: 'Nastavitve', fn: settingsDlg },
   ...(R.state !== 'idle' ? [{ t: 'Zavrži posnetek', cls: 'danger', fn: async () => { if (await confirmD('Zavrži posnetek', 'Posnetek bo izgubljen.', 'Zavrži')) { recReset(); go('#list', true); } } }] : [])
 ]);
