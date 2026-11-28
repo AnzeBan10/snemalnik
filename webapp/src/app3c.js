@@ -69,6 +69,7 @@ function renderNote() {
     else body.innerHTML = '<div class="md">' + n.transcript.split(/\n{2,}/).map(p => '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>').join('') + '</div>';
   } else if (N.view === 'cards') renderCardsList(body);
   else { const w = document.createElement('div'); w.className = 'imgs'; n.imgs.forEach(u => { const im = document.createElement('img'); im.src = u; w.append(im); }); body.append(w); }
+  if (N.view === 'notes' && !N.edit && n.md) { try { narrMount(body); } catch (e) { } }
   updTts();
 }
 $('#nt-back').onclick = () => back('#notes');
@@ -113,7 +114,7 @@ $('#nt-ai').onclick = () => {
   if (n.prev != null) it.push({ t: 'Razveljavi zadnjo AI spremembo', fn: () => { const t = n.md; n.md = n.prev; n.prev = t; noteTouch(); saveNoteNow(); N.view = 'notes'; renderNote(); toast('Razveljavljeno.'); } });
   menu(it);
 };
-function setMd(n, md) { n.prev = n.md; n.md = md; if (!n.title || n.title === 'Nov zapisek' || n.title === 'Zapiski s fotografij') n.title = titleOf(md) || n.title; noteTouch(); saveNoteNow(); N.view = 'notes'; N.edit = false; renderNote(); }
+function setMd(n, md) { n.prev = n.md; n.md = md; if (!n.title || n.title === 'Nov zapisek' || n.title === 'Zapiski s fotografij') n.title = titleOf(md) || n.title; noteTouch(); saveNoteNow(); N.view = 'notes'; N.edit = false; try { narrAuto(n); } catch (e) { } renderNote(); }
 async function redoFromTranscript() {
   const n = N.note, o = await styleDlg({ title: 'Zapiski iz prepisa', kind: 'text', subject: n.subject }); if (!o) return;
   const ui = busy('Pišem zapiske …');
@@ -161,10 +162,11 @@ $('#nt-word').onclick = () => {
 };
 $('#nt-share').onclick = () => { const n = N.note; shareText(n.title + '\n\n' + mdPlain(n.md || n.transcript || ''), n.title); };
 let ttsOn = false;
-function ttsStop() { ttsCancel(); ttsOn = false; updTts(); }
+function ttsStop() { ttsCancel(); ttsOn = false; updTts(); try { narrPause(); } catch (e) { } }
 function updTts() { const b = $('#nt-tts'); if (b) { b.innerHTML = ic(ttsOn ? 'stop' : 'speaker') + '<span>' + (ttsOn ? 'Ustavi' : 'Preberi') + '</span>'; } }
 $('#nt-tts').onclick = async () => {
   if (ttsOn) { ttsStop(); return; }
+  try { narrPause(); } catch (e) { }
   if (!ttsAvail()) { toast('Branje na glas na tej napravi ni na voljo.'); return; }
   const n = N.note, text = ttsClean(N.view === 'tr' ? n.transcript : (n.md || n.transcript || ''));
   if (!text.trim()) { toast('Ni besedila za branje.'); return; }
@@ -337,11 +339,13 @@ function aiSettings() {
   <label class="l">Izbira modela</label><select class="txt" id="ai-pref"><option value="">Samodejno (priporočeno)</option><option value="fast">Hitri (Flash-Lite)</option><option value="pro">Najpametnejši (Pro; pogosto ni brezplačen)</option></select>
   <label class="l">Gemini model po meri (pusti prazno za samodejno izbiro)</label><input class="txt" id="ai-m" placeholder="gemini-flash-latest">
   <label class="l">Glas za branje na glas</label><select class="txt" id="ai-voice"><option value="auto">Slovenski glas v aplikaciji (priporočeno, brez interneta)</option><option value="gemini">Googlov glas Gemini (lepši, a dnevno omejen)</option><option value="device">Glas naprave</option></select>
-  <button class="sbtn wide" id="ai-vtest" style="margin-top:8px">Preizkusi slovenski glas</button><div id="ai-vres" class="hint" style="text-align:left;padding:6px 0"></div>`;
+  <button class="sbtn wide" id="ai-vtest" style="margin-top:8px">Preizkusi slovenski glas</button><div id="ai-vres" class="hint" style="text-align:left;padding:6px 0"></div>
+  <label class="chk"><input type="checkbox" id="ai-nauto"><span>Samodejno naredi zvočno verzijo novih zapiskov</span></label>
+  <label class="chk"><input type="checkbox" id="ai-nai"><span>AI besedilo za poslušanje naredi bolj tekoče</span></label>`;
   const key = v => { const m = /AIza[0-9A-Za-z_\-]{20,}/.exec(v || ''); return m ? m[0] : (v || '').trim(); };
-  const apply = () => { S.gkey = key($('#ai-g', w).value); S.gmodel = $('#ai-m', w).value.trim(); S.gpref = $('#ai-pref', w).value; S.voice = $('#ai-voice', w).value || 'auto'; saveS(); };
+  const apply = () => { S.gkey = key($('#ai-g', w).value); S.gmodel = $('#ai-m', w).value.trim(); S.gpref = $('#ai-pref', w).value; S.voice = $('#ai-voice', w).value || 'auto'; S.narrAuto = $('#ai-nauto', w).checked; S.narrAi = $('#ai-nai', w).checked; saveS(); };
   dlg('Umetna inteligenca (Gemini)', w, [{ t: 'Prekliči' }, { t: 'Shrani', fn: () => { apply(); toast(S.gkey ? 'Ključ je shranjen.' : 'Ključ ni vnesen.'); } }]);
-  $('#ai-g', w).value = S.gkey; $('#ai-m', w).value = S.gmodel; $('#ai-pref', w).value = S.gpref || ''; $('#ai-voice', w).value = ['device', 'gemini'].includes(S.voice) ? S.voice : 'auto';
+  $('#ai-g', w).value = S.gkey; $('#ai-m', w).value = S.gmodel; $('#ai-pref', w).value = S.gpref || ''; $('#ai-voice', w).value = ['device', 'gemini'].includes(S.voice) ? S.voice : 'auto'; $('#ai-nauto', w).checked = S.narrAuto !== false; $('#ai-nai', w).checked = S.narrAi !== false;
   $('#ai-open', w).onclick = aiSetupOpen;
   $('#ai-paste', w).onclick = async () => {
     const t = await pasteText(), k = key(t);

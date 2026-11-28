@@ -331,7 +331,7 @@ async function noteFromRec(meta) {
     ui.set('Pišem zapiske …');
     const md = await aiNotes({ ...o, text: tr, signal: ui.signal });
     const n = newNote({ title: titleOf(md) || meta.name, subject: o.subject, md, transcript: tr, recId: meta.id });
-    await DB.putNote(n); ui.close(); toast('Zapiski so pripravljeni.'); go('#note/' + n.id);
+    await DB.putNote(n); ui.close(); toast('Zapiski so pripravljeni.'); try { narrAuto(n); } catch (e) { } go('#note/' + n.id);
   } catch (e) {
     ui.close();
     const have = (tr || e.partial || '').trim();
@@ -367,7 +367,7 @@ async function noteFromImages(blobs) {
     ui.set('Berem in urejam zapiske …');
     const md = await aiNotes({ ...o, imgs: pr.map(p => p.b64), signal: ui.signal });
     const n = newNote({ title: titleOf(md) || 'Zapiski s fotografij', subject: o.subject, md, imgs: pr.map(p => p.thumb) });
-    await DB.putNote(n); ui.close(); toast('Zapiski so pripravljeni.'); go('#note/' + n.id);
+    await DB.putNote(n); ui.close(); toast('Zapiski so pripravljeni.'); try { narrAuto(n); } catch (e) { } go('#note/' + n.id);
   } catch (e) { ui.close(); aiFail(e); }
 }
 

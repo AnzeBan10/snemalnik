@@ -401,3 +401,24 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
   .srcopt small{display:none}
   .srchint{font-size:12px;line-height:1.3;padding:2px 14px}
 }
+
+/* ===== zvočna verzija zapiskov ===== */
+.narr{margin:0 0 12px;padding:10px 12px;border:1px solid #b5dcd7;background:#f1faf8;border-radius:14px}
+.narr .nr-h{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--acc);font-size:14px}
+.narr .nr-h svg.i{width:20px;height:20px;flex:none}
+.narr .nr-h .sp{flex:1}
+.narr .nr-sub{font-size:12.5px;color:var(--mute);margin:4px 0 8px;line-height:1.35}
+.narr .nr-row{display:flex;align-items:center;gap:10px;margin-top:8px}
+.narr .nr-play{width:46px;height:46px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.narr .nr-play svg.i{width:24px;height:24px}
+.narr .nr-mid{flex:1;min-width:0}
+.narr input[type=range]{width:100%;accent-color:var(--acc);margin:0}
+.narr .nr-time{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.narr .nr-pg{height:8px;border-radius:4px;background:#d7efec;overflow:hidden;margin:8px 0 4px}
+.narr .nr-pg i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.narr .nr-stale{margin-top:8px;font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.narr .nr-err{margin-top:6px;font-size:13px;color:var(--red)}
+.narr .chk{display:flex;gap:8px;align-items:center;margin:8px 0 0;font-size:13px}
+.narr .chk input{width:18px;height:18px;accent-color:var(--acc)}
+.narr .ibtn{width:36px;height:36px;font-size:20px}
+.narr .sbtn.sm{padding:6px 10px;font-size:13px;min-width:52px}

@@ -55,7 +55,7 @@ function phonemize(sents) {
   return lines.map(l => { try { return JSON.parse(l).phoneme_ids || []; } catch (e) { return []; } });
 }
 
-async function synth(ids) {
+async function synth(ids, mode) {
   const inf = cfg.inference || {};
   const feeds = {
     input: new ORT.Tensor('int64', BigInt64Array.from(ids, v => BigInt(v)), [1, ids.length]),
@@ -66,12 +66,14 @@ async function synth(ids) {
   const out = await sess.run(feeds);
   const o = out.output || out[Object.keys(out)[0]];
   const f = new Float32Array(o.data);   // kopija
-  let mx = 0.01; for (let i = 0; i < f.length; i++) { const a = Math.abs(f[i]); if (a > mx) mx = a; }
-  const g = 0.92 / mx; for (let i = 0; i < f.length; i++) f[i] *= g;   // kot Piper: glasnost na vrh
+  let mx = 0.01, ss = 0, nn = 0; for (let i = 0; i < f.length; i++) { const a = Math.abs(f[i]); if (a > mx) mx = a; if (a > 0.02) { ss += a * a; nn++; } }
+  let g = 0.92 / mx;   // kot Piper: glasnost na vrh
+  if (mode === 'rms' && nn > 200) g = Math.min(0.13 / Math.sqrt(ss / nn), 0.95 / mx);   // zvočna verzija: enaka glasnost vseh delov
+  for (let i = 0; i < f.length; i++) f[i] *= g;
   return f;
 }
 
-async function say(id, sents) {
+async function say(id, sents, mode) {
   cur = id; allow = 3;
   try {
     await init();
@@ -80,7 +82,7 @@ async function say(id, sents) {
       while (cur === id && k >= allow) await sleep(40);
       if (cur !== id) return;
       let f = null;
-      if (ids[k] && ids[k].length > 2) { f = await synth(ids[k]); }
+      if (ids[k] && ids[k].length > 2) { f = await synth(ids[k], mode); }
       if (cur !== id) return;
       post({ t: 'pcm', id, k, rate: (cfg.audio && cfg.audio.sample_rate) || 22050, f }, f ? [f.buffer] : []);
       await sleep(0);
@@ -92,7 +94,7 @@ async function say(id, sents) {
 self.onmessage = e => {
   const m = e.data || {};
   if (m.t === 'init') init().catch(err => post({ t: 'err', id: 0, msg: String((err && err.message) || err) }));
-  else if (m.t === 'say') say(m.id, m.sents);
+  else if (m.t === 'say') say(m.id, m.sents, m.mode);
   else if (m.t === 'allow') { if (m.id === cur) allow = Math.max(allow, m.n); }
   else if (m.t === 'stop') { cur = 0; }
 };

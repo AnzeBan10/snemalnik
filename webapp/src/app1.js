@@ -43,6 +43,7 @@ const ICON = {
   cards: '<rect x="3" y="7" width="14" height="12" rx="2"/><path d="M7 4h14v12"/>',
   share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>',
   down: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  headphones: '<path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.6"/><rect x="17" y="14" width="4" height="7" rx="1.6"/>',
   speaker: '<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="1"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
@@ -58,7 +59,7 @@ function paintIcons(root = document) { $$('[data-ic]', root).forEach(e => { e.in
 const S = {
   rate: 24000, wake: true, ovMode: 'cut', sort: 'new',
   micId: '', micName: '', micNat: 0, micMode: 'auto', ns: true, agc: true, bg: true,
-  recSrc: 'mic', promoOff: false, scrTipOff: false, gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, voice: 'auto', subjects: [], style: 'study'
+  recSrc: 'mic', promoOff: false, scrTipOff: false, gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, voice: 'auto', narrAuto: true, narrAi: true, subjects: [], style: 'study'
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('snem_s') || '{}')); } catch (e) { }
 const saveS = () => { try { localStorage.setItem('snem_s', JSON.stringify(S)); } catch (e) { } try { syTouch(); } catch (e) { } };
@@ -266,7 +267,14 @@ const DB = {
   async notes() { return this.ok ? this.req('notes', 'readonly', t => t.objectStore('notes').getAll()) : [...this.mem.notes.values()]; },
   async note(id) { return this.ok ? this.req('notes', 'readonly', t => t.objectStore('notes').get(id)) : this.mem.notes.get(id); },
   async putNote(n) { if (!this.ok) { this.mem.notes.set(n.id, n); return; } return this.req('notes', 'readwrite', t => { t.objectStore('notes').put(n); }); },
-  async delNote(id) { if (!this.ok) { this.mem.notes.delete(id); return; } return this.req('notes', 'readwrite', t => { t.objectStore('notes').delete(id); }); }
+  async delNote(id) {
+    if (!this.ok) { this.mem.notes.delete(id); this.mem.pcm.delete('narr:' + id); this.mem.pcm.delete('narrm:' + id); return; }
+    return this.req(['notes', 'pcm'], 'readwrite', t => { t.objectStore('notes').delete(id); t.objectStore('pcm').delete('narr:' + id); t.objectStore('pcm').delete('narrm:' + id); });
+  },
+  /* poljubni zapisi (zvočna verzija zapiskov): ključ 'narr:ID' (zvok) in 'narrm:ID' (podatki) */
+  async kv(k) { return this.ok ? this.req('pcm', 'readonly', t => t.objectStore('pcm').get(k)) : this.mem.pcm.get(k); },
+  async setKv(k, v) { if (!this.ok) { this.mem.pcm.set(k, v); return; } return this.req('pcm', 'readwrite', t => { t.objectStore('pcm').put(v, k); }); },
+  async delKv(k) { if (!this.ok) { this.mem.pcm.delete(k); return; } return this.req('pcm', 'readwrite', t => { t.objectStore('pcm').delete(k); }); }
 };
 
 /* ================= mikrofon ================= */
