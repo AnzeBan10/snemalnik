@@ -58,7 +58,7 @@ const S = {
   recSrc: 'mic', gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, subjects: [], style: 'study'
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('snem_s') || '{}')); } catch (e) { }
-const saveS = () => { try { localStorage.setItem('snem_s', JSON.stringify(S)); } catch (e) { } };
+const saveS = () => { try { localStorage.setItem('snem_s', JSON.stringify(S)); } catch (e) { } try { syTouch(); } catch (e) { } };
 
 /* ================= PCM medpomnilnik (16-bit mono) ================= */
 class Pcm {

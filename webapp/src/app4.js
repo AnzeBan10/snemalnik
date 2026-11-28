@@ -19,6 +19,7 @@ window.onAndroidBack = () => {
   });
   applyLayout();
   route(); showScreens(); requestAnimationFrame(frame);
+  try { if (syOn()) setTimeout(() => syncNow(), 1200); } catch (e) { }
 })();
 
 /* ===== bližnjice na tipkovnici (računalnik) ===== */

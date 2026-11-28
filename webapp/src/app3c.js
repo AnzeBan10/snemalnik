@@ -222,6 +222,7 @@ function settingsDlg() {
     { t: 'Snemanje in mikrofon', s: S.micName ? 'Mikrofon: ' + S.micName : 'Kakovost, izbira mikrofona', fn: recSettings },
     { t: 'Umetna inteligenca (AI)', s: S.gkey ? 'Gemini ključ je nastavljen' : 'Ključ še ni nastavljen', fn: aiSettings },
     { t: 'Predmeti', s: S.subjects.length ? S.subjects.join(', ') : 'Razvrščanje posnetkov in zapiskov', fn: subjectsDlg },
+    { t: 'Profil in sinhronizacija', s: syOn() ? SY.st.email + ' · ' + syStatus() : 'Isti zapiski in Gemini ključ na vseh napravah', fn: accountDlg },
     { t: 'Varnostna kopija zapiskov', s: 'Izvoz in uvoz', fn: backupDlg },
     { t: 'O aplikaciji in zasebnosti', fn: aboutDlg }
   ]);
@@ -330,7 +331,7 @@ function aiSettings() {
   <button class="sbtn wide" id="ai-open">Odpri Google AI Studio</button>
   <label class="l">Gemini ključ</label>
   <div class="row2"><input class="txt" id="ai-g" type="password" autocomplete="off" placeholder="AIza…"><button class="sbtn" id="ai-paste">Prilepi ključ</button></div>
-  <p class="hint" style="text-align:left;padding:8px 0 0">Ne vklapljaj plačevanja (Billing): brez tega Google nikoli ne zaračuna. V brezplačni različici lahko Google poslano vsebino uporabi za izboljšanje svojih izdelkov, zato ne pošiljaj občutljivih podatkov. Ključ je shranjen samo v tej aplikaciji.</p>
+  <p class="hint" style="text-align:left;padding:8px 0 0">Ne vklapljaj plačevanja (Billing): brez tega Google nikoli ne zaračuna. V brezplačni različici lahko Google poslano vsebino uporabi za izboljšanje svojih izdelkov, zato ne pošiljaj občutljivih podatkov. Ključ je shranjen v tej napravi; če imaš profil (Nastavitve → Profil), se šifriran prenese tudi na druge tvoje naprave.</p>
   <button class="sbtn wide" id="ai-test">Preizkusi ključ</button><div id="ai-res" class="hint" style="text-align:left;padding:6px 0"></div>
   <label class="l">Izbira modela</label><select class="txt" id="ai-pref"><option value="">Samodejno (priporočeno)</option><option value="fast">Hitri (Flash-Lite)</option><option value="pro">Najpametnejši (Pro; pogosto ni brezplačen)</option></select>
   <label class="l">Gemini model po meri (pusti prazno za samodejno izbiro)</label><input class="txt" id="ai-m" placeholder="gemini-flash-latest">`;

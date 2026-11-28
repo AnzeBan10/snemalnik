@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
 
     private static boolean netAllowed(String host) {
         if (host == null) return false;
+        if (host.endsWith(".supabase.co")) return true; // profili (prijava in sinhronizacija)
         for (String h : NET_OK) {
             if (h.equals(host)) return true;
         }

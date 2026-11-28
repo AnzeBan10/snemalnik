@@ -36,6 +36,7 @@ function saveChat() {
     let js = JSON.stringify(CH);
     while (js.length > 3200000 && CH.length > 1) { CH.pop(); js = JSON.stringify(CH); }
     localStorage.setItem('snem_chats', js);
+    if (A.msgs.length) syMark('chat:' + A.id);
   } catch (e) { }
 }
 loadChats();
@@ -271,7 +272,7 @@ function aiHistDlg() {
       $('span', b).textContent = c.title || 'Pogovor';
       b.onclick = () => { closeDlg(); aiOpen(c.id); };
       const x = document.createElement('button'); x.className = 'hdel'; x.setAttribute('aria-label', 'Izbriši pogovor'); x.textContent = '×';
-      x.onclick = () => { CH = CH.filter(y => y.id !== c.id); if (c.id === A.id) { A.msgs = []; A.id = uid(); renderAi(); } try { localStorage.setItem('snem_chats', JSON.stringify(CH)); } catch (e) { } fill(); };
+      x.onclick = () => { CH = CH.filter(y => y.id !== c.id); try { syMark('chat:' + c.id); } catch (e) { } if (c.id === A.id) { A.msgs = []; A.id = uid(); renderAi(); } try { localStorage.setItem('snem_chats', JSON.stringify(CH)); } catch (e) { } fill(); };
       r.append(b, x); w.append(r);
     });
   };
@@ -451,6 +452,7 @@ $('#ai-more').onclick = () => menu([
   { t: 'Nastavitve AI', fn: aiSettings }
 ]);
 $('#ai-key-b').onclick = aiSetupOpen;
+$('#ai-key-login').onclick = accountDlg;
 $$('#ai-sugg button').forEach((b, k) => { b.textContent = SUGG[k]; b.onclick = () => aiSend(SUGG[k]); });
 $('#ai-act-cam').onclick = () => { if (!aiProv()) { aiSetupDlg('Za pretvorbo fotografij v zapiske potrebuješ brezplačen Google (Gemini) ključ.'); return; } camOpen(noteFromImages); };
 $('#ai-act-rec').onclick = () => { if (!aiProv()) { aiSetupDlg('Za pretvorbo govora v zapiske potrebuješ brezplačen Google (Gemini) ključ.'); return; } pickRecForNote(); };
