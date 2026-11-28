@@ -20,10 +20,12 @@ import android.media.audiofx.AutomaticGainControl;
 import android.media.audiofx.NoiseSuppressor;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
@@ -35,6 +37,9 @@ import android.webkit.WebView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,6 +56,8 @@ public class Bridge {
     private Uri uri;
 
     static final int REQ_PROJ = 3;
+    static final int REQ_PICK = 4;
+    private volatile String pickId;
     private static volatile Bridge inst;
 
     Bridge(Activity a, WebView w) {
@@ -276,6 +283,124 @@ public class Bridge {
             }
         }, "snem-mic");
         recThread.start();
+    }
+
+    /* ================= Izbira datotek (fotografije iz galerije, zvok, PDF) =================
+     * Namesto izbirnika, vgrajenega v WebView (na nekaterih telefonih ne vrne datotek), izbiro opravi Android sam.
+     * Izbrane datoteke skopiramo v predpomnilnik; stran jih prebere prek naslova /picked/<ime>. */
+
+    static File pickDir(Context c) {
+        File d = new File(c.getCacheDir(), "picked");
+        if (!d.exists()) d.mkdirs();
+        return d;
+    }
+
+    /** mimes: seznam vrst, ločen z vejicami (lahko prazen = vse). */
+    @JavascriptInterface
+    public void pickFiles(String id, String mimes, boolean multiple) {
+        pickId = id;
+        final String[] m = (mimes == null || mimes.trim().length() == 0) ? new String[0] : mimes.trim().split(",");
+        final boolean multi = multiple;
+        act.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType(m.length == 1 ? m[0] : "*/*");
+                    if (m.length > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, m);
+                    i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multi);
+                    act.startActivityForResult(Intent.createChooser(i, "Izberi datoteko"), REQ_PICK);
+                } catch (Throwable e) {
+                    pickDone("{\"error\":" + JSONObject.quote("Izbirnika datotek ni mogoče odpreti: " + e) + "}");
+                }
+            }
+        });
+    }
+
+    private void pickDone(String json) {
+        final String id = pickId;
+        pickId = null;
+        if (id == null) return;
+        post("window.onNativePick&&window.onNativePick('" + id + "'," + json + ")");
+    }
+
+    void onPick(final int res, final Intent data) {
+        if (pickId == null) return;
+        if (res != Activity.RESULT_OK || data == null) {
+            pickDone("[]");
+            return;
+        }
+        final List<Uri> uris = new ArrayList<Uri>();
+        ClipData cd = data.getClipData();
+        if (cd != null) {
+            for (int k = 0; k < cd.getItemCount(); k++) {
+                Uri u = cd.getItemAt(k).getUri();
+                if (u != null) uris.add(u);
+            }
+        }
+        if (uris.isEmpty() && data.getData() != null) uris.add(data.getData());
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    File dir = pickDir(act);
+                    File[] old = dir.listFiles();
+                    if (old != null) {
+                        for (File f : old) f.delete();
+                    }
+                    JSONArray arr = new JSONArray();
+                    long stamp = System.currentTimeMillis();
+                    for (int k = 0; k < uris.size(); k++) {
+                        Uri u = uris.get(k);
+                        String name = "datoteka";
+                        long size = -1;
+                        Cursor c = null;
+                        try {
+                            c = act.getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, null, null, null);
+                            if (c != null && c.moveToFirst()) {
+                                if (!c.isNull(0)) name = c.getString(0);
+                                if (!c.isNull(1)) size = c.getLong(1);
+                            }
+                        } catch (Throwable e) {
+                            // ime ni obvezno
+                        } finally {
+                            if (c != null) c.close();
+                        }
+                        String type = act.getContentResolver().getType(u);
+                        String fn = "p" + stamp + "_" + k;
+                        File outF = new File(dir, fn);
+                        InputStream in = act.getContentResolver().openInputStream(u);
+                        if (in == null) throw new java.io.IOException("Datoteke »" + name + "« ni mogoče odpreti.");
+                        long total = 0;
+                        try {
+                            FileOutputStream fo = new FileOutputStream(outF);
+                            try {
+                                byte[] buf = new byte[65536];
+                                int n;
+                                while ((n = in.read(buf)) > 0) {
+                                    fo.write(buf, 0, n);
+                                    total += n;
+                                }
+                            } finally {
+                                fo.close();
+                            }
+                        } finally {
+                            in.close();
+                        }
+                        JSONObject o = new JSONObject();
+                        o.put("n", name);
+                        o.put("t", type == null ? "" : type);
+                        o.put("s", total);
+                        o.put("u", "/picked/" + fn);
+                        arr.put(o);
+                    }
+                    pickDone(arr.toString());
+                } catch (Throwable e) {
+                    pickDone("{\"error\":" + JSONObject.quote("Datoteke ni mogoče prebrati: " + e) + "}");
+                }
+            }
+        }, "snem-pick").start();
     }
 
     private void post(final String js) {

@@ -96,6 +96,17 @@ public class MainActivity extends Activity {
                             // pade na 404 spodaj
                         }
                     }
+                    if (p != null && p.startsWith("/picked/") && p.indexOf("..") < 0 && p.indexOf('/', 8) < 0) {
+                        // datoteke, ki jih je uporabnik izbral z izvornim izbirnikom (Bridge.pickFiles)
+                        try {
+                            InputStream in = new java.io.FileInputStream(new java.io.File(Bridge.pickDir(MainActivity.this), p.substring(8)));
+                            HashMap<String, String> h = new HashMap<String, String>();
+                            h.put("Cache-Control", "no-store");
+                            return new WebResourceResponse("application/octet-stream", null, 200, "OK", h, in);
+                        } catch (Exception e) {
+                            // pade na 404 spodaj
+                        }
+                    }
                     if (p != null && p.startsWith("/tts/") && p.indexOf("..") < 0) {
                         // slovenski glas v aplikaciji (delavec, knjižnice, model): datoteke iz assets/tts
                         try {
@@ -204,6 +215,10 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         if (req == Bridge.REQ_PROJ) {
             if (bridge != null) bridge.onProjection(res, data);
+            return;
+        }
+        if (req == Bridge.REQ_PICK) {
+            if (bridge != null) bridge.onPick(res, data);
             return;
         }
         if (req == REQ_FILE) {

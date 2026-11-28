@@ -2092,7 +2092,26 @@ function subjectPick(cur) {
     dlg('Predmet', w, [{ t: 'Prekliči', fn: () => res(undefined) }], { onCancel: () => res(undefined) });
   });
 }
+/* Android: izbiro opravi izvorni izbirnik (Bridge.pickFiles), datoteke pridejo prek /picked/…; drugje navaden <input type=file> */
+const PICK = { n: 0, cb: {} };
+window.onNativePick = (id, r) => { const cb = PICK.cb[id]; delete PICK.cb[id]; if (cb) cb(r); };
 function pickFile(accept, multiple) {
+  if (!(window.Android && Android.pickFiles)) return pickFileWeb(accept, multiple);
+  return new Promise(res => {
+    const id = String(++PICK.n); let mimes = String(accept || '').split(',').map(x => x.trim()).filter(x => x.includes('/'));
+    if (/\.json/i.test(accept)) mimes = [];
+    const fail = m => { dlg('Izbira datoteke ni uspela', '<p>' + esc(m) + '</p>', [{ t: 'V redu' }]); res([]); };
+    PICK.cb[id] = async r => {
+      if (r && r.error) { fail(r.error); return; }
+      const out = [];
+      try { for (const f of r || []) { const rr = await fetch(f.u, { cache: 'no-store' }); if (!rr.ok) throw new Error('Branje datoteke »' + f.n + '« ni uspelo (' + rr.status + ').'); out.push(new File([await rr.blob()], f.n, { type: f.t || '' })); } }
+      catch (e) { fail((e && e.message) || String(e)); return; }
+      res(out);
+    };
+    try { Android.pickFiles(id, mimes.join(','), !!multiple); } catch (e) { delete PICK.cb[id]; pickFileWeb(accept, multiple).then(res); }
+  });
+}
+function pickFileWeb(accept, multiple) {
   return new Promise(res => {
     const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = !!multiple; i.style.display = 'none';
     i.onchange = () => { res(Array.from(i.files || [])); setTimeout(() => i.remove(), 500); };
