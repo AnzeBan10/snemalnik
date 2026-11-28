@@ -2,7 +2,9 @@ package si.snemalnik;
 
 import android.app.Activity;
 import android.content.ContentValues;
+import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
@@ -11,7 +13,7 @@ import android.webkit.JavascriptInterface;
 
 import java.io.OutputStream;
 
-/** Most med spletno stranjo in Androidom: izvoz WAV v mapo Prenosi in ohranjanje zaslona prižganega. */
+/** Most med spletno stranjo in Androidom: izvoz datotek v mapo Prenosi, zaslon, storitev snemanja, deljenje. */
 public class Bridge {
     private final Activity act;
     private OutputStream out;
@@ -89,6 +91,62 @@ public class Bridge {
                     act.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 } else {
                     act.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                }
+            }
+        });
+    }
+
+    /** Storitev v ospredju: snemanje teče naprej tudi, ko je zaslon ugasnjen ali je odprta druga aplikacija. */
+    @JavascriptInterface
+    public void recService(final boolean on) {
+        act.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent i = new Intent(act, RecService.class);
+                    if (on) {
+                        if (Build.VERSION.SDK_INT >= 26) act.startForegroundService(i);
+                        else act.startService(i);
+                    } else {
+                        act.stopService(i);
+                    }
+                } catch (Exception e) {
+                    // ignoriraj: snemanje deluje tudi brez storitve, dokler je aplikacija odprta
+                }
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public void openUrl(final String url) {
+        if (url == null || !url.startsWith("https://")) return;
+        act.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    act.startActivity(i);
+                } catch (Exception e) {
+                    // ni brskalnika
+                }
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public void shareText(final String title, final String text) {
+        act.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent s = new Intent(Intent.ACTION_SEND);
+                    s.setType("text/plain");
+                    s.putExtra(Intent.EXTRA_SUBJECT, title);
+                    s.putExtra(Intent.EXTRA_TEXT, text);
+                    act.startActivity(Intent.createChooser(s, null));
+                } catch (Exception e) {
+                    // ignoriraj
                 }
             }
         });
