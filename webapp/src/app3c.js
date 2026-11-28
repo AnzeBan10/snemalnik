@@ -105,7 +105,7 @@ $('#nt-ai').onclick = () => {
   if (n.transcript) it.push({ t: 'Naredi zapiske iz prepisa', fn: redoFromTranscript });
   it.push({ t: 'Naredi kartice za učenje', fn: genCards });
   if (n.md) {
-    it.push({ t: 'Vprašaj o zapisku …', fn: aiAsk });
+    it.push({ t: 'Pogovor z AI o zapisku', fn: aiAsk });
     it.push({ t: 'Dodaj povzetek', fn: genSummary });
     it.push({ t: 'Popravi pravopis in slog', fn: () => aiEdit('Popravi pravopis, slovnico in slog, vsebine pa ne spreminjaj.') });
     it.push({ t: 'Moje navodilo …', fn: aiCustom });
@@ -127,20 +127,7 @@ async function aiEdit(inst) {
     ui.close(); setMd(n, md); toast('Končano. Razveljavi: ✨ AI → Razveljavi.', 4000);
   } catch (e) { ui.close(); aiFail(e); }
 }
-function aiAsk() {
-  const inp = document.createElement('textarea'); inp.className = 'txt'; inp.rows = 3; inp.placeholder = 'npr. Razloži mi to preprosteje. / Kaj je razlika med … in …? / Daj mi primer za izpit.';
-  dlg('Vprašaj o zapisku', inp, [{ t: 'Prekliči' }, { t: 'Vprašaj', fn: () => { const q = inp.value.trim(); if (q) aiAskRun(q); } }]);
-  setTimeout(() => inp.focus(), 80);
-}
-async function aiAskRun(q) {
-  const n = N.note, ui = busy('Gemini odgovarja …');
-  try {
-    const ans = cleanMd(await aiCall([{ text: 'Spodaj so učni zapiski v Markdownu. Odgovori na vprašanje v slovenščini, jasno in kratko; opiraj se na zapiske, po potrebi dodaj splošno znanje in to označi.\n\nVprašanje: ' + q + '\n\n=== ZAPISKI ===\n' + n.md.slice(0, 120000) }], { sys: AI_SYS, signal: ui.signal }));
-    ui.close();
-    const w = document.createElement('div'); w.innerHTML = '<div class="md answer">' + mdHtml(ans) + '</div>';
-    dlg('Odgovor', w, [{ t: 'Zapri' }, { t: 'Dodaj v zapisek', fn: () => { setMd(n, n.md.replace(/\s+$/, '') + '\n\n### ' + q.replace(/\n+/g, ' ') + '\n\n' + ans); toast('Dodano. Razveljavi: ✨ AI → Razveljavi.', 4000); } }]);
-  } catch (e) { ui.close(); aiFail(e); }
-}
+function aiAsk() { aiFromNote(N.note.id); }
 function aiCustom() {
   const inp = document.createElement('textarea'); inp.className = 'txt'; inp.rows = 4; inp.placeholder = 'npr. Dodaj primere. / Prevedi v angleščino. / Skrajšaj na pol.';
   dlg('Navodilo za AI', inp, [{ t: 'Prekliči' }, { t: 'Izvedi', fn: () => { const v = inp.value.trim(); if (v) aiEdit(v); } }]);
@@ -322,7 +309,7 @@ function micTest() {
     } catch (e) { add('✗ Brskalnik: ' + (e.name || 'napaka') + (e.message ? ' – ' + e.message : '')); }
     add('');
     if (nOk || bOk) add('Rezultat: mikrofon deluje' + (nOk ? ' (Android: ' + nOk + ')' : ' (prek brskalnika)') + '. Če snemanje vseeno ne uspe, mi pošlji ta izpis.');
-    else add('Rezultat: noben način ne deluje.\nPreveri: 1) Nastavitve → Zasebnost → Dostop do mikrofona mora biti vklopljen (tudi v hitrih nastavitvah). 2) Zapri aplikacije, ki lahko poslušajo (Google Asistent, snemalnik zaslona, klici, Messenger, WhatsApp glasovno sporočilo). 3) Nastavitve → Aplikacije → Snemalnik → Dovoljenja → Mikrofon: Dovoli. 4) Ponovno zaženi telefon in zaženi test, preden odpreš drugo aplikacijo.');
+    else add('Rezultat: noben način ne deluje.\nPreveri: 1) Nastavitve → Zasebnost → Dostop do mikrofona mora biti vklopljen (tudi v hitrih nastavitvah). 2) Zapri aplikacije, ki lahko poslušajo (Google Asistent, snemalnik zaslona, klici, Messenger, WhatsApp glasovno sporočilo). 3) Nastavitve → Aplikacije → SnemalniZapiski → Dovoljenja → Mikrofon: Dovoli. 4) Ponovno zaženi telefon in zaženi test, preden odpreš drugo aplikacijo.');
     busyRun = false;
   };
   $('#mt-again', w).onclick = run;
@@ -351,7 +338,7 @@ function aiSettings() {
   const apply = () => { S.gkey = key($('#ai-g', w).value); S.gmodel = $('#ai-m', w).value.trim(); saveS(); };
   dlg('Umetna inteligenca (Gemini)', w, [{ t: 'Prekliči' }, { t: 'Shrani', fn: () => { apply(); toast(S.gkey ? 'Ključ je shranjen.' : 'Ključ ni vnesen.'); } }]);
   $('#ai-g', w).value = S.gkey; $('#ai-m', w).value = S.gmodel;
-  $('#ai-open', w).onclick = () => openExternal('https://aistudio.google.com/apikey');
+  $('#ai-open', w).onclick = aiSetupOpen;
   $('#ai-paste', w).onclick = async () => {
     const t = await pasteText(), k = key(t);
     if (/^AIza/.test(k)) { $('#ai-g', w).value = k; toast('Ključ prilepljen. Tapni »Preizkusi ključ«.'); }
@@ -392,7 +379,7 @@ function backupDlg() {
     { t: 'Uvozi iz kopije', s: 'izberi datoteko .json', fn: async () => {
       const f = (await pickFile('.json,application/json', false))[0]; if (!f) return;
       try {
-        const j = JSON.parse(await f.text()); if (j.app !== 'snemalnik' || !Array.isArray(j.notes)) throw new Error('To ni varnostna kopija Snemalnika.');
+        const j = JSON.parse(await f.text()); if (j.app !== 'snemalnik' || !Array.isArray(j.notes)) throw new Error('To ni varnostna kopija aplikacije SnemalniZapiski.');
         let add = 0; for (const n of j.notes) { if (!n || !n.id) continue; const old = await DB.note(n.id); if (!old || (n.updated || 0) > (old.updated || 0)) { await DB.putNote(n); add++; } }
         (j.subjects || []).forEach(s => { if (!S.subjects.includes(s)) S.subjects.push(s); }); saveS();
         toast('Uvoženih zapiskov: ' + add); if (cur === 'notes') renderNotes();
@@ -401,7 +388,7 @@ function backupDlg() {
   ]);
 }
 function aboutDlg() {
-  dlg('O aplikaciji', `<p><b>Snemalnik</b> – glasovni snemalnik in učni zapiski. Brez reklam in sledenja.</p>
+  dlg('O aplikaciji', `<p><b>SnemalniZapiski</b> – glasovni snemalnik in učni zapiski. Brez reklam in sledenja.</p>
   <p>Posnetki in zapiski so shranjeni samo na tem telefonu. Na internet gre le tisto, kar sama pošlješ AI-ju (govor, fotografije ali besedilo), in to samo Googlu (Gemini).</p>
   <p>Pomembne stvari občasno izvozi (posnetki: WAV, zapiski: Word ali varnostna kopija).</p>`, [{ t: 'Zapri' }]);
 }

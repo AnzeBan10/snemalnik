@@ -70,7 +70,7 @@ function retryMs(d, att) {
 }
 async function geminiCall(parts, o) {
   const body = {
-    contents: [{ role: 'user', parts: parts.map(p => p.text != null ? { text: p.text } : { inlineData: { mimeType: p.mime, data: p.b64 } }) }],
+    contents: o.contents || [{ role: 'user', parts: parts.map(p => p.text != null ? { text: p.text } : { inlineData: { mimeType: p.mime, data: p.b64 } }) }],
     generationConfig: { temperature: o.temp != null ? o.temp : 0.3 }
   };
   if (o.json) body.generationConfig.responseMimeType = 'application/json';
@@ -131,7 +131,7 @@ function aiFail(e, extra) {
   dlg('Ni uspelo', '<p>' + esc((e && e.message) || String(e)) + '</p>' + (extra ? '<p>' + esc(extra) + '</p>' : ''), [{ t: 'V redu' }, ...(key ? [{ t: 'Nastavitve AI', fn: aiSettings }] : [])]);
 }
 function aiSetupDlg(why) {
-  dlg('Potreben je brezplačen AI ključ', `<p>${esc(why)}</p><p>Google omogoča brezplačen ključ (traja 2 minuti, brez kartice). V nastavitvah AI so navodila.</p>`, [{ t: 'Pozneje' }, { t: 'Nastavi', fn: aiSettings }]);
+  dlg('Vklopi brezplačni AI', `<p>${esc(why)}</p><ol class="steps"><li>Tapni »Odpri Google AI Studio« in se prijavi z Google računom.</li><li>Tapni »Create API key« in nato »Copy« ob ključu.</li><li>Vrni se v aplikacijo: ključ se vnese sam.</li></ol><p class="hint" style="text-align:left;padding:0">Traja 2 minuti, brez kartice. Ključ je shranjen samo v tej aplikaciji.</p>`, [{ t: 'Pozneje' }, { t: 'Vnesi sama', fn: aiSettings }, { t: 'Odpri Google AI Studio', fn: aiSetupOpen }]);
 }
 
 /* ================= govor -> besedilo ================= */
@@ -170,7 +170,7 @@ async function transcribePcm(pcm, ui, parts) {
 }
 
 /* ================= pisanje zapiskov ================= */
-const AI_SYS = 'Si pomočnik za učenje. Piši v knjižni slovenščini (razen če je vir v drugem jeziku in uporabnik ne zahteva drugače). Vsebino povzemaj zvesto viru: ničesar ne izmišljaj in ne dodajaj dejstev, ki jih v viru ni. Nejasna mesta označi z [nejasno]. Izhod je izključno Markdown, brez ograd ``` in brez uvodnih ali zaključnih pripomb. Dovoljeni elementi: ena vrstica z # naslovom na začetku, ## in ### podnaslovi, odstavki, alineje (- ), oštevilčeni seznami (1. ), **krepko** za ključne pojme, *poševno*, citati (> ) za pomembna pravila ali opozorila ter preproste tabele (| a | b | z ločilno vrstico |---|---|) za primerjave.';
+const AI_SYS = 'Si pomočnik za učenje. Piši v knjižni slovenščini (razen če je vir v drugem jeziku in uporabnik ne zahteva drugače). Pazi na slovenske črke (č, š, ž) in pravilne končnice. Vsebino povzemaj zvesto viru: ničesar ne izmišljaj in ne dodajaj dejstev, ki jih v viru ni. Nejasna mesta označi z [nejasno]. Izhod je izključno Markdown, brez ograd ``` in brez uvodnih ali zaključnih pripomb. Dovoljeni elementi: ena vrstica z # naslovom na začetku, ## in ### podnaslovi, odstavki, alineje (- ), oštevilčeni seznami (1. ), **krepko** za ključne pojme, *poševno*, citati (> ) za pomembna pravila ali opozorila ter preproste tabele (| a | b | z ločilno vrstico |---|---|) za primerjave.';
 const STYLES = {
   study: ['Lepi učni zapiski', 'Naredi pregledne, lepe učne zapiske: kratek naslov (#), pod njim razdelek ## Povzetek (2–3 stavki), nato razdelke z jasnimi podnaslovi, alineje, ključne pojme krepko in, kjer pomaga, tabele. Na koncu dodaj ## Ključni pojmi (pojem – kratka razlaga) in ## Vprašanja za ponavljanje (5–8 vprašanj).'],
   short: ['Kratki (samo bistvo)', 'Naredi zelo kratke zapiske: naslov (#) in samo najpomembnejše točke v alinejah (največ ena stran). Brez uvodov.'],
@@ -193,7 +193,7 @@ function styleDlg(o) {
 async function aiNotes(o) {
   const inst = (STYLES[o.style] || STYLES.study)[1] + (o.extra ? ' Dodatno navodilo uporabnika: ' + o.extra : '');
   const parts = o.imgs
-    ? [{ text: 'Priložene so fotografije strani zapiskov, po vrstnem redu. Najprej natančno preberi vso vsebino (tudi ročno pisavo in tabele; skice opiši v oklepaju). ' + inst }, ...o.imgs.map(b64 => ({ mime: 'image/jpeg', b64 }))]
+    ? [{ text: 'Priložene so fotografije strani zapiskov, po vrstnem redu. Najprej natančno in dobesedno preberi vso vsebino (tudi ročno pisavo in tabele; skice opiši v oklepaju); ne popačuj besed in ne izmišljaj. ' + inst }, ...o.imgs.map(b64 => ({ mime: 'image/jpeg', b64 }))]
     : [{ text: inst + '\n\n=== VIR (prepis govora) ===\n' + o.text }];
   return cleanMd(await aiCall(parts, { sys: AI_SYS, signal: o.signal }));
 }
@@ -275,7 +275,7 @@ async function camOpen(done) {
     const v = $('#cam-v'); v.srcObject = CAM.stream; await v.play();
   } catch (e) {
     camClose();
-    dlg('Kamera ni na voljo', '<p>' + esc(e.name === 'NotAllowedError' ? 'Dovoli uporabo kamere: Nastavitve → Aplikacije → Snemalnik → Dovoljenja → Kamera.' : 'Kamere ni mogoče odpreti: ' + (e.message || e.name)) + '</p>', [{ t: 'V redu' }]);
+    dlg('Kamera ni na voljo', '<p>' + esc(e.name === 'NotAllowedError' ? 'Dovoli uporabo kamere: Nastavitve → Aplikacije → SnemalniZapiski → Dovoljenja → Kamera.' : 'Kamere ni mogoče odpreti: ' + (e.message || e.name)) + '</p>', [{ t: 'V redu' }]);
   }
 }
 function camClose() {

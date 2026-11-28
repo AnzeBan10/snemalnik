@@ -34,6 +34,7 @@ const ICON = {
   note: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  send: '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
   spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
   cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   cards: '<rect x="3" y="7" width="14" height="12" rx="2"/><path d="M7 4h14v12"/>',
@@ -462,11 +463,11 @@ $('#menuov').onclick = hideMenu;
 function micError(e) {
   const n = e && e.name, where = location.protocol + (window.isSecureContext ? '' : ' (ni varen stik)');
   let msg;
-  if (n === 'NotAllowedError' || n === 'SecurityError') msg = 'Mikrofon ni dovoljen. Dovoli ga v nastavitvah telefona (Aplikacije → Snemalnik → Dovoljenja → Mikrofon) in poskusi znova.';
+  if (n === 'NotAllowedError' || n === 'SecurityError') msg = 'Mikrofon ni dovoljen. Dovoli ga v nastavitvah telefona (Aplikacije → SnemalniZapiski → Dovoljenja → Mikrofon) in poskusi znova.';
   else if (n === 'NoMediaDevices') msg = 'Ta način odpiranja ne omogoča mikrofona. Namesti aplikacijo ali jo odpri neposredno v Chromu.';
   else if (n === 'MicTimeout') msg = 'Mikrofon se ni odzval. Preveri, ali se je pojavilo vprašanje za dovoljenje, in poskusi znova.';
   else if (n === 'NotFoundError') msg = 'Naprava ne najde mikrofona.';
-  else if (n === 'NativeMicError' && /dovoljenja/.test((e && e.message) || '')) msg = 'Aplikacija nima dovoljenja za mikrofon. Dovoli ga v nastavitvah telefona (Aplikacije → Snemalnik → Dovoljenja → Mikrofon).';
+  else if (n === 'NativeMicError' && /dovoljenja/.test((e && e.message) || '')) msg = 'Aplikacija nima dovoljenja za mikrofon. Dovoli ga v nastavitvah telefona (Aplikacije → SnemalniZapiski → Dovoljenja → Mikrofon).';
   else if (n === 'NotReadableError' || n === 'AbortError' || n === 'NativeMicError') msg = 'Mikrofona ni mogoče odpreti. Običajno ga uporablja druga aplikacija (klic, glasovni pomočnik, snemalnik zaslona). Tapni »Test mikrofona«, da vidiš, kaj točno ne dela.';
   else if (n === 'OverconstrainedError') msg = 'Izbranega mikrofona ni več. V nastavitvah izberi »Samodejno«.';
   else msg = (e && e.message) || String(e);

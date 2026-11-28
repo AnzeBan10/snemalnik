@@ -28,17 +28,17 @@ jobs:
 
       - name: Preimenuj APK
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk Snemalnik.apk
-          cp app/src/main/assets/snemalnik.html Snemalnik.html
+          cp app/build/outputs/apk/debug/app-debug.apk SnemalniZapiski.apk
+          cp app/src/main/assets/snemalnik.html SnemalniZapiski.html
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Snemalnik-apk
-          path: Snemalnik.apk
+          name: SnemalniZapiski-apk
+          path: SnemalniZapiski.apk
 
       - name: Objavi kot Release (za prenos na telefon)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Snemalnik.apk Snemalnik.html --title "Snemalnik" --notes "Telefon: prenesi Snemalnik.apk in ga namesti. Računalnik: odpri https://anzeban10.github.io/snemalnik/ ali prenesi Snemalnik.html." --target "$GITHUB_SHA"
+          gh release create latest SnemalniZapiski.apk SnemalniZapiski.html --title "SnemalniZapiski" --notes "Telefon: prenesi SnemalniZapiski.apk in ga namesti. Računalnik: odpri https://anzeban10.github.io/snemalnik/ ali prenesi SnemalniZapiski.html." --target "$GITHUB_SHA"

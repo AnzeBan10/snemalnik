@@ -23,7 +23,7 @@ let cur = 'list', depth = 0;
 const PPS = 48;
 
 function mediaMeta(title) {
-  try { if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'Snemalnik' }); } catch (e) { }
+  try { if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'SnemalniZapiski' }); } catch (e) { }
 }
 try {
   const ms = navigator.mediaSession;
@@ -481,8 +481,8 @@ function renderSide() { return lastTab === 'notes' ? renderNotes() : renderList(
 function showScreens() {
   const isSide = cur === 'list' || cur === 'notes', side = isSide ? cur : lastTab, wide = WIDE();
   $$('.screen').forEach(s => { const n = s.id.slice(2); s.classList.toggle('on', n === cur || (wide && (n === side || (isSide && n === 'home')))); });
-  $('#tabs').hidden = !(isSide || wide);
-  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === side));
+  $('#tabs').hidden = !(isSide || cur === 'ai' || wide);
+  $$('#tabs button').forEach(b => { const tb = b.dataset.tab; b.classList.toggle('on', wide ? (tb === side || (cur === 'ai' && tb === 'ai')) : tb === cur); });
 }
 const mqWide = window.matchMedia('(min-width: 900px) and (min-height: 480px)');
 function applyLayout() {
@@ -508,7 +508,7 @@ function leave(name, target) {
 }
 function route() {
   const h = (hashNow || '#list').slice(1), [name, arg] = h.split('/');
-  const target = ['list', 'notes', 'note', 'cards', 'rec', 'play', 'edit'].includes(name) ? name : 'list';
+  const target = ['list', 'notes', 'ai', 'note', 'cards', 'rec', 'play', 'edit'].includes(name) ? name : 'list';
   if (cur === 'rec' && target !== 'rec' && R.state !== 'idle') { go('#rec'); guardRec(); return; }
   if (cur === 'edit' && target !== 'edit' && (E.changed || E.recording) && !E.discard) { go('#edit/' + E.id); guardEdit(); return; }
   if (target === cur && (target === 'rec' || target === 'edit' || (target === 'play' && arg === P.id))) { inv(); return; }
@@ -524,6 +524,7 @@ function route() {
     else if (target === 'rec') enterRec();
     else if (target === 'play') enterPlay(arg);
     else if (target === 'edit') enterEdit(arg);
+    else if (target === 'ai') enterAi();
   }
   audioUI(); inv();
 }

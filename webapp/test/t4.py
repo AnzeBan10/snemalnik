@@ -24,8 +24,6 @@ async def handler(route, request):
             return await route.fulfill(status=200, content_type='application/json', body=json.dumps(gem_text("Danes se bomo učili o fotosintezi.\n\nRastline pretvarjajo svetlobo v energijo.")))
         if body['generationConfig'].get('responseMimeType') == 'application/json':
             return await route.fulfill(status=200, content_type='application/json', body=json.dumps(gem_text("```json\n" + json.dumps(CARDS) + "\n```")))
-        if 'Vprašanje:' in txt:
-            return await route.fulfill(status=200, content_type='application/json', body=json.dumps(gem_text("Fotosinteza je proces, pri katerem rastline iz svetlobe naredijo energijo.")))
         if 'V redu' in txt:
             return await route.fulfill(status=200, content_type='application/json', body=json.dumps(gem_text("V redu")))
         if 'povzetek' in txt.lower() and 'alinejah' in txt:
@@ -129,16 +127,11 @@ async def main():
         await pg.click('#nt-ai'); items = await pg.eval_on_selector_all('#menu button', 'els=>els.map(e=>e.textContent)'); ok('undo item present', any('Razveljavi' in t for t in items))
         await pg.click('#menu button:last-child'); await pg.wait_for_timeout(200)
         ok('undo works', await pg.evaluate('N.note.md') == before)
-        # vprašaj o zapisku
-        await pg.click('#nt-ai'); await pg.click('#menu button:nth-child(3)'); await pg.wait_for_timeout(250)
-        ok('ask menu item', 'Vprašaj' in await pg.inner_text('#dlg h2'))
-        await pg.fill('#dlg textarea', 'Kaj je fotosinteza?'); await pg.click('#dlg .dbtns button:last-child'); await pg.wait_for_timeout(1500)
-        ok('ask answer shown', 'Fotosinteza je proces' in await pg.inner_text('#dlg'))
-        await shot('55a_ask_answer')
-        await pg.click('#dlg .dbtns button:last-child'); await pg.wait_for_timeout(300)
-        ok('answer appended', 'Kaj je fotosinteza?' in await pg.evaluate('N.note.md'))
-        await pg.click('#nt-ai'); await pg.click('#menu button:last-child'); await pg.wait_for_timeout(200)
-        ok('ask undone', await pg.evaluate('N.note.md') == before)
+        # pogovor z AI o zapisku
+        await pg.click('#nt-ai'); await pg.click('#menu button:nth-child(3)'); await pg.wait_for_timeout(500)
+        ok('ask opens AI tab with note as source', await pg.evaluate("cur==='ai' && A.src.k==='note' && A.src.id===N.note.id"))
+        await pg.go_back(); await pg.wait_for_timeout(500)
+        ok('back to note', await pg.evaluate("cur==='note'"))
 
         # 7. Word izvoz
         await pg.click('#nt-word'); await pg.wait_for_timeout(200); await shot('55_word_dlg')

@@ -13,7 +13,7 @@ window.onAndroidBack = () => {
   hashNow = location.hash || '#list'; depth = 0;
   $$('#tabs button').forEach(b => {
     b.onclick = () => {
-      if (WIDE() && cur !== 'list' && cur !== 'notes') { lastTab = b.dataset.tab; showScreens(); renderSide(); }
+      if (WIDE() && b.dataset.tab !== 'ai' && cur !== 'list' && cur !== 'notes') { lastTab = b.dataset.tab; showScreens(); renderSide(); }
       else go('#' + b.dataset.tab, true);
     };
   });
@@ -48,7 +48,7 @@ document.addEventListener('keydown', e => {
   } else if (cur === 'cards') {
     if (k === ' ' || k === 'Enter') click('#cd-card'); else if (k === 'ArrowLeft') click('#cd-no'); else if (k === 'ArrowRight') click('#cd-yes');
   }
-  const free = cur === 'list' || cur === 'notes' || (WIDE() && (cur === 'play' || cur === 'note' || cur === 'cards'));
+  const free = cur === 'list' || cur === 'notes' || cur === 'ai' || (WIDE() && (cur === 'play' || cur === 'note' || cur === 'cards'));
   if (free && (k === 'r' || k === 'R')) { e.preventDefault(); go('#rec'); }
   else if (free && (k === 'n' || k === 'N')) { e.preventDefault(); newBlankNote(); }
 });

@@ -26,7 +26,7 @@ public class RecService extends Service {
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification n = new Notification.Builder(this, CH)
                 .setSmallIcon(R.drawable.ic_stat_mic)
-                .setContentTitle("Snemalnik")
+                .setContentTitle("SnemalniZapiski")
                 .setContentText("Snemanje poteka …")
                 .setContentIntent(pi)
                 .setOngoing(true)

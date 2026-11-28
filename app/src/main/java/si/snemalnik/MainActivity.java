@@ -26,7 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 
 /**
- * Snemalnik: celoten uporabniški vmesnik je spletna stran v assets/snemalnik.html.
+ * SnemalniZapiski: celoten uporabniški vmesnik je spletna stran v assets/snemalnik.html.
  * Strani se strežejo z navideznega https naslova (varen kontekst => mikrofon in kamera delujeta).
  * Na internet sme samo klic proti Googlovemu Gemini API (s ključem uporabnika).
  */

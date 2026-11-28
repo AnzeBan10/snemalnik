@@ -422,7 +422,7 @@ public class Bridge {
             public void run() {
                 try {
                     ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
-                    cm.setPrimaryClip(ClipData.newPlainText("Snemalnik", text));
+                    cm.setPrimaryClip(ClipData.newPlainText("SnemalniZapiski", text));
                 } catch (Throwable e) {
                     // ignoriraj
                 }

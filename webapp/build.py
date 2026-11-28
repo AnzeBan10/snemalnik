@@ -6,7 +6,7 @@ here = pathlib.Path(__file__).parent
 src = here / 'src'
 css = (src / 'style.css').read_text()
 body = (src / 'body.html').read_text()
-js = '\n'.join((src / f).read_text() for f in ['app1.js', 'app2.js', 'app3a.js', 'app3b.js', 'app3c.js', 'app4.js'])
+js = '\n'.join((src / f).read_text() for f in ['app1.js', 'app2.js', 'app3a.js', 'app3b.js', 'app3c.js', 'app3d.js', 'app4.js'])
 icon = (here / 'icon.svg').read_text()
 fav = 'data:image/svg+xml,' + urllib.parse.quote(icon)
 
@@ -23,7 +23,7 @@ def page(pwa):
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fafafa">
 <meta name="color-scheme" content="light">
-<title>Snemalnik</title>
+<title>SnemalniZapiski</title>
 <link rel="icon" href="{fav}">
 {head_extra}<style>
 {css}

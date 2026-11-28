@@ -1,6 +1,6 @@
 {
-  "name": "Snemalnik",
-  "short_name": "Snemalnik",
+  "name": "SnemalniZapiski",
+  "short_name": "SnemalniZapiski",
   "description": "Glasovni snemalnik in učni zapiski. Brez reklam.",
   "lang": "sl",
   "start_url": "./",
