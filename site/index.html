@@ -683,7 +683,7 @@ function paintIcons(root = document) { $$('[data-ic]', root).forEach(e => { e.in
 const S = {
   rate: 24000, wake: true, ovMode: 'cut', sort: 'new',
   micId: '', micName: '', micNat: 0, micMode: 'auto', ns: true, agc: true, bg: true,
-  recSrc: 'mic', promoOff: false, scrTipOff: false, gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, subjects: [], style: 'study'
+  recSrc: 'mic', promoOff: false, scrTipOff: false, gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, voice: 'auto', subjects: [], style: 'study'
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('snem_s') || '{}')); } catch (e) { }
 const saveS = () => { try { localStorage.setItem('snem_s', JSON.stringify(S)); } catch (e) { } try { syTouch(); } catch (e) { } };
@@ -1155,7 +1155,8 @@ function micError(e) {
 
 /* ================= branje na glas: izvorni Android TextToSpeech, sicer brskalnik ================= */
 const TTS = { tok: 0, cb: null, ev: null, hinted: false };
-const ttsAvail = () => !!(window.Android && Android.ttsSpeak) || ('speechSynthesis' in window);
+const ttsDevAvail = () => !!(window.Android && Android.ttsSpeak) || ('speechSynthesis' in window);
+const ttsAvail = () => ttsDevAvail() || (typeof cvCan === 'function' && cvCan());
 window.onNativeTts = (id, st) => { if (TTS.ev) TTS.ev(String(id), String(st)); };
 /* besedilo razdelimo na kratke stavke, ker dolgih odlomkov mehanizmi ne preberejo do konca */
 function ttsChunks(text, max = 200) {
@@ -1178,14 +1179,15 @@ function ttsCancel() {
   TTS.tok++; TTS.ev = null;
   try { if (window.Android && Android.ttsStop) Android.ttsStop(); } catch (e) { }
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { }
+  try { cvStop(); } catch (e) { }
   const f = TTS.cb; TTS.cb = null; if (f) f('cancel');
 }
 /* prebere besedilo; vrne 'done' | 'cancel' | 'nolang' | 'noinit' | 'err' | 'unsupported' */
-function ttsSay(text) {
+function ttsSayDevice(text) {
   ttsCancel();
   const chunks = ttsChunks(text);
   if (!chunks.length) return Promise.resolve('done');
-  if (!ttsAvail()) return Promise.resolve('unsupported');
+  if (!ttsDevAvail()) return Promise.resolve('unsupported');
   const tok = ++TTS.tok;
   return new Promise(res => {
     let fin = false, wd = 0;
@@ -1226,7 +1228,8 @@ function ttsFail(st) {
   } else if (st === 'noinit') {
     dlg('Branje na glas ni na voljo', '<p>Telefon nima delujočega mehanizma za govor. Namesti ali posodobi »Googlove govorne storitve« (Speech Services by Google) v Trgovini Play, nato poskusi znova.</p>',
       [{ t: 'V redu' }, ...(window.Android && Android.ttsSettings ? [{ t: 'Odpri nastavitve govora', fn: () => Android.ttsSettings() }] : [])]);
-  } else if (st === 'unsupported') toast('Branje na glas na tej napravi ni na voljo.', 3500);
+  } else if (st === 'cvfail') toast('Branje ni uspelo: ' + (TTS.cvErr || 'Googlov glas ni na voljo') + ' Na tej napravi ni glasu za branje.', 5000);
+  else if (st === 'unsupported') toast('Branje na glas na tej napravi ni na voljo.', 3500);
   else toast('Branje ni uspelo.', 3000);
 }
 
@@ -2087,15 +2090,15 @@ async function gDiscover() {
   if (gDisc && gDisc.k === k && Date.now() - gDisc.t < 864e5) return gDisc.ids;
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
   try {
-    const ids = []; let tok = '';
+    const ids = [], tts = []; let tok = '';
     for (let i = 0; i < 4; i++) {
       const r = await fetch(GBASE + 'models?pageSize=200&key=' + encodeURIComponent(S.gkey) + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''), { signal: ctl.signal });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json();
-      (j.models || []).forEach(m => { if ((m.supportedGenerationMethods || []).includes('generateContent')) ids.push(String(m.name).replace(/^models\//, '')); });
+      (j.models || []).forEach(m => { const id = String(m.name).replace(/^models\//, ''); if ((m.supportedGenerationMethods || []).includes('generateContent') && !/-tts/.test(id)) ids.push(id); if (/^gemini-.*-tts/.test(id)) tts.push(id); });
       tok = j.nextPageToken || ''; if (!tok) break;
     }
-    if (ids.length) { gDisc = { t: Date.now(), k, ids }; try { localStorage.setItem('snem_models', JSON.stringify(gDisc)); } catch (e) { } return ids; }
+    if (ids.length) { gDisc = { t: Date.now(), k, ids, tts }; try { localStorage.setItem('snem_models', JSON.stringify(gDisc)); } catch (e) { } return ids; }
   } catch (e) { } finally { clearTimeout(to); }
   return gDisc && gDisc.k === k ? gDisc.ids : null;
 }
@@ -2785,17 +2788,20 @@ function aiSettings() {
   <p class="hint" style="text-align:left;padding:8px 0 0">Ne vklapljaj plačevanja (Billing): brez tega Google nikoli ne zaračuna. V brezplačni različici lahko Google poslano vsebino uporabi za izboljšanje svojih izdelkov, zato ne pošiljaj občutljivih podatkov. Ključ je shranjen v tej napravi; če imaš profil (Nastavitve → Profil), se šifriran prenese tudi na druge tvoje naprave.</p>
   <button class="sbtn wide" id="ai-test">Preizkusi ključ</button><div id="ai-res" class="hint" style="text-align:left;padding:6px 0"></div>
   <label class="l">Izbira modela</label><select class="txt" id="ai-pref"><option value="">Samodejno (priporočeno)</option><option value="fast">Hitri (Flash-Lite)</option><option value="pro">Najpametnejši (Pro; pogosto ni brezplačen)</option></select>
-  <label class="l">Gemini model po meri (pusti prazno za samodejno izbiro)</label><input class="txt" id="ai-m" placeholder="gemini-flash-latest">`;
+  <label class="l">Gemini model po meri (pusti prazno za samodejno izbiro)</label><input class="txt" id="ai-m" placeholder="gemini-flash-latest">
+  <label class="l">Glas za branje na glas</label><select class="txt" id="ai-voice"><option value="auto">Samodejno: Googlov slovenski glas, sicer glas naprave (priporočeno)</option><option value="device">Samo glas naprave</option></select>
+  <button class="sbtn wide" id="ai-vtest" style="margin-top:8px">Preizkusi slovenski glas</button><div id="ai-vres" class="hint" style="text-align:left;padding:6px 0"></div>`;
   const key = v => { const m = /AIza[0-9A-Za-z_\-]{20,}/.exec(v || ''); return m ? m[0] : (v || '').trim(); };
-  const apply = () => { S.gkey = key($('#ai-g', w).value); S.gmodel = $('#ai-m', w).value.trim(); S.gpref = $('#ai-pref', w).value; saveS(); };
+  const apply = () => { S.gkey = key($('#ai-g', w).value); S.gmodel = $('#ai-m', w).value.trim(); S.gpref = $('#ai-pref', w).value; S.voice = $('#ai-voice', w).value || 'auto'; saveS(); };
   dlg('Umetna inteligenca (Gemini)', w, [{ t: 'Prekliči' }, { t: 'Shrani', fn: () => { apply(); toast(S.gkey ? 'Ključ je shranjen.' : 'Ključ ni vnesen.'); } }]);
-  $('#ai-g', w).value = S.gkey; $('#ai-m', w).value = S.gmodel; $('#ai-pref', w).value = S.gpref || '';
+  $('#ai-g', w).value = S.gkey; $('#ai-m', w).value = S.gmodel; $('#ai-pref', w).value = S.gpref || ''; $('#ai-voice', w).value = S.voice === 'device' ? 'device' : 'auto';
   $('#ai-open', w).onclick = aiSetupOpen;
   $('#ai-paste', w).onclick = async () => {
     const t = await pasteText(), k = key(t);
     if (/^AIza/.test(k)) { $('#ai-g', w).value = k; toast('Ključ prilepljen. Tapni »Preizkusi ključ«.'); }
     else toast('V odložišču ni ključa. Najprej ga kopiraj v Google AI Studio.', 4000);
   };
+  $('#ai-vtest', w).onclick = async () => { apply(); const res = $('#ai-vres', w); if (!S.gkey) { res.textContent = 'Najprej vnesi Gemini ključ.'; return; } res.textContent = 'Preizkušam …'; res.textContent = await cvTest(); };
   $('#ai-test', w).onclick = async () => {
     apply(); const res = $('#ai-res', w);
     if (!S.gkey) { res.textContent = 'Najprej vnesi ključ.'; return; }
@@ -3409,7 +3415,7 @@ const syOn = () => !!(SY.st && SY.st.uid);
 function syLoad() { try { const j = JSON.parse(localStorage.getItem('snem_sync') || 'null'); SY.st = j && j.uid ? j : null; } catch (e) { SY.st = null; } }
 function sySave() { try { localStorage.setItem('snem_sync', JSON.stringify(SY.st)); } catch (e) { } }
 syLoad();
-const SYNC_KEYS = ['subjects', 'style', 'gpref', 'gmodel', 'aiSpeak', 'aiWeb'];
+const SYNC_KEYS = ['subjects', 'style', 'gpref', 'gmodel', 'aiSpeak', 'aiWeb', 'voice'];
 const sySettings = () => { const o = {}; SYNC_KEYS.forEach(k => { o[k] = S[k]; }); return o; };
 const syB64 = u => { let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); };
 const syUnb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
@@ -3762,6 +3768,7 @@ function helpDlg() {
   <h3>Zvok telefona</h3><p>Posname videe in spletna predavanja v drugih aplikacijah. Zvoka klicev (Zoom, WhatsApp) Android ne dovoli. Zoom zato snemaj na računalniku.</p>
   <h3>Zapiski</h3><p>Odpri posnetek → Več → <b>Naredi zapiske (AI)</b>. Zapiske lahko narediš tudi iz fotografij strani ali ročno. Iz zapiskov nastanejo kartice za učenje, izvoziš jih v Word.</p>
   <h3>AI učitelj</h3><p>Postavljaj vprašanja, izberi zapisek kot vir, vklopi <b>Splet</b> za aktualne odgovore ali tapni mikrofon in govori. Potrebuješ brezplačen Gemini ključ (Nastavitve → Umetna inteligenca).</p>
+  <h3>Branje na glas</h3><p>Aplikacija bere z Googlovim slovenskim glasom (prek Gemini, potrebuje internet in ključ). Nič ni treba nameščati. Če glas ni na voljo, prebere z glasom naprave. Nastavitve → Umetna inteligenca.</p>
   <h3>Profil</h3><p>Ikona osebe zgoraj: z njo prenesi zapiske, kartice, pogovore in Gemini ključ na vse svoje naprave. Posnetki zvoka ostanejo v napravi.</p>
   <h3>Bližnjice (računalnik)</h3><p><kbd>R</kbd> snemanje · <kbd>N</kbd> nov zapisek · <kbd>Preslednica</kbd> predvajaj ali snemaj · <kbd>Esc</kbd> nazaj</p>`;
   dlg('Pomoč: kaj kje je', w, [{ t: 'Zapri' }]);
@@ -3784,6 +3791,151 @@ $('#home-ai').onclick = () => go('#ai');
 $('#home-help').onclick = helpDlg;
 if (window.Android) { const n = $('.scrn'), t = $('.scrs'); if (n) n.textContent = 'Zvok telefona'; if (t) t.textContent = 'video, predavanje'; }
 updProf(); promoRender();
+
+/* ================= Slovenski glas v oblaku (Gemini TTS): bere brez nameščanja glasov =================
+ * Poskusi najprej Googlov glas; če ne uspe (kvota, omrežje, model), preostanek prebere glas naprave. */
+class CvErr extends Error { constructor(msg, kind) { super(msg); this.kind = kind; } }
+const CV = { ac: null, src: null, done: null, ctl: null, cool: 0, bad: new Set(), noted: 0, used: '' };
+const cvCan = () => (S.voice || 'auto') !== 'device' && !!S.gkey;
+const cvOn = () => cvCan() && Date.now() > CV.cool && navigator.onLine !== false;
+function cvStop() {
+  try { if (CV.ctl) CV.ctl.abort(); } catch (e) { } CV.ctl = null;
+  const s = CV.src; CV.src = null; if (s) { try { s.onended = null; s.stop(); } catch (e) { } }
+  const d = CV.done; CV.done = null; if (d) d();
+}
+function cvPrime() {   // mora se zgoditi ob dotiku, sicer brskalnik ne dovoli zvoka
+  try {
+    if (!CV.ac) { const A = window.AudioContext || window.webkitAudioContext; if (A) CV.ac = new A(); }
+    if (CV.ac && CV.ac.state === 'suspended') CV.ac.resume();
+  } catch (e) { }
+}
+async function cvAudioCtx() {
+  cvPrime(); if (!CV.ac) throw new CvErr('Brskalnik ne omogoča predvajanja zvoka.', 'play');
+  if (CV.ac.state !== 'running') { try { await Promise.race([CV.ac.resume(), new Promise(r => setTimeout(r, 1200))]); } catch (e) { } }
+  if (CV.ac.state !== 'running') throw new CvErr('Brskalnik ne dovoli samodejnega zvoka.', 'play');
+  return CV.ac;
+}
+async function cvModels() {
+  let ids = []; try { await gDiscover(); ids = (gDisc && gDisc.tts) || []; } catch (e) { }
+  const good = ids.filter(i => !/lite|preview/.test(i) && gVer(i) >= 3.8).sort((a, b) => gVer(b) - gVer(a));   // slovenščino znajo šele glasovi 3.8 (ne Lite)
+  return (good.length ? good : ['gemini-3.8-flash-tts']).filter(m => !CV.bad.has(m));
+}
+/* v odgovoru poiščemo zvočni blok (Interactions: steps[].content[]; starejše oblike: inlineData) */
+function cvFind(o, out, depth) {
+  if (!o || typeof o !== 'object' || depth > 8) return;
+  if (typeof o.data === 'string' && o.data.length > 200 && (o.type === 'audio' || /audio/i.test(String(o.mime_type || o.mimeType || '')))) out.push(o);
+  for (const k in o) cvFind(o[k], out, depth + 1);
+}
+function cvPcm(b64, mime) {
+  const bin = atob(b64), n0 = bin.length, u = new Uint8Array(n0); for (let i = 0; i < n0; i++) u[i] = bin.charCodeAt(i);
+  let rate = 24000, off = 0, ch = 1; const m = /rate=(\d+)/.exec(mime || ''); if (m) rate = +m[1];
+  const dv = new DataView(u.buffer);
+  if (n0 > 44 && u[0] === 82 && u[1] === 73 && u[2] === 70 && u[3] === 70) {   // WAV (RIFF)
+    ch = dv.getUint16(22, true) || 1; rate = dv.getUint32(24, true) || rate; off = 12; let ok = false;
+    while (off + 8 <= n0) { const id = String.fromCharCode(u[off], u[off + 1], u[off + 2], u[off + 3]), sz = dv.getUint32(off + 4, true); if (id === 'data') { off += 8; ok = true; break; } off += 8 + sz + (sz & 1); }
+    if (!ok) off = 44;
+  }
+  const n = Math.floor((n0 - off) / (2 * ch)); if (n < 100) return null;
+  const f = new Float32Array(n); for (let i = 0; i < n; i++) f[i] = dv.getInt16(off + i * 2 * ch, true) / 32768;
+  return { rate, f };
+}
+async function cvSpeak(text, sig) {
+  const models = await cvModels(); let last = null;
+  if (!models.length) throw new CvErr('Googlov glas na tvojem ključu ni na voljo.', 'model');
+  for (const model of models) {
+    const ctl = new AbortController(); let tOut = false;
+    const onAb = () => ctl.abort(); if (sig) { if (sig.aborted) throw new DOMException('Preklicano', 'AbortError'); sig.addEventListener('abort', onAb, { once: true }); }
+    const tm = setTimeout(() => { tOut = true; ctl.abort(); }, 60000);
+    try {
+      const r = await fetch(GBASE + 'interactions?key=' + encodeURIComponent(S.gkey), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
+        body: JSON.stringify({ model, input: [{ type: 'user_input', content: [{ type: 'text', text }] }], response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: 'Kore' }] } })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const msg = (d && d.error && d.error.message) || ('HTTP ' + r.status);
+        if (r.status === 429) { CV.cool = Date.now() + 3 * 60000; throw new CvErr('Brezplačna kvota Googlovega glasu je trenutno porabljena.', 'quota'); }
+        if (r.status === 401 || r.status === 403) { CV.cool = Date.now() + 30 * 60000; throw new CvErr(msg, 'key'); }
+        if (r.status === 404 || r.status === 400) { CV.bad.add(model); last = new CvErr(msg, 'model'); continue; }
+        CV.cool = Date.now() + 60000; throw new CvErr(msg, 'api');
+      }
+      const out = []; cvFind(d, out, 0); const a = out[out.length - 1];
+      const pcm = a && cvPcm(a.data, a.mime_type || a.mimeType);
+      if (!pcm) { CV.cool = Date.now() + 60000; throw new CvErr('Google ni vrnil zvoka.', 'empty'); }
+      CV.used = model; return pcm;
+    } catch (e) {
+      if (e instanceof CvErr) throw e;
+      if (tOut) { CV.cool = Date.now() + 2 * 60000; throw new CvErr('Googlov glas se ni odzval.', 'timeout'); }
+      if (e && e.name === 'AbortError') throw e;
+      CV.cool = Date.now() + 30000; throw new CvErr('Povezava z Googlom ni uspela.', 'net');
+    } finally { clearTimeout(tm); if (sig) sig.removeEventListener('abort', onAb); }
+  }
+  CV.cool = Date.now() + 10 * 60000; throw last || new CvErr('Googlov glas ni na voljo.', 'model');
+}
+function cvPlay(ac, pcm) {
+  return new Promise((res, rej) => {
+    const b = ac.createBuffer(1, pcm.f.length, pcm.rate); b.copyToChannel(pcm.f, 0);
+    const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); CV.src = s;
+    const wd = setTimeout(() => { CV.src = null; CV.done = null; rej(new CvErr('Zvok se ne predvaja.', 'play')); }, b.duration * 1000 + 5000);
+    CV.done = () => { clearTimeout(wd); res(); };
+    s.onended = () => { clearTimeout(wd); if (CV.src === s) CV.src = null; CV.done = null; res(); };
+    s.start();
+  });
+}
+/* prvi stavek je kratek (hiter začetek), naslednji so daljši (manj zahtevkov) */
+function cvGroups(text) {
+  const parts = ttsChunks(text, 300), out = []; let cur = '';
+  parts.forEach((p, i) => { if (i === 0) { out.push(p); return; } if (cur && (cur + ' ' + p).length > 800) { out.push(cur); cur = p; } else cur = cur ? cur + ' ' + p : p; });
+  if (cur) out.push(cur); return out;
+}
+function cvNote(e) {
+  const t = Date.now(); if (t - CV.noted < 120000) return; CV.noted = t;
+  const m = { quota: 'Googlov slovenski glas je trenutno omejen (brezplačna kvota).', key: 'Gemini ključ ne dovoli glasu.', model: 'Googlov glas na tvojem ključu ni na voljo.', timeout: 'Googlov glas se ne odziva.', net: 'Googlov glas ni dosegljiv.' }[e && e.kind] || 'Googlov glas ni uspel.';
+  toast(m + ' Berem z glasom naprave.', 4500);
+}
+function ttsSay(text) {
+  if (!cvOn()) return ttsSayDevice(text);
+  ttsCancel();
+  const groups = cvGroups(String(text));
+  if (!groups.length) return Promise.resolve('done');
+  cvPrime();
+  const tok = ++TTS.tok, ctl = new AbortController(); CV.ctl = ctl;
+  return new Promise(res => {
+    let fin = false, k = 0;
+    const end = st => { if (fin) return; fin = true; if (TTS.tok === tok) TTS.cb = null; res(st); };
+    TTS.cb = end;
+    const dead = () => fin || TTS.tok !== tok;
+    const fall = e => {
+      if (fin) return; fin = true; if (TTS.tok === tok) TTS.cb = null;
+      if (!ttsDevAvail()) { TTS.cvErr = (e && e.message) || ''; res('cvfail'); return; }
+      cvNote(e); res(ttsSayDevice(groups.slice(k).join(' ')));
+    };
+    (async () => {
+      const pend = []; const get = i => { if (i < groups.length && !pend[i]) { pend[i] = cvSpeak(groups[i], ctl.signal); pend[i].catch(() => { }); } };
+      try {
+        get(0);
+        for (k = 0; k < groups.length; k++) {
+          const pcm = await pend[k]; if (dead()) return;
+          get(k + 1);
+          const ac = await cvAudioCtx(); if (dead()) return;
+          await cvPlay(ac, pcm); if (dead()) return;
+        }
+        end('done');
+      } catch (e) { if (dead()) return; if (e && e.name === 'AbortError') end('cancel'); else fall(e); }
+    })();
+  });
+}
+/* gumb »Preizkusi slovenski glas« v nastavitvah */
+async function cvTest() {
+  cvStop(); CV.cool = 0; CV.bad.clear(); cvPrime(); const t0 = Date.now();
+  try {
+    const pcm = await cvSpeak('Pozdravljeni! Jaz sem vaš učitelj. Znam brati slovensko.'); const ac = await cvAudioCtx(); cvPlay(ac, pcm).catch(() => { });
+    return 'Googlov slovenski glas deluje ✓ (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s, ' + CV.used + ')';
+  } catch (e) {
+    const k = e && e.kind;
+    return 'Ni uspelo: ' + ((e && e.message) || 'napaka') + (k === 'quota' ? ' Poskusi čez nekaj minut; vmes bere glas naprave.' : k === 'model' ? ' Ta ključ morda še nima dostopa do glasovnih modelov; vmes bere glas naprave.' : k === 'play' ? ' Tapni gumb še enkrat.' : ' Vmes bere glas naprave.');
+  }
+}
 
 </script>
 <script>if('serviceWorker' in navigator && !window.Android && location.protocol === 'https:') addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }); });</script>

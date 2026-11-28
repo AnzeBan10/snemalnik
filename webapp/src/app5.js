@@ -9,7 +9,7 @@ const syOn = () => !!(SY.st && SY.st.uid);
 function syLoad() { try { const j = JSON.parse(localStorage.getItem('snem_sync') || 'null'); SY.st = j && j.uid ? j : null; } catch (e) { SY.st = null; } }
 function sySave() { try { localStorage.setItem('snem_sync', JSON.stringify(SY.st)); } catch (e) { } }
 syLoad();
-const SYNC_KEYS = ['subjects', 'style', 'gpref', 'gmodel', 'aiSpeak', 'aiWeb'];
+const SYNC_KEYS = ['subjects', 'style', 'gpref', 'gmodel', 'aiSpeak', 'aiWeb', 'voice'];
 const sySettings = () => { const o = {}; SYNC_KEYS.forEach(k => { o[k] = S[k]; }); return o; };
 const syB64 = u => { let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); };
 const syUnb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));

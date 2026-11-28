@@ -60,15 +60,15 @@ async function gDiscover() {
   if (gDisc && gDisc.k === k && Date.now() - gDisc.t < 864e5) return gDisc.ids;
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
   try {
-    const ids = []; let tok = '';
+    const ids = [], tts = []; let tok = '';
     for (let i = 0; i < 4; i++) {
       const r = await fetch(GBASE + 'models?pageSize=200&key=' + encodeURIComponent(S.gkey) + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''), { signal: ctl.signal });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json();
-      (j.models || []).forEach(m => { if ((m.supportedGenerationMethods || []).includes('generateContent')) ids.push(String(m.name).replace(/^models\//, '')); });
+      (j.models || []).forEach(m => { const id = String(m.name).replace(/^models\//, ''); if ((m.supportedGenerationMethods || []).includes('generateContent') && !/-tts/.test(id)) ids.push(id); if (/^gemini-.*-tts/.test(id)) tts.push(id); });
       tok = j.nextPageToken || ''; if (!tok) break;
     }
-    if (ids.length) { gDisc = { t: Date.now(), k, ids }; try { localStorage.setItem('snem_models', JSON.stringify(gDisc)); } catch (e) { } return ids; }
+    if (ids.length) { gDisc = { t: Date.now(), k, ids, tts }; try { localStorage.setItem('snem_models', JSON.stringify(gDisc)); } catch (e) { } return ids; }
   } catch (e) { } finally { clearTimeout(to); }
   return gDisc && gDisc.k === k ? gDisc.ids : null;
 }

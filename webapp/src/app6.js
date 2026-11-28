@@ -42,6 +42,7 @@ function helpDlg() {
   <h3>Zvok telefona</h3><p>Posname videe in spletna predavanja v drugih aplikacijah. Zvoka klicev (Zoom, WhatsApp) Android ne dovoli. Zoom zato snemaj na računalniku.</p>
   <h3>Zapiski</h3><p>Odpri posnetek → Več → <b>Naredi zapiske (AI)</b>. Zapiske lahko narediš tudi iz fotografij strani ali ročno. Iz zapiskov nastanejo kartice za učenje, izvoziš jih v Word.</p>
   <h3>AI učitelj</h3><p>Postavljaj vprašanja, izberi zapisek kot vir, vklopi <b>Splet</b> za aktualne odgovore ali tapni mikrofon in govori. Potrebuješ brezplačen Gemini ključ (Nastavitve → Umetna inteligenca).</p>
+  <h3>Branje na glas</h3><p>Aplikacija bere z Googlovim slovenskim glasom (prek Gemini, potrebuje internet in ključ). Nič ni treba nameščati. Če glas ni na voljo, prebere z glasom naprave. Nastavitve → Umetna inteligenca.</p>
   <h3>Profil</h3><p>Ikona osebe zgoraj: z njo prenesi zapiske, kartice, pogovore in Gemini ključ na vse svoje naprave. Posnetki zvoka ostanejo v napravi.</p>
   <h3>Bližnjice (računalnik)</h3><p><kbd>R</kbd> snemanje · <kbd>N</kbd> nov zapisek · <kbd>Preslednica</kbd> predvajaj ali snemaj · <kbd>Esc</kbd> nazaj</p>`;
   dlg('Pomoč: kaj kje je', w, [{ t: 'Zapri' }]);

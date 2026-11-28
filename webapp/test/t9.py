@@ -32,6 +32,7 @@ def gem(text, g=None):
 async def handler(route):
     req = route.request; url = req.url
     if 'generativelanguage' in url:
+        if '/interactions' in url: return await route.fulfill(status=404, content_type='application/json', body='{}')
         if route.request.method == 'GET': return await route.fulfill(status=404, content_type='application/json', body='{}')   # seznam modelov: rezervni modeli
         _orig = route.fulfill
         async def _ful(**kw):
@@ -74,7 +75,7 @@ async def main():
         await pg.route('**/*', handler)
         # stari pogovor (en sam) mora preiti v zgodovino
         await pg.goto(URL); await pg.wait_for_timeout(400)
-        await pg.evaluate("""localStorage.setItem('snem_chat', JSON.stringify({src:{k:'none',id:''}, msgs:[{r:'u',t:'Stara vprašanje'},{r:'m',t:'Star odgovor'}]})); localStorage.removeItem('snem_chats'); S.gkey='AIzaSyDEMOKEY0123456789abcdefghijklmnop'; saveS();""")
+        await pg.evaluate("""localStorage.setItem('snem_chat', JSON.stringify({src:{k:'none',id:''}, msgs:[{r:'u',t:'Stara vprašanje'},{r:'m',t:'Star odgovor'}]})); localStorage.removeItem('snem_chats'); S.gkey='AIzaSyDEMOKEY0123456789abcdefghijklmnop'; S.voice='device'; saveS();""")
         await pg.reload(); await pg.wait_for_timeout(500)
         ok('old chat migrated', await pg.evaluate("A.msgs.length===2 && CH.length===1"))
         shot = lambda n: pg.screenshot(path=f'test/vp/{n}.png')
