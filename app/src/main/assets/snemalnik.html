@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fafafa">
+<meta name="color-scheme" content="light">
 <title>Snemalnik</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20108%20108%22%3E%3Crect%20width%3D%22108%22%20height%3D%22108%22%20rx%3D%2224%22%20fill%3D%22%230f766e%22/%3E%3Cpath%20d%3D%22M34%2C24h26l14%2C14v36a8%2C8%200%200%201-8%2C8H34a8%2C8%200%200%201-8-8V32a8%2C8%200%200%201%208-8z%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M60%2C24v14h14z%22%20fill%3D%22%239ad1cb%22/%3E%3Cpath%20d%3D%22M35%2C48h24M35%2C58h16%22%20stroke%3D%22%230f766e%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22/%3E%3Ccircle%20cx%3D%2268%22%20cy%3D%2268%22%20r%3D%2214%22%20fill%3D%22%23e0312d%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22/%3E%3Crect%20x%3D%2265%22%20y%3D%2259.5%22%20width%3D%226%22%20height%3D%2211%22%20rx%3D%223%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M61.5%2C68.5a6.5%2C6.5%200%200%200%2013%2C0M68%2C75v3%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22/%3E%3C/svg%3E">
 <style>
@@ -179,6 +180,113 @@ input.q{margin:0 12px 8px;width:calc(100% - 24px)}
 .steps{margin:0 0 8px;padding-left:20px;color:#3a3a3c;font-size:14px}
 .dlg hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 
+/* ===== pogovorna okna: polja, diagnostika ===== */
+.row2{display:flex;gap:8px;align-items:stretch}.row2 .txt{flex:1;min-width:0}.row2 .sbtn{flex:none;white-space:nowrap}
+.diag{white-space:pre-wrap;word-break:break-word;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#f4f4f6;border-radius:10px;padding:10px;margin:0;-webkit-user-select:text;user-select:text;max-height:48vh;overflow:auto}
+.answer{max-height:50vh;overflow:auto;-webkit-user-select:text;user-select:text}
+.sbtn.acc{background:var(--acc);color:#fff;border-color:var(--acc)}
+.sbtn.big{font-size:15px;padding:12px 16px;justify-content:center}
+
+/* ===== odzivna postavitev ===== */
+.screen{overflow-x:hidden}
+#s-rec,#s-play,#s-edit,#s-cards{overflow-y:auto}
+canvas.wave{height:clamp(96px,27vh,300px)}
+#s-home{align-items:center;justify-content:center}
+.homebox{text-align:center;padding:24px;max-width:520px}
+.homeic{width:96px;height:96px;border-radius:28px;background:#e6f4f2;color:var(--acc);display:grid;place-items:center;margin:0 auto 14px}
+.homeic svg.i{width:46px;height:46px}
+.homebox h2{margin:0 0 6px;font-size:26px}
+.homebox p{color:var(--mute);margin:0 0 18px}
+.homebtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:22px}
+.homebox .kb{font-size:13px;line-height:2}
+kbd{font:12px ui-monospace,Consolas,monospace;border:1px solid #cfcfd4;border-bottom-width:2px;border-radius:6px;padding:1px 6px;background:#fff;color:var(--ink)}
+.item.open,.nitem.open{background:#e9f4f2}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline-offset:0}
+
+/* majhni telefoni */
+@media (max-width:360px){
+  header.bar h1{font-size:18px}
+  .tbtn{padding:10px 5px;font-size:13px;letter-spacing:.2px}
+  .time{font-size:46px}
+  .circ{width:56px;height:56px}.circ.big{width:68px;height:68px}.circ.rec i{width:28px;height:28px}
+  .ctl{min-width:62px}
+  .item{padding:9px 10px}.item .nm{font-size:16px}
+  .dlg{padding:16px 14px 6px}
+  .cbtns button{padding:14px;font-size:16px}
+}
+@media (max-width:320px){ .time{font-size:40px} .bottom3 > :first-child{margin-left:6px} .nb{min-width:52px} }
+
+/* nizki zasloni: telefon na ležečem */
+@media (max-height:560px){
+  header.bar{height:46px}
+  .time{font-size:38px;margin-top:0}
+  .time2{min-height:16px;font-size:13px}
+  .circ{width:52px;height:52px}.circ.big{width:60px;height:60px}.circ.rec i{width:26px;height:26px}
+  .bottom3{padding:4px 14px 8px}.bottom{padding:4px 0 8px}.row{padding:2px 8px}
+  .bmrow{min-height:30px}
+  .fcard{min-height:150px;padding:14px}.fcard .cq{font-size:18px}
+  #tabs button{padding:3px 0 2px;flex-direction:row;justify-content:center;gap:8px}
+  #toast{bottom:80px}
+  .dlg{max-height:92vh}
+  .cbtns button{padding:11px}
+}
+@media (max-height:560px){
+  #s-edit .hint,#s-edit #ed-hint{display:none}
+  #s-rec .bottom3,#s-edit .bottom3,#s-play > .row:last-of-type{position:sticky;bottom:0;background:var(--bg);z-index:2}
+  #s-edit .row{padding:0 8px}
+}
+@media (max-height:420px){ canvas.wave{height:clamp(64px,26vh,150px)} .ctl{font-size:11px} .time{font-size:30px} }
+@media (max-height:560px) and (min-width:600px){ #app{max-width:760px} }
+
+/* tablice (pokonci) */
+@media (min-width:600px) and (min-height:561px){
+  #app{max-width:700px}
+  .time{font-size:64px}
+  header.bar h1{font-size:22px}
+  .item .nm{font-size:18px}
+  .circ.big{width:84px;height:84px}.circ{width:70px;height:70px}
+  .dlg{max-width:480px}
+}
+
+/* široki zasloni: seznam levo, vsebina desno */
+html.wide #app{max-width:none;display:grid;grid-template-columns:clamp(320px,31vw,420px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"side main" "tabs main"}
+html.wide .screen{display:none}
+html.wide .screen.on{display:flex}
+html.wide #s-list,html.wide #s-notes{grid-area:side;background:#fff;border-right:1px solid var(--line)}
+html.wide #tabs{grid-area:tabs;border-right:1px solid var(--line)}
+html.wide #s-home,html.wide #s-note,html.wide #s-cards,html.wide #s-rec,html.wide #s-play,html.wide #s-edit{grid-area:main;width:100%;max-width:900px;justify-self:center;min-width:0}
+html.wide #s-play .time,html.wide #s-rec .time,html.wide #s-edit .time{font-size:64px}
+html.wide canvas.wave{height:clamp(150px,34vh,360px)}
+html.wide .item.cur .prog{display:none}
+html.wide #toast{bottom:36px}
+html.wide .dlg{max-width:560px}
+html.wide .item .pb{width:42px;height:42px}
+html.wide .cwrap{padding:20px 40px}
+html.wide .fcard{max-width:640px}
+html.wide #nt-body{padding:0 28px 16px}
+html.wide #s-note .seg,html.wide #s-note .mdtools{padding-left:28px;padding-right:28px}
+html.wide #s-note .nbar{justify-content:center;gap:12px}
+html.wide #s-note header.bar,html.wide #s-play header.bar,html.wide #s-rec header.bar,html.wide #s-edit header.bar,html.wide #s-cards header.bar{padding-left:14px;padding-right:18px}
+
+/* miška in tipkovnica */
+@media (hover:hover) and (pointer:fine){
+  .item,.nitem,.lrow{cursor:pointer}
+  .item:hover,.nitem:hover,.lrow:hover,#menu button:hover{background:#f3f3f5}
+  .item.open:hover,.nitem.open:hover{background:#dff0ed}
+  .ibtn:hover,.sbtn:hover,.chip:hover,.nb:hover,.ctl:hover,.mdtools button:hover,.seg button:hover:not(.on){background:#f0f0f2}
+  .sbtn.acc:hover{background:#0c6760}
+  .tbtn:hover{opacity:.7}
+  .circ:hover{filter:brightness(.97)}
+  .fcard{cursor:pointer}
+  *{scrollbar-width:thin;scrollbar-color:#c9c9ce transparent}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:#c9c9ce;border-radius:8px;border:2px solid transparent;background-clip:content-box}
+  canvas.wave{cursor:grab}
+  canvas.wave:active{cursor:grabbing}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
 </style>
 </head>
 <body>
@@ -290,6 +398,23 @@ input.q{margin:0 12px 8px;width:calc(100% - 24px)}
     </div>
   </section>
 
+  <!-- ===== ZAČETEK (samo na širokih zaslonih) ===== -->
+  <section class="screen" id="s-home">
+    <div class="homebox">
+      <div class="homeic" data-ic="mic"></div>
+      <h2>Snemalnik</h2>
+      <p>Izberi posnetek ali zapisek na levi ali začni novega.</p>
+      <div class="homebtns">
+        <button class="sbtn big" id="home-rec">Nov posnetek</button>
+        <button class="sbtn big" id="home-note">Nov zapisek</button>
+        <button class="sbtn big" id="home-imp">Uvozi zvočno datoteko</button>
+        <button class="sbtn big" id="home-set">Nastavitve</button>
+        <button class="sbtn big acc" id="home-inst" hidden>Namesti kot aplikacijo</button>
+      </div>
+      <p class="kb">Bližnjice: <kbd>R</kbd> snemanje · <kbd>N</kbd> nov zapisek · <kbd>Preslednica</kbd> predvajaj ali snemaj · <kbd>←</kbd> <kbd>→</kbd> 5 s · <kbd>Esc</kbd> nazaj</p>
+    </div>
+  </section>
+
   <nav id="tabs">
     <button data-tab="list"><span data-ic="mic"></span><span>Posnetki</span></button>
     <button data-tab="notes"><span data-ic="note"></span><span>Zapiski</span></button>
@@ -365,9 +490,8 @@ function paintIcons(root = document) { $$('[data-ic]', root).forEach(e => { e.in
 /* ================= nastavitve ================= */
 const S = {
   rate: 24000, wake: true, ovMode: 'cut', sort: 'new',
-  micId: '', micName: '', ns: true, agc: true, bg: true,
-  gkey: '', gmodel: '', ckey: '', cmodel: 'claude-sonnet-5-5', prov: 'gemini',
-  subjects: [], style: 'study'
+  micId: '', micName: '', micNat: 0, micMode: 'auto', ns: true, agc: true, bg: true,
+  gkey: '', gmodel: '', subjects: [], style: 'study'
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('snem_s') || '{}')); } catch (e) { }
 const saveS = () => { try { localStorage.setItem('snem_s', JSON.stringify(S)); } catch (e) { } };
@@ -593,13 +717,14 @@ async function getMic() {
   const tries = [];
   if (S.micId) tries.push({ ...base, deviceId: { exact: S.micId } });
   tries.push(base);
+  tries.push({ channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false });   // rezerva: brez obdelave zvoka
   let last;
   for (const a of tries) {
     for (let k = 0; k < 4; k++) {
       try { return await timedGum({ audio: a }); }
       catch (e) {
         last = e;
-        if (e.name === 'NotReadableError' || e.name === 'AbortError') { await sleep(700); continue; }
+        if (e.name === 'NotReadableError' || e.name === 'AbortError') { if (k < 1) { await sleep(600); continue; } break; }
         if (e.name === 'OverconstrainedError' || e.name === 'NotFoundError') break;
         throw e;
       }
@@ -607,12 +732,70 @@ async function getMic() {
   }
   throw last;
 }
+const DESK = !window.Android && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const NAT = () => !!(window.Android && Android.micStart);
+function b64ToF32(b64) {
+  const bin = atob(b64), n = bin.length >> 1, f = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v & 0x8000) v -= 0x10000; f[i] = v / 32768; }
+  return f;
+}
 const Cap = {
-  ctx: null, stream: null, node: null, src: null, sink: null, want: 0, rate: 0, live: false, on: null, onmute: null, onsilent: null, zr: 0, dev: '',
-  isLive() { return !!(this.ctx && this.ctx.state !== 'closed' && this.stream && this.stream.getAudioTracks().some(t => t.readyState === 'live')); },
+  ctx: null, stream: null, node: null, src: null, sink: null, want: 0, rate: 0, _live: false, on: null, onmute: null, onsilent: null,
+  zr: 0, dev: '', mode: '', nOpen: false, np: false, nrate: 0, nst: null,
+  get live() { return this._live; },
+  set live(v) { this._live = !!v; if (this.mode === 'native' && this.nOpen) this._natLive(!!v); },
+  _devKey() { return this.mode === 'native' ? 'n' + (S.micNat || 0) : S.micId; },
+  isLive() {
+    if (this.mode === 'native') return this.nOpen;
+    return !!(this.ctx && this.ctx.state !== 'closed' && this.stream && this.stream.getAudioTracks().some(t => t.readyState === 'live'));
+  },
+  _order() {
+    const nat = NAT(), m = S.micMode || 'auto';
+    if (!nat) return ['browser'];
+    return m === 'browser' ? ['browser', 'native'] : ['native', 'browser'];
+  },
   async open(rate) {
-    if (this.isLive() && this.want === rate && this.dev === S.micId) { if (this.ctx.state === 'suspended') await this.ctx.resume(); return; }
+    const want = this.mode === 'native' ? 'n' + (S.micNat || 0) : S.micId;
+    if (this.isLive() && this.want === rate && this.dev === want) { if (this.ctx && this.ctx.state === 'suspended') await this.ctx.resume(); return; }
     this.close();
+    const errs = [], errsList = []; let first = null;
+    for (const m of this._order()) {
+      try { if (m === 'native') await this._openNative(rate); else await this._openBrowser(rate); return; }
+      catch (e) { errs.push((m === 'native' ? 'Android' : 'Brskalnik') + ': ' + (e.name || '') + (e.message ? ' ' + e.message : '')); errsList.push(e); if (!first) first = e; this.close(); }
+    }
+    const perm = errsList.find(e => e.name === 'NotAllowedError' || e.name === 'SecurityError');
+    const pe = perm || first; pe.details = errs.join(' | '); throw pe;
+  },
+  /* --- izvorno snemanje (AudioRecord) --- */
+  async _openNative(rate) {
+    const mm = /^n(\d+)$/.exec(S.micMode || ''), src = mm ? +mm[1] : 0, fl = (S.ns !== false ? 1 : 0) | (S.agc !== false ? 2 : 0);
+    let r; try { r = String(Android.micStart(rate, src, S.micNat || 0, fl)); } catch (e) { r = 'err:' + e.message; }
+    if (r.slice(0, 2) !== 'ok') { const er = new Error(r.replace(/^err:/, '')); er.name = 'NativeMicError'; throw er; }
+    const p = r.split(':');
+    window.onNativePcm = b64 => this._nat(b64);
+    window.onNativeMicLost = () => { if (this.nOpen) { this.nOpen = false; try { this.onmute && this.onmute(); } catch (e) { } } };
+    Object.assign(this, { mode: 'native', want: rate, rate, nrate: +p[1] || rate, nOpen: true, np: false, _live: false, nst: { pos: 0 }, dev: 'n' + (S.micNat || 0) });
+  },
+  _nat(b64) {
+    if (!this._live || !this.on || this.mode !== 'native') return;
+    let f = b64ToF32(b64);
+    if (this.nrate !== this.rate) {
+      const ratio = this.nrate / this.rate, st = this.nst, n = f.length, len = Math.max(0, Math.ceil((n - st.pos) / ratio)), out = new Float32Array(len);
+      let pos = st.pos;
+      for (let k = 0; k < len; k++, pos += ratio) { const i = pos | 0, fr = pos - i; out[k] = i + 1 < n ? f[i] * (1 - fr) + f[i + 1] * fr : f[Math.min(i, n - 1)]; }
+      st.pos = pos - n; f = out;
+    }
+    this._f(f);
+  },
+  _natLive(v) {
+    if (!v && !this.np) { try { Android.micPause(); } catch (e) { } this.np = true; }
+    else if (v && this.np) {
+      let r = 'err'; try { r = String(Android.micResume()); } catch (e) { }
+      this.np = false; if (r.slice(0, 2) !== 'ok') setTimeout(() => { try { this.onmute && this.onmute(); } catch (e) { } }, 0);
+    }
+  },
+  /* --- snemanje prek brskalnika --- */
+  async _openBrowser(rate) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { const e = new Error('no mic api'); e.name = 'NoMediaDevices'; throw e; }
     const stream = await getMic();
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -631,11 +814,11 @@ const Cap = {
     if (!node) { node = ctx.createScriptProcessor(4096, 1, 1); node.onaudioprocess = e => this._f(e.inputBuffer.getChannelData(0)); }
     src.connect(node); node.connect(sink);
     stream.getAudioTracks().forEach(t => { t.onmute = () => this.onmute && this.onmute(); t.onended = () => this.onmute && this.onmute(); });
-    Object.assign(this, { ctx, stream, node, src, sink, want: rate, rate: ctx.sampleRate, live: false, dev: S.micId });
+    Object.assign(this, { mode: 'browser', ctx, stream, node, src, sink, want: rate, rate: ctx.sampleRate, _live: false, dev: S.micId });
   },
   /* sprejem zvoka; če je mikrofon 3 s povsem tih (npr. ga uporablja druga aplikacija), opozori */
   _f(f) {
-    if (!this.live || !this.on) return;
+    if (!this._live || !this.on) return;
     if (this.onsilent) {
       let m = 0; for (let i = 0; i < f.length; i += 4) { const a = f[i] < 0 ? -f[i] : f[i]; if (a > m) m = a; }
       if (m === 0) { this.zr += f.length; if (this.zr > this.rate * 3) { this.zr = -1e12; try { this.onsilent(); } catch (e) { } } }
@@ -645,7 +828,9 @@ const Cap = {
   },
   watch(fn) { this.zr = 0; this.onsilent = fn; },
   close() {
-    this.live = false; this.on = null; this.onsilent = null;
+    this._live = false; this.on = null; this.onsilent = null;
+    if (this.mode === 'native') { try { Android.micStop(); } catch (e) { } window.onNativePcm = null; }
+    this.nOpen = false; this.np = false; this.mode = '';
     try { this.node && this.node.disconnect(); } catch (e) { }
     try { this.stream && this.stream.getTracks().forEach(t => { t.onmute = t.onended = null; t.stop(); }); } catch (e) { }
     try { this.ctx && this.ctx.state !== 'closed' && this.ctx.close(); } catch (e) { }
@@ -692,24 +877,38 @@ const promptD = (title, val, ok = 'Shrani') => new Promise(res => {
   dlg(title, inp, [{ t: 'Prekliči', fn: () => res(null) }, { t: ok, fn: () => res(inp.value.trim() || val) }], { onCancel: () => res(null) });
   setTimeout(() => { inp.focus(); inp.select(); }, 60);
 });
+let lastBtn = null;
+document.addEventListener('click', e => { lastBtn = e.target && e.target.closest ? e.target.closest('button') : null; }, true);
+function placeMenu(a) {
+  const m = $('#menu'); m.style.top = m.style.left = m.style.right = '';
+  if (!a || !document.body.contains(a)) return;
+  const r = a.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, mw = m.offsetWidth, mh = m.offsetHeight;
+  let left = clamp(r.right - mw, 8, Math.max(8, vw - mw - 8)), top;
+  if (r.top > vh * 0.55 && r.top - mh - 8 > 8) { top = r.top - mh - 8; left = clamp(r.left + r.width / 2 - mw / 2, 8, Math.max(8, vw - mw - 8)); }
+  else top = clamp(r.bottom + 4, 8, Math.max(8, vh - mh - 8));
+  m.style.top = top + 'px'; m.style.left = left + 'px'; m.style.right = 'auto';
+}
 function menu(items) {
   const m = $('#menu'); m.innerHTML = '';
+  const a = lastBtn;
   items.forEach(it => { const b = document.createElement('button'); b.textContent = it.t; if (it.cls) b.className = it.cls; b.onclick = () => { hideMenu(); it.fn(); }; m.append(b); });
-  m.hidden = false; $('#menuov').hidden = false;
+  m.hidden = false; $('#menuov').hidden = false; placeMenu(a);
 }
 function hideMenu() { $('#menu').hidden = true; $('#menuov').hidden = true; }
 $('#menuov').onclick = hideMenu;
 function micError(e) {
   const n = e && e.name, where = location.protocol + (window.isSecureContext ? '' : ' (ni varen stik)');
   let msg;
-  if (n === 'NotAllowedError' || n === 'SecurityError') msg = 'Mikrofon ni dovoljen. Dovoli ga v nastavitvah (Aplikacije → Dovoljenja → Mikrofon) in poskusi znova.';
-  else if (n === 'NoMediaDevices') msg = 'Ta način odpiranja ne omogoča mikrofona. Datoteko odpri neposredno v Chromu (naslov file:///sdcard/Download/snemalnik.html) ali namesti aplikacijo (APK). Iz predogleda v aplikaciji Claude snemanje ne deluje.';
+  if (n === 'NotAllowedError' || n === 'SecurityError') msg = 'Mikrofon ni dovoljen. Dovoli ga v nastavitvah telefona (Aplikacije → Snemalnik → Dovoljenja → Mikrofon) in poskusi znova.';
+  else if (n === 'NoMediaDevices') msg = 'Ta način odpiranja ne omogoča mikrofona. Namesti aplikacijo ali jo odpri neposredno v Chromu.';
   else if (n === 'MicTimeout') msg = 'Mikrofon se ni odzval. Preveri, ali se je pojavilo vprašanje za dovoljenje, in poskusi znova.';
   else if (n === 'NotFoundError') msg = 'Naprava ne najde mikrofona.';
-  else if (n === 'NotReadableError' || n === 'AbortError') msg = 'Mikrofon trenutno uporablja druga aplikacija (npr. klic, glasovno sporočilo ali drug snemalnik). Zapri jo in poskusi znova. Če uporabljaš slušalke ali zunanji mikrofon, ga lahko izbereš v Nastavitve → Snemanje in mikrofon.';
+  else if (n === 'NativeMicError' && /dovoljenja/.test((e && e.message) || '')) msg = 'Aplikacija nima dovoljenja za mikrofon. Dovoli ga v nastavitvah telefona (Aplikacije → Snemalnik → Dovoljenja → Mikrofon).';
+  else if (n === 'NotReadableError' || n === 'AbortError' || n === 'NativeMicError') msg = 'Mikrofona ni mogoče odpreti. Običajno ga uporablja druga aplikacija (klic, glasovni pomočnik, snemalnik zaslona). Tapni »Test mikrofona«, da vidiš, kaj točno ne dela.';
   else if (n === 'OverconstrainedError') msg = 'Izbranega mikrofona ni več. V nastavitvah izberi »Samodejno«.';
   else msg = (e && e.message) || String(e);
-  dlg('Snemanje ni uspelo', '<p>' + esc(msg) + '</p><p class="hint" style="text-align:left;padding:0">Podrobnosti: ' + esc((n || 'napaka') + ' · ' + where) + '</p>', [{ t: 'V redu' }]);
+  const det = (e && e.details) || ((n || 'napaka') + ' · ' + where);
+  dlg('Snemanje ni uspelo', '<p>' + esc(msg) + '</p><p class="hint" style="text-align:left;padding:0">Podrobnosti: ' + esc(det) + '</p>', [{ t: 'V redu' }, { t: 'Test mikrofona', fn: () => micTest() }]);
 }
 
 /* ================= zvok (en skupen <audio>) ================= */
@@ -818,7 +1017,8 @@ async function renderList() {
 }
 function rowEl(m) {
   const d = document.createElement('div');
-  d.className = 'item' + (P.id === m.id && aOwner === 'P' ? ' cur' : ''); d.dataset.id = m.id;
+  const oa = openArg();
+  d.className = 'item' + (P.id === m.id && aOwner === 'P' ? ' cur' : '') + ((oa.n === 'play' || oa.n === 'edit') && oa.a === m.id ? ' open' : ''); d.dataset.id = m.id;
   d.innerHTML = (selMode ? `<input type="checkbox" class="ck" ${selSet.has(m.id) ? 'checked' : ''}>` : '') +
     `<button class="pb" aria-label="Predvajaj">${ic(isPlaying(m.id) ? 'pause' : 'play')}</button>` +
     `<div class="info"><div class="nm">${esc(m.name)}</div><div class="sub"><span>${dstr(m.created)}</span><span>${fmt(m.dur, false)}</span>${m.bookmarks && m.bookmarks.length ? ic('star') : ''}${m.tr ? ic('note') : ''}${m.subject ? '<span class="tag">' + esc(m.subject) + '</span>' : ''}</div></div>` +
@@ -1036,7 +1236,7 @@ async function saveBlob(blob, fname, mime) {
   }
   try {
     const file = new File([blob], fname, { type: mime });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: fname }); return true; }
+    if (!DESK && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: fname }); return true; }
   } catch (e) { if (e && e.name === 'AbortError') return false; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.append(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000); toast('Datoteka je v mapi Prenosi.'); return true;
@@ -1187,7 +1387,24 @@ function renderEdit() {
 }
 
 /* ================= usmerjanje ================= */
-let hashNow = '#list', histOK = true;
+let hashNow = '#list', histOK = true, lastTab = 'list';
+const WIDE = () => document.documentElement.classList.contains('wide');
+const openArg = () => { const [n, a] = (hashNow || '').slice(1).split('/'); return { n, a }; };
+function renderSide() { return lastTab === 'notes' ? renderNotes() : renderList(); }
+function showScreens() {
+  const isSide = cur === 'list' || cur === 'notes', side = isSide ? cur : lastTab, wide = WIDE();
+  $$('.screen').forEach(s => { const n = s.id.slice(2); s.classList.toggle('on', n === cur || (wide && (n === side || (isSide && n === 'home')))); });
+  $('#tabs').hidden = !(isSide || wide);
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === side));
+}
+const mqWide = window.matchMedia('(min-width: 900px) and (min-height: 480px)');
+function applyLayout() {
+  const w = mqWide.matches, root = document.documentElement;
+  if (root.classList.contains('wide') === w) return;
+  root.classList.toggle('wide', w);
+  showScreens(); if (w) renderSide(); inv();
+}
+try { mqWide.addEventListener('change', applyLayout); } catch (e) { mqWide.addListener(applyLayout); }
 function go(h, replace) {
   try { if (replace) history.replaceState({ d: depth }, '', h); else { history.pushState({ d: depth + 1 }, '', h); depth++; } } catch (e) { histOK = false; }
   hashNow = h; route();
@@ -1209,16 +1426,18 @@ function route() {
   if (cur === 'edit' && target !== 'edit' && (E.changed || E.recording) && !E.discard) { go('#edit/' + E.id); guardEdit(); return; }
   if (target === cur && (target === 'rec' || target === 'edit' || (target === 'play' && arg === P.id))) { inv(); return; }
   leave(cur, target); cur = target;
-  $$('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + target));
-  $('#tabs').hidden = !(target === 'list' || target === 'notes');
-  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === target));
+  if (target === 'list' || target === 'notes') lastTab = target;
+  showScreens();
   if (target === 'list') renderList();
   else if (target === 'notes') renderNotes();
-  else if (target === 'note') enterNote(arg);
-  else if (target === 'cards') enterCards(arg);
-  else if (target === 'rec') enterRec();
-  else if (target === 'play') enterPlay(arg);
-  else if (target === 'edit') enterEdit(arg);
+  else {
+    if (WIDE()) renderSide();
+    if (target === 'note') enterNote(arg);
+    else if (target === 'cards') enterCards(arg);
+    else if (target === 'rec') enterRec();
+    else if (target === 'play') enterPlay(arg);
+    else if (target === 'edit') enterEdit(arg);
+  }
   audioUI(); inv();
 }
 function frame() {
@@ -1480,26 +1699,20 @@ function pickFile(accept, multiple) {
 }
 async function shareText(text, title) {
   if (window.Android && Android.shareText) { Android.shareText(title || '', text); return; }
-  try { if (navigator.share) { await navigator.share({ title, text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { if (!DESK && navigator.share) { await navigator.share({ title, text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); toast('Kopirano v odložišče.'); } catch (e) { toast('Deljenje ni na voljo.'); }
 }
 function openExternal(url) { if (window.Android && Android.openUrl) Android.openUrl(url); else window.open(url, '_blank', 'noopener'); }
 
-/* ================= AI: Gemini (brezplačen ključ) in neobvezno Claude ================= */
+/* ================= AI: samo Gemini (brezplačen Google ključ) ================= */
 class AIError extends Error { constructor(msg, code) { super(msg); this.code = code; } }
 const GBASE = 'https://generativelanguage.googleapis.com/v1beta/';
 const GCAND = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
-function aiProv(needAudio) {
-  if (needAudio) return S.gkey ? 'gemini' : null;
-  if (S.prov === 'claude' && S.ckey) return 'claude';
-  if (S.gkey) return 'gemini';
-  return S.ckey ? 'claude' : null;
-}
+function aiProv() { return S.gkey ? 'gemini' : null; }
 async function aiCall(parts, o = {}) {
-  const prov = o.force ? (o.force === 'gemini' ? (S.gkey ? 'gemini' : null) : (S.ckey ? 'claude' : null)) : aiProv(o.audio);
-  if (!prov) throw new AIError(o.audio ? 'Za pretvorbo govora potrebuješ brezplačen Gemini ključ (Nastavitve → AI).' : 'AI ključ še ni nastavljen.', 'nokey');
+  if (!S.gkey) throw new AIError('AI ključ še ni nastavljen (Nastavitve → Umetna inteligenca).', 'nokey');
   if (navigator.onLine === false) throw new AIError('Ni internetne povezave.', 'offline');
-  return prov === 'claude' ? claudeCall(parts, o) : geminiCall(parts, o);
+  return geminiCall(parts, o);
 }
 const waitFor = (ms, sig) => new Promise((ok, no) => {
   const t = setTimeout(ok, ms);
@@ -1550,33 +1763,6 @@ async function geminiCall(parts, o) {
     }
   }
   throw last || new AIError('Gemini modela ni mogoče uporabiti.', 'model');
-}
-async function claudeCall(parts, o) {
-  const content = parts.map(p => p.text != null ? { type: 'text', text: p.text } : p.mime.startsWith('image/') ? { type: 'image', source: { type: 'base64', media_type: p.mime, data: p.b64 } } : null).filter(Boolean);
-  const body = { model: S.cmodel || 'claude-sonnet-5-5', max_tokens: 16000, messages: [{ role: 'user', content }] };
-  if (o.sys) body.system = o.sys;
-  for (let att = 0; att < 3; att++) {
-    let r, d;
-    try {
-      r = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST', signal: o.signal, body: JSON.stringify(body),
-        headers: { 'content-type': 'application/json', 'x-api-key': S.ckey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }
-      });
-      d = await r.json().catch(() => ({}));
-    } catch (e) { if (e.name === 'AbortError') throw e; throw new AIError('Povezava s Claudom ni uspela. Preveri internet.', 'net'); }
-    if (r.ok) {
-      const t = (d.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
-      if (!t.trim()) throw new AIError('Claude je vrnil prazen odgovor.', 'empty');
-      return t;
-    }
-    const msg = (d.error && d.error.message) || ('HTTP ' + r.status);
-    if ((r.status === 429 || r.status === 529 || r.status >= 500) && att < 2) { await waitFor(4000 * (att + 1), o.signal); continue; }
-    if (r.status === 401) throw new AIError('Claude ključ ni veljaven.', 'key');
-    if (r.status === 400 && /credit/i.test(msg)) throw new AIError('Na Claude računu ni dovolj kreditov (Claude API je plačljiv). Izberi Gemini ali dopolni kredit.', 'key');
-    if (r.status === 403) throw new AIError('Claude je zavrnil ključ: ' + msg, 'key');
-    if (r.status === 429) throw new AIError('Claude: preveč zahtev. Poskusi čez nekaj minut.', 'quota');
-    throw new AIError('Napaka Claude: ' + msg, 'api');
-  }
 }
 function parseJsonLoose(t) {
   t = String(t).trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
@@ -1651,7 +1837,7 @@ const STYLES = {
 };
 function styleDlg(o) {
   return new Promise(res => {
-    const w = document.createElement('div'), who = aiProv(false) === 'claude' && !o.audio ? 'Anthropic (Claude)' : 'Google (Gemini)';
+    const w = document.createElement('div'), who = 'Google (Gemini)';
     const info = o.audio ? 'Posnetek se pošlje Googlu (Gemini) za pretvorbo v besedilo, besedilo pa ' + who + ' za pisanje zapiskov.' : o.kind === 'text' ? 'Besedilo se pošlje: ' + who + '.' : 'Slike se pošljejo: ' + who + '.';
     w.innerHTML = `<label class="l">Slog zapiskov</label><select class="txt" id="sd-style">${Object.entries(STYLES).map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`).join('')}</select>
       <label class="l">Predmet</label><select class="txt" id="sd-sub"><option value="">Brez predmeta</option>${S.subjects.map(s => `<option>${esc(s)}</option>`).join('')}</select>
@@ -1795,7 +1981,7 @@ async function renderNotes() {
   const el = $('#notes-list'); el.innerHTML = '';
   if (!all.length) el.innerHTML = FS.note || FS.nq ? '<div class="empty">Ni zadetkov.</div>' : '<div class="empty">Še ni zapiskov.<br>Tapni + spodaj: zapiske lahko narediš iz posnetka, fotografije ali ročno.</div>';
   all.forEach(n => {
-    const d = document.createElement('div'); d.className = 'nitem'; d.dataset.id = n.id;
+    const oa = openArg(), d = document.createElement('div'); d.className = 'nitem' + (oa.n === 'note' && oa.a === n.id ? ' open' : ''); d.dataset.id = n.id;
     const pv = mdPlain(n.md || n.transcript || '').replace(/\s+/g, ' ').slice(0, 110);
     d.innerHTML = `<div class="nt">${esc(n.title || 'Zapisek')}</div><div class="np">${esc(pv) || '<i>prazno</i>'}</div>` +
       `<div class="sub"><span>${dstr(n.updated)}</span>${n.subject ? '<span class="tag">' + esc(n.subject) + '</span>' : ''}${n.transcript ? ic('mic') : ''}${n.imgs && n.imgs.length ? ic('cam') : ''}${n.cards && n.cards.length ? ic('cards') : ''}</div>`;
@@ -1807,11 +1993,12 @@ $('#notes-search').onclick = () => { const q = $('#notes-q'); q.hidden = !q.hidd
 $('#notes-q').oninput = e => { FS.nq = e.target.value.trim(); renderNotes(); };
 $('#notes-more').onclick = () => menu([{ t: 'Nastavitve', fn: settingsDlg }, { t: 'Varnostna kopija zapiskov', fn: backupDlg }]);
 $('#notes-add').onclick = () => menu([
-  { t: 'Prazen zapisek', fn: async () => { const n = newNote({ subject: FS.note }); await DB.putNote(n); go('#note/' + n.id); } },
+  { t: 'Prazen zapisek', fn: newBlankNote },
   { t: 'Iz posnetka (govor → zapiski)', fn: pickRecForNote },
-  { t: 'Fotografiraj zapiske', fn: () => { if (!aiProv(false)) { aiSetupDlg('Za pretvorbo fotografij v zapiske potrebuješ brezplačen Google (Gemini) ključ.'); return; } camOpen(noteFromImages); } },
+  { t: 'Fotografiraj zapiske', fn: () => { if (!aiProv()) { aiSetupDlg('Za pretvorbo fotografij v zapiske potrebuješ brezplačen Google (Gemini) ključ.'); return; } camOpen(noteFromImages); } },
   { t: 'Fotografije iz galerije', fn: async () => { const f = await pickFile('image/*', true); if (f.length) noteFromImages(f); } }
 ]);
+async function newBlankNote() { const n = newNote({ subject: FS.note }); await DB.putNote(n); go('#note/' + n.id); }
 async function pickRecForNote() {
   const all = (await DB.all()).sort((a, b) => b.created - a.created);
   if (!all.length) { toast('Najprej posnemi kaj v zavihku Posnetki.'); return; }
@@ -1885,12 +2072,13 @@ function mdTool(kind) {
 $$('#nt-tools button').forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => mdTool(b.dataset.k); });
 
 /* AI nad zapiskom */
-function aiGuard() { if (!aiProv(false)) { aiSetupDlg('Za to potrebuješ brezplačen Google (Gemini) ključ.'); return false; } return true; }
+function aiGuard() { if (!aiProv()) { aiSetupDlg('Za to potrebuješ brezplačen Google (Gemini) ključ.'); return false; } return true; }
 $('#nt-ai').onclick = () => {
   if (!aiGuard()) return; const n = N.note, it = [];
   if (n.transcript) it.push({ t: 'Naredi zapiske iz prepisa', fn: redoFromTranscript });
   it.push({ t: 'Naredi kartice za učenje', fn: genCards });
   if (n.md) {
+    it.push({ t: 'Vprašaj o zapisku …', fn: aiAsk });
     it.push({ t: 'Dodaj povzetek', fn: genSummary });
     it.push({ t: 'Popravi pravopis in slog', fn: () => aiEdit('Popravi pravopis, slovnico in slog, vsebine pa ne spreminjaj.') });
     it.push({ t: 'Moje navodilo …', fn: aiCustom });
@@ -1910,6 +2098,20 @@ async function aiEdit(inst) {
   try {
     const md = cleanMd(await aiCall([{ text: 'Spodaj so zapiski v Markdownu. Navodilo: ' + inst + '\nVrni CELOTNE popravljene zapiske v istem Markdown formatu.\n\n=== ZAPISKI ===\n' + n.md }], { sys: AI_SYS, signal: ui.signal }));
     ui.close(); setMd(n, md); toast('Končano. Razveljavi: ✨ AI → Razveljavi.', 4000);
+  } catch (e) { ui.close(); aiFail(e); }
+}
+function aiAsk() {
+  const inp = document.createElement('textarea'); inp.className = 'txt'; inp.rows = 3; inp.placeholder = 'npr. Razloži mi to preprosteje. / Kaj je razlika med … in …? / Daj mi primer za izpit.';
+  dlg('Vprašaj o zapisku', inp, [{ t: 'Prekliči' }, { t: 'Vprašaj', fn: () => { const q = inp.value.trim(); if (q) aiAskRun(q); } }]);
+  setTimeout(() => inp.focus(), 80);
+}
+async function aiAskRun(q) {
+  const n = N.note, ui = busy('Gemini odgovarja …');
+  try {
+    const ans = cleanMd(await aiCall([{ text: 'Spodaj so učni zapiski v Markdownu. Odgovori na vprašanje v slovenščini, jasno in kratko; opiraj se na zapiske, po potrebi dodaj splošno znanje in to označi.\n\nVprašanje: ' + q + '\n\n=== ZAPISKI ===\n' + n.md.slice(0, 120000) }], { sys: AI_SYS, signal: ui.signal }));
+    ui.close();
+    const w = document.createElement('div'); w.innerHTML = '<div class="md answer">' + mdHtml(ans) + '</div>';
+    dlg('Odgovor', w, [{ t: 'Zapri' }, { t: 'Dodaj v zapisek', fn: () => { setMd(n, n.md.replace(/\s+$/, '') + '\n\n### ' + q.replace(/\n+/g, ' ') + '\n\n' + ans); toast('Dodano. Razveljavi: ✨ AI → Razveljavi.', 4000); } }]);
   } catch (e) { ui.close(); aiFail(e); }
 }
 function aiCustom() {
@@ -2013,12 +2215,14 @@ function settingsDlg() {
 }
 function recSettings() {
   const w = document.createElement('div');
-  w.innerHTML = `<label class="l">Kakovost snemanja</label><select class="txt" id="st-rate"><option value="16000">Nizka (16 kHz) – najmanjše datoteke</option><option value="24000">Standardna (24 kHz) – za govor priporočeno</option><option value="44100">Visoka (44,1 kHz)</option></select>
+  w.innerHTML = `<label class="l">Kakovost snemanja</label><select class="txt" id="st-rate"><option value="16000">Nizka (16 kHz) – majhne datoteke</option><option value="24000">Standardna (24 kHz) – priporočeno</option><option value="44100">Visoka (44,1 kHz)</option></select>
   <label class="chk"><input type="checkbox" id="st-wake"> <span>Med snemanjem naj zaslon ostane prižgan</span></label>
   <label class="chk"><input type="checkbox" id="st-bg"> <span>Snemaj tudi ob ugasnjenem zaslonu ali v drugi aplikaciji</span></label>
   <label class="chk"><input type="checkbox" id="st-ns"> <span>Zmanjšaj šum ozadja</span></label>
   <label class="chk"><input type="checkbox" id="st-agc"> <span>Samodejna glasnost</span></label>
   <label class="l">Mikrofon</label><button class="sbtn wide" id="st-mic"></button>
+  <div id="st-mode-w"><label class="l">Način snemanja</label><select class="txt" id="st-mode"><option value="auto">Samodejno (priporočeno)</option><option value="browser">Samo prek brskalnika</option><option value="n1">Android: običajni mikrofon</option><option value="n6">Android: prepoznava govora</option><option value="n9">Android: neobdelan zvok</option><option value="n5">Android: kamkorder</option><option value="n7">Android: klic</option></select></div>
+  <button class="sbtn wide" id="st-test" style="margin-top:10px">Test mikrofona</button>
   <p class="hint" style="text-align:left;padding:10px 0 0" id="st-info"></p>
   <p class="hint" style="text-align:left;padding:6px 0">Posnetki so shranjeni samo v tej aplikaciji. Če aplikacijo odstraniš, jih izgubiš – pomembne izvozi (Predvajalnik → Več → Deli).</p>`;
   dlg('Snemanje in mikrofon', w, [{ t: 'Zapri' }]);
@@ -2029,11 +2233,20 @@ function recSettings() {
   g('#st-bg').onchange = () => { S.bg = g('#st-bg').checked; saveS(); };
   g('#st-ns').onchange = () => { S.ns = g('#st-ns').checked; saveS(); };
   g('#st-agc').onchange = () => { S.agc = g('#st-agc').checked; saveS(); };
-  g('#st-mic').textContent = S.micId ? (S.micName || 'Izbran mikrofon') : 'Samodejno (privzeti mikrofon)';
+  g('#st-mic').textContent = (S.micId || S.micNat) ? (S.micName || 'Izbran mikrofon') : 'Samodejno (privzeti mikrofon)';
   g('#st-mic').onclick = () => { closeDlg(); micDlg(); };
+  g('#st-test').onclick = () => { closeDlg(); micTest(); };
+  g('#st-mode-w').hidden = !NAT(); g('#st-mode').value = S.micMode || 'auto';
+  g('#st-mode').onchange = () => { S.micMode = g('#st-mode').value; saveS(); Cap.close(); toast('Velja za naslednje snemanje.'); };
   try { navigator.storage.estimate().then(e => { g('#st-info').textContent = 'Porabljeno: ' + mb(e.usage || 0) + (e.quota ? ' od približno ' + mb(e.quota) : '') + (DB.ok ? '' : ' · shranjevanje ni na voljo'); }); } catch (e) { }
 }
 async function micDlg() {
+  if (NAT() && S.micMode !== 'browser') {
+    let l = []; try { l = JSON.parse(Android.micDevices()); } catch (e) { }
+    const items = [{ t: 'Samodejno (privzeti mikrofon)', s: !S.micNat ? '✓' : '', fn: () => { S.micNat = 0; S.micName = ''; saveS(); Cap.close(); toast('Mikrofon: samodejno'); recSettings(); } }];
+    l.forEach(d => { const nm = devName(d); items.push({ t: nm, s: S.micNat === d.id ? '✓' : '', fn: () => { S.micNat = d.id; S.micName = nm; saveS(); Cap.close(); toast('Mikrofon: ' + nm); recSettings(); } }); });
+    listDlg('Izberi mikrofon', items, 'Nazaj'); return;
+  }
   let devs = [];
   try {
     if (!navigator.mediaDevices) throw new Error('no');
@@ -2045,33 +2258,84 @@ async function micDlg() {
   devs.forEach((d, k) => items.push({ t: d.label || 'Mikrofon ' + (k + 1), s: S.micId === d.deviceId ? '✓' : '', fn: () => { S.micId = d.deviceId; S.micName = d.label || 'Mikrofon ' + (k + 1); saveS(); toast('Mikrofon: ' + S.micName); recSettings(); } }));
   listDlg('Izberi mikrofon', items, 'Nazaj');
 }
+const DEVT = { 15: 'vgrajeni mikrofon', 3: 'žične slušalke z mikrofonom', 4: 'žične slušalke', 7: 'Bluetooth', 11: 'USB', 22: 'USB slušalke', 18: 'telefonija', 1: 'ušesna slušalka' };
+const devName = d => (DEVT[d.type] || 'vhod') + (d.name && d.name !== 'null' ? ' – ' + d.name : '');
+
+/* Test mikrofona: pokaže, kaj točno ne dela */
+function micTest() {
+  const w = document.createElement('div');
+  w.innerHTML = `<p class="hint" style="text-align:left;padding:0 0 8px">Preverim, ali telefon da mikrofon aplikaciji. Med testom naj mikrofona ne uporablja nobena druga aplikacija.</p>
+  <pre class="diag" id="mt-out">Preizkušam …</pre>
+  <button class="sbtn wide" id="mt-copy" style="margin-top:8px">Kopiraj rezultat</button><button class="sbtn wide" id="mt-again" style="margin-top:8px">Preizkusi znova</button>`;
+  dlg('Test mikrofona', w, [{ t: 'Zapri' }]);
+  const out = $('#mt-out', w), L = []; let busyRun = false;
+  const add = t => { L.push(t); out.textContent = L.join('\n'); };
+  const MODE = ['običajen', 'zvonjenje', 'v klicu', 'komunikacija'];
+  const run = async () => {
+    if (busyRun) return; busyRun = true; L.length = 0; out.textContent = 'Preizkušam …';
+    try { Cap.close(); } catch (e) { }
+    let nOk = '', bOk = false;
+    add('Način: ' + (NAT() ? 'aplikacija za Android' : 'brskalnik') + ' · ' + location.protocol);
+    if (NAT()) {
+      const j = await new Promise(res => { const t = setTimeout(() => { window.onMicProbe = null; res(null); }, 15000); window.onMicProbe = x => { clearTimeout(t); window.onMicProbe = null; res(x); }; try { Android.micProbe(); } catch (e) { clearTimeout(t); res(null); } });
+      let r = null; try { r = JSON.parse(j); } catch (e) { }
+      if (!r || r.fatal) add('Android test ni uspel' + (r && r.fatal ? ': ' + r.fatal : '.'));
+      else {
+        add('Telefon: ' + r.model + ' · Android SDK ' + r.sdk);
+        add('Dovoljenje za mikrofon: ' + (r.perm ? 'da' : 'NE – dovoli v nastavitvah telefona'));
+        add('Zvočni način: ' + (MODE[r.mode] || r.mode) + (r.mode > 1 ? ' (telefon je morda v klicu)' : ''));
+        add('Mikrofon izklopljen v sistemu: ' + (r.muted ? 'DA' : 'ne'));
+        add('Druga snemanja zdaj: ' + (r.others.length ? r.others.join(', ') : 'nobenega'));
+        add('Vhodne naprave: ' + (r.devices.length ? r.devices.map(devName).join('; ') : 'nobene'));
+        (r.tests || []).forEach(t => { add((t.ok ? '✓ ' : '✗ ') + t.src + ': ' + t.msg + (t.peak > 0 ? ' (glasnost ' + t.peak + ')' : '')); if (t.ok && !nOk) nOk = t.src; });
+      }
+    }
+    try {
+      const st = await getMic(), tr = st.getAudioTracks()[0]; add('✓ Brskalnik: mikrofon odprt' + (tr && tr.label ? ' (' + tr.label + ')' : '')); bOk = true; st.getTracks().forEach(t => t.stop());
+    } catch (e) { add('✗ Brskalnik: ' + (e.name || 'napaka') + (e.message ? ' – ' + e.message : '')); }
+    add('');
+    if (nOk || bOk) add('Rezultat: mikrofon deluje' + (nOk ? ' (Android: ' + nOk + ')' : ' (prek brskalnika)') + '. Če snemanje vseeno ne uspe, mi pošlji ta izpis.');
+    else add('Rezultat: noben način ne deluje.\nPreveri: 1) Nastavitve → Zasebnost → Dostop do mikrofona mora biti vklopljen (tudi v hitrih nastavitvah). 2) Zapri aplikacije, ki lahko poslušajo (Google Asistent, snemalnik zaslona, klici, Messenger, WhatsApp glasovno sporočilo). 3) Nastavitve → Aplikacije → Snemalnik → Dovoljenja → Mikrofon: Dovoli. 4) Ponovno zaženi telefon in zaženi test, preden odpreš drugo aplikacijo.');
+    busyRun = false;
+  };
+  $('#mt-again', w).onclick = run;
+  $('#mt-copy', w).onclick = () => copyText(L.join('\n'), 'Rezultat kopiran.');
+  run();
+}
+function copyText(t, msg) {
+  if (window.Android && Android.clipboardSet) { Android.clipboardSet(t); toast(msg || 'Kopirano.'); return; }
+  try { navigator.clipboard.writeText(t).then(() => toast(msg || 'Kopirano.'), () => toast('Kopiranje ni uspelo.')); } catch (e) { toast('Kopiranje ni uspelo.'); }
+}
+async function pasteText() {
+  if (window.Android && Android.clipboardGet) return String(Android.clipboardGet() || '');
+  try { return await navigator.clipboard.readText(); } catch (e) { return ''; }
+}
 function aiSettings() {
   const w = document.createElement('div');
-  w.innerHTML = `<p><b>Brezplačno: Google Gemini</b><br><span class="hint" style="padding:0">govor → besedilo, fotografije → zapiski, kartice</span></p>
-  <ol class="steps"><li>Tapni spodnji gumb in se prijavi z Google računom.</li><li>Tapni »Create API key« in kopiraj ključ (začne se z AIza…).</li><li>Prilepi ga v polje spodaj.</li></ol>
+  w.innerHTML = `<p><b>Brezplačen Google Gemini</b><br><span class="hint" style="padding:0">govor → besedilo, fotografije → zapiski, kartice, vprašanja o zapiskih</span></p>
+  <ol class="steps"><li>Tapni spodnji gumb in se prijavi z Google računom.</li><li>Tapni »Create API key« in kopiraj ključ (začne se z AIza…).</li><li>Vrni se sem in tapni »Prilepi ključ«.</li></ol>
   <button class="sbtn wide" id="ai-open">Odpri Google AI Studio</button>
-  <label class="l">Gemini ključ</label><input class="txt" id="ai-g" type="password" autocomplete="off" placeholder="AIza…">
+  <label class="l">Gemini ključ</label>
+  <div class="row2"><input class="txt" id="ai-g" type="password" autocomplete="off" placeholder="AIza…"><button class="sbtn" id="ai-paste">Prilepi ključ</button></div>
   <p class="hint" style="text-align:left;padding:8px 0 0">Ne vklapljaj plačevanja (Billing): brez tega Google nikoli ne zaračuna. V brezplačni različici lahko Google poslano vsebino uporabi za izboljšanje svojih izdelkov, zato ne pošiljaj občutljivih podatkov. Ključ je shranjen samo v tej aplikaciji.</p>
   <button class="sbtn wide" id="ai-test">Preizkusi ključ</button><div id="ai-res" class="hint" style="text-align:left;padding:6px 0"></div>
-  <hr>
-  <p><b>Neobvezno: Claude (plačljivo)</b></p>
-  <p class="hint" style="text-align:left;padding:0 0 4px">Claude API ni brezplačen in ni del navadnega Claude računa. Če imaš ključ (console.anthropic.com), lahko Claude piše zapiske iz besedila in fotografij. Govor še vedno prepiše Gemini.</p>
-  <label class="l">Claude ključ</label><input class="txt" id="ai-c" type="password" autocomplete="off" placeholder="sk-ant-…">
-  <label class="l">Zapiske naj piše</label><select class="txt" id="ai-p"><option value="gemini">Gemini (brezplačno)</option><option value="claude">Claude (plačljivo)</option></select>
   <label class="l">Gemini model (pusti prazno za samodejno izbiro)</label><input class="txt" id="ai-m" placeholder="gemini-flash-latest">`;
-  const apply = () => { S.gkey = $('#ai-g', w).value.trim(); S.ckey = $('#ai-c', w).value.trim(); S.prov = $('#ai-p', w).value; S.gmodel = $('#ai-m', w).value.trim(); saveS(); };
-  dlg('Umetna inteligenca', w, [{ t: 'Prekliči' }, { t: 'Shrani', fn: () => { apply(); toast(S.gkey || S.ckey ? 'AI nastavitve shranjene.' : 'Ključ ni vnesen.'); } }]);
-  $('#ai-g', w).value = S.gkey; $('#ai-c', w).value = S.ckey; $('#ai-p', w).value = S.prov; $('#ai-m', w).value = S.gmodel;
+  const key = v => { const m = /AIza[0-9A-Za-z_\-]{20,}/.exec(v || ''); return m ? m[0] : (v || '').trim(); };
+  const apply = () => { S.gkey = key($('#ai-g', w).value); S.gmodel = $('#ai-m', w).value.trim(); saveS(); };
+  dlg('Umetna inteligenca (Gemini)', w, [{ t: 'Prekliči' }, { t: 'Shrani', fn: () => { apply(); toast(S.gkey ? 'Ključ je shranjen.' : 'Ključ ni vnesen.'); } }]);
+  $('#ai-g', w).value = S.gkey; $('#ai-m', w).value = S.gmodel;
   $('#ai-open', w).onclick = () => openExternal('https://aistudio.google.com/apikey');
+  $('#ai-paste', w).onclick = async () => {
+    const t = await pasteText(), k = key(t);
+    if (/^AIza/.test(k)) { $('#ai-g', w).value = k; toast('Ključ prilepljen. Tapni »Preizkusi ključ«.'); }
+    else toast('V odložišču ni ključa. Najprej ga kopiraj v Google AI Studio.', 4000);
+  };
   $('#ai-test', w).onclick = async () => {
-    apply(); const res = $('#ai-res', w); res.textContent = 'Preizkušam …';
-    const out = [];
-    for (const f of ['gemini', 'claude']) {
-      if (f === 'gemini' ? !S.gkey : !S.ckey) continue;
-      try { const t = await aiCall([{ text: 'Odgovori samo z besedo: V redu' }], { force: f }); out.push((f === 'gemini' ? 'Gemini' : 'Claude') + ': deluje ✓'); }
-      catch (e) { out.push((f === 'gemini' ? 'Gemini' : 'Claude') + ': ' + e.message); }
-    }
-    res.textContent = out.length ? out.join('\n') : 'Najprej vnesi ključ.'; res.style.whiteSpace = 'pre-wrap';
+    apply(); const res = $('#ai-res', w);
+    if (!S.gkey) { res.textContent = 'Najprej vnesi ključ.'; return; }
+    res.textContent = 'Preizkušam …';
+    try { await aiCall([{ text: 'Odgovori samo z besedo: V redu' }]); res.textContent = 'Gemini: deluje ✓'; }
+    catch (e) { res.textContent = 'Gemini: ' + e.message; }
   };
 }
 function subjectsDlg() {
@@ -2111,9 +2375,19 @@ function backupDlg() {
 }
 function aboutDlg() {
   dlg('O aplikaciji', `<p><b>Snemalnik</b> – glasovni snemalnik in učni zapiski. Brez reklam in sledenja.</p>
-  <p>Posnetki in zapiski so shranjeni samo na tem telefonu. Na internet gre le tisto, kar sama pošlješ AI-ju (govor, fotografije ali besedilo), in to samo Googlu (Gemini) oziroma, če si vnesla ključ, Anthropicu (Claude).</p>
+  <p>Posnetki in zapiski so shranjeni samo na tem telefonu. Na internet gre le tisto, kar sama pošlješ AI-ju (govor, fotografije ali besedilo), in to samo Googlu (Gemini).</p>
   <p>Pomembne stvari občasno izvozi (posnetki: WAV, zapiski: Word ali varnostna kopija).</p>`, [{ t: 'Zapri' }]);
 }
+
+/* ===== začetni zaslon (široki zasloni) in namestitev na računalnik ===== */
+$('#home-rec').onclick = () => go('#rec');
+$('#home-note').onclick = newBlankNote;
+$('#home-imp').onclick = importAudio;
+$('#home-set').onclick = settingsDlg;
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; $('#home-inst').hidden = false; });
+window.addEventListener('appinstalled', () => { deferredInstall = null; $('#home-inst').hidden = true; toast('Aplikacija je nameščena.'); });
+$('#home-inst').onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); try { await deferredInstall.userChoice; } catch (e) { } deferredInstall = null; $('#home-inst').hidden = true; };
 
 /* ================= zagon ================= */
 window.onAndroidBack = () => {
@@ -2128,9 +2402,47 @@ window.onAndroidBack = () => {
   if (!DB.ok) { const w = $('#list-warn'); w.hidden = false; w.textContent = 'Shranjevanje v brskalniku ni na voljo. Posnetki bodo ostali le, dokler je stran odprta. Odpri datoteko v Chromu z naslova file:///sdcard/Download/…'; }
   try { history.replaceState({ d: 0 }, '', location.hash || '#list'); } catch (e) { histOK = false; }
   hashNow = location.hash || '#list'; depth = 0;
-  $$('#tabs button').forEach(b => { b.onclick = () => go('#' + b.dataset.tab, true); });
-  route(); requestAnimationFrame(frame);
+  $$('#tabs button').forEach(b => {
+    b.onclick = () => {
+      if (WIDE() && cur !== 'list' && cur !== 'notes') { lastTab = b.dataset.tab; showScreens(); renderSide(); }
+      else go('#' + b.dataset.tab, true);
+    };
+  });
+  applyLayout();
+  route(); showScreens(); requestAnimationFrame(frame);
 })();
+
+/* ===== bližnjice na tipkovnici (računalnik) ===== */
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target, tag = (t && t.tagName) || '', k = e.key;
+  const click = id => { const b = $(id); if (b && !b.disabled && b.offsetParent !== null) { b.click(); e.preventDefault(); return true; } return false; };
+  if (k === 'Escape') {
+    if (!$('#cam').hidden) { camClose(); return; }
+    if (!$('#ov').hidden) { if (!dlgModal) { const c = dlgCancel; closeDlg(); c && c(); } return; }
+    if (!$('#menu').hidden) { hideMenu(); return; }
+    if (/INPUT|TEXTAREA|SELECT/.test(tag)) { t.blur(); return; }
+    const bk = { rec: '#rec-back', play: '#pl-back', edit: '#ed-back', note: '#nt-back', cards: '#cd-back' }[cur];
+    if (bk) click(bk);
+    return;
+  }
+  if (/INPUT|TEXTAREA|SELECT|BUTTON/.test(tag) || (t && t.isContentEditable)) return;
+  if (!$('#ov').hidden || !$('#menu').hidden || !$('#cam').hidden) return;
+  if (cur === 'rec') {
+    if (k === ' ') click('#rec-main'); else if (k === 'ArrowLeft') click('#rec-b5'); else if (k === 'ArrowRight') click('#rec-f5'); else if (k === 'b' || k === 'B') click('#rec-bm');
+    return;
+  }
+  if (cur === 'play') {
+    if (k === ' ') click('#pl-play'); else if (k === 'ArrowLeft') click('#pl-b5'); else if (k === 'ArrowRight') click('#pl-f5'); else if (k === 'b' || k === 'B') click('#pl-bm');
+  } else if (cur === 'edit') {
+    if (k === ' ') click('#ed-play');
+  } else if (cur === 'cards') {
+    if (k === ' ' || k === 'Enter') click('#cd-card'); else if (k === 'ArrowLeft') click('#cd-no'); else if (k === 'ArrowRight') click('#cd-yes');
+  }
+  const free = cur === 'list' || cur === 'notes' || (WIDE() && (cur === 'play' || cur === 'note' || cur === 'cards'));
+  if (free && (k === 'r' || k === 'R')) { e.preventDefault(); go('#rec'); }
+  else if (free && (k === 'n' || k === 'N')) { e.preventDefault(); newBlankNote(); }
+});
 
 </script>
 </body>

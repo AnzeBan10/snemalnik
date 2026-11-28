@@ -1,0 +1,315 @@
+/* ================= pomožno: izbirniki, deljenje ================= */
+function chipsRow(el, cur, onPick) {
+  el.innerHTML = '';
+  if (!S.subjects.length) { el.hidden = true; return; }
+  el.hidden = false;
+  [['', 'Vse'], ...S.subjects.map(s => [s, s])].forEach(([v, l]) => {
+    const b = document.createElement('button'); b.className = 'chip' + (v === cur ? ' on' : ''); b.textContent = l; b.onclick = () => onPick(v); el.append(b);
+  });
+}
+function listDlg(title, items, closeLabel = 'Zapri') {
+  const w = document.createElement('div');
+  items.forEach(it => {
+    const b = document.createElement('button'); b.className = 'lrow'; b.innerHTML = `<span>${esc(it.t)}</span>${it.s ? `<small>${esc(it.s)}</small>` : ''}`;
+    b.onclick = () => { closeDlg(); it.fn(); }; w.append(b);
+  });
+  dlg(title, w, [{ t: closeLabel }]);
+}
+function subjectPick(cur) {
+  return new Promise(res => {
+    const w = document.createElement('div');
+    const add = (label, val, on) => { const b = document.createElement('button'); b.className = 'lrow'; b.innerHTML = `<span>${esc(label)}</span>${on ? '<small>✓</small>' : ''}`; b.onclick = () => { closeDlg(); res(val); }; w.append(b); };
+    add('Brez predmeta', '', !cur);
+    S.subjects.forEach(s => add(s, s, s === cur));
+    const nb = document.createElement('button'); nb.className = 'lrow'; nb.innerHTML = '<span>+ Nov predmet …</span>';
+    nb.onclick = async () => {
+      closeDlg(); const n = await promptD('Nov predmet', '', 'Dodaj');
+      if (!n) { res(undefined); return; }
+      if (!S.subjects.includes(n)) { S.subjects.push(n); saveS(); }
+      res(n);
+    };
+    w.append(nb);
+    dlg('Predmet', w, [{ t: 'Prekliči', fn: () => res(undefined) }], { onCancel: () => res(undefined) });
+  });
+}
+function pickFile(accept, multiple) {
+  return new Promise(res => {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = !!multiple; i.style.display = 'none';
+    i.onchange = () => { res(Array.from(i.files || [])); setTimeout(() => i.remove(), 500); };
+    i.oncancel = () => { res([]); i.remove(); };
+    document.body.append(i); i.click();
+  });
+}
+async function shareText(text, title) {
+  if (window.Android && Android.shareText) { Android.shareText(title || '', text); return; }
+  try { if (!DESK && navigator.share) { await navigator.share({ title, text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('Kopirano v odložišče.'); } catch (e) { toast('Deljenje ni na voljo.'); }
+}
+function openExternal(url) { if (window.Android && Android.openUrl) Android.openUrl(url); else window.open(url, '_blank', 'noopener'); }
+
+/* ================= AI: samo Gemini (brezplačen Google ključ) ================= */
+class AIError extends Error { constructor(msg, code) { super(msg); this.code = code; } }
+const GBASE = 'https://generativelanguage.googleapis.com/v1beta/';
+const GCAND = ['gemini-flash-latest', 'gemini-flash-lite-latest'];
+function aiProv() { return S.gkey ? 'gemini' : null; }
+async function aiCall(parts, o = {}) {
+  if (!S.gkey) throw new AIError('AI ključ še ni nastavljen (Nastavitve → Umetna inteligenca).', 'nokey');
+  if (navigator.onLine === false) throw new AIError('Ni internetne povezave.', 'offline');
+  return geminiCall(parts, o);
+}
+const waitFor = (ms, sig) => new Promise((ok, no) => {
+  const t = setTimeout(ok, ms);
+  if (sig) sig.addEventListener('abort', () => { clearTimeout(t); no(new DOMException('Preklicano', 'AbortError')); }, { once: true });
+});
+function retryMs(d, att) {
+  try {
+    const det = (d.error.details || []).find(x => x.retryDelay); const m = det && /([\d.]+)s/.exec(det.retryDelay);
+    if (m) return Math.min(65000, Math.ceil(+m[1] * 1000) + 500);
+  } catch (e) { }
+  return Math.min(40000, 4000 * Math.pow(2, att));
+}
+async function geminiCall(parts, o) {
+  const body = {
+    contents: [{ role: 'user', parts: parts.map(p => p.text != null ? { text: p.text } : { inlineData: { mimeType: p.mime, data: p.b64 } }) }],
+    generationConfig: { temperature: o.temp != null ? o.temp : 0.3 }
+  };
+  if (o.json) body.generationConfig.responseMimeType = 'application/json';
+  if (o.sys) body.systemInstruction = { parts: [{ text: o.sys }] };
+  const models = [S.gmodel, ...GCAND].filter((m, i, a) => m && a.indexOf(m) === i);
+  let last;
+  for (const model of models) {
+    for (let att = 0; att < 4; att++) {
+      let r, d;
+      try {
+        r = await fetch(GBASE + 'models/' + model + ':generateContent?key=' + encodeURIComponent(S.gkey), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: o.signal });
+        d = await r.json().catch(() => ({}));
+      } catch (e) { if (e.name === 'AbortError') throw e; throw new AIError('Povezava z Googlom ni uspela. Preveri internet.', 'net'); }
+      if (r.ok) {
+        const c = d.candidates && d.candidates[0];
+        if (!c) { const br = d.promptFeedback && d.promptFeedback.blockReason; throw new AIError(br ? 'Google je zavrnil obdelavo vsebine (' + br + ').' : 'Model ni vrnil odgovora.', 'empty'); }
+        const t = ((c.content && c.content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
+        if (!t.trim()) throw new AIError(c.finishReason === 'SAFETY' ? 'Google je zavrnil obdelavo vsebine.' : 'Model je vrnil prazen odgovor.', 'empty');
+        if (S.gmodel !== model) { S.gmodel = model; saveS(); }
+        return t;
+      }
+      const msg = (d.error && d.error.message) || ('HTTP ' + r.status);
+      if (r.status === 429 && /limit:\s*0/.test(msg)) { last = new AIError('Model ' + model + ' ni vključen v brezplačno različico.', 'model'); break; }
+      if (r.status === 429 || r.status === 503 || r.status === 500) {
+        if (att < 3) { await waitFor(retryMs(d, att), o.signal); continue; }
+        throw new AIError(r.status === 429 ? 'Dosežena je omejitev brezplačne uporabe (preveč zahtev ali dnevna kvota). Počakaj nekaj minut ali poskusi jutri.' : 'Googlov strežnik je preobremenjen. Poskusi čez nekaj minut.', 'quota');
+      }
+      if (r.status === 404) { last = new AIError('Model ' + model + ' ni na voljo.', 'model'); break; }
+      if (r.status === 400 && /API key/i.test(msg)) throw new AIError('Gemini ključ ni veljaven. Preveri ga v Nastavitve → AI.', 'key');
+      if (r.status === 401 || r.status === 403) throw new AIError('Google je zavrnil ključ (' + msg + ').', 'key');
+      if (r.status === 413 || /too large|exceeds the maximum/i.test(msg)) throw new AIError('Posnetek ali slike so prevelike za eno zahtevo.', 'size');
+      throw new AIError('Napaka Gemini: ' + msg, 'api');
+    }
+  }
+  throw last || new AIError('Gemini modela ni mogoče uporabiti.', 'model');
+}
+function parseJsonLoose(t) {
+  t = String(t).trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+  try { return JSON.parse(t); } catch (e) {
+    const a = t.indexOf('['), b = t.lastIndexOf(']');
+    if (a >= 0 && b > a) return JSON.parse(t.slice(a, b + 1));
+    throw e;
+  }
+}
+
+/* okno z napredkom */
+function busy(msg) {
+  const ac = new AbortController(), w = document.createElement('div');
+  w.innerHTML = '<div class="spin"></div><p class="bmsg"></p><p class="hint" style="padding:0">Ostani v aplikaciji, dokler se ne konča.</p>';
+  const m = $('.bmsg', w); m.textContent = msg;
+  dlg('Delam …', w, [{ t: 'Prekliči', fn: () => ac.abort() }], { modal: true });
+  keepOn(true);
+  return { signal: ac.signal, set: t => { m.textContent = t; }, close: () => { keepOn(false); closeDlg(); } };
+}
+function aiFail(e, extra) {
+  if (e && e.name === 'AbortError') { toast('Preklicano.'); return; }
+  const key = e && (e.code === 'key' || e.code === 'nokey');
+  dlg('Ni uspelo', '<p>' + esc((e && e.message) || String(e)) + '</p>' + (extra ? '<p>' + esc(extra) + '</p>' : ''), [{ t: 'V redu' }, ...(key ? [{ t: 'Nastavitve AI', fn: aiSettings }] : [])]);
+}
+function aiSetupDlg(why) {
+  dlg('Potreben je brezplačen AI ključ', `<p>${esc(why)}</p><p>Google omogoča brezplačen ključ (traja 2 minuti, brez kartice). V nastavitvah AI so navodila.</p>`, [{ t: 'Pozneje' }, { t: 'Nastavi', fn: aiSettings }]);
+}
+
+/* ================= govor -> besedilo ================= */
+const TR_PROMPT = 'Natančno prepiši govor iz tega zvočnega posnetka. Govor je običajno v slovenščini; če je v drugem jeziku, ga prepiši v tem jeziku. Dodaj ločila in razdeli besedilo v odstavke. Vrni SAMO prepis, brez uvoda, komentarjev in oznak govorcev. Če je kakšen del neslišen, ga izpusti. Ne izmišljaj si besed in ne ponavljaj besed v zanki. Če v posnetku ni govora, vrni prazen odgovor.';
+function toRate(pcm, rate) {
+  if (pcm.rate <= rate) return pcm;
+  const src = pcm.samples(), r = pcm.rate / rate, n = Math.floor(src.length / r), out = new Int16Array(n);
+  for (let i = 0; i < n; i++) { const a = Math.floor(i * r), b = Math.max(a + 1, Math.floor((i + 1) * r)); let s = 0; for (let k = a; k < b; k++) s += src[k]; out[i] = s / (b - a); }
+  return new Pcm(rate, out);
+}
+function chunkBounds(p, maxSec = 240) {
+  const total = p.dur; if (total <= maxSec * 1.25) return [[0, total]];
+  const sil = findSilences(p), cuts = []; let from = 0;
+  while (total - from > maxSec * 1.25) {
+    const target = from + maxSec; let best = target, bd = 1e9;
+    for (const [a, b] of sil) { const mid = (a + b) / 2; if (mid > from + maxSec * 0.5 && mid < from + maxSec * 1.25 && Math.abs(mid - target) < bd) { bd = Math.abs(mid - target); best = mid; } }
+    cuts.push([from, best]); from = best;
+  }
+  cuts.push([from, total]); return cuts;
+}
+async function transcribePcm(pcm, ui, parts) {
+  const p = toRate(pcm, 16000), ch = chunkBounds(p), r = p.rate, s = p.samples();
+  for (let k = 0; k < ch.length; k++) {
+    ui.set(ch.length > 1 ? `Pretvarjam govor v besedilo … (del ${k + 1} od ${ch.length})` : 'Pretvarjam govor v besedilo …');
+    const a = Math.round(ch[k][0] * r), b = Math.min(s.length, Math.round(ch[k][1] * r));
+    const seg = new Pcm(r, s.slice(a, b));
+    let mx = 0; for (const v of seg.peaks) if (v > mx) mx = v;
+    if (mx < 0.015) { continue; }
+    try {
+      const t = await aiCall([{ text: TR_PROMPT }, { mime: 'audio/wav', b64: await blobB64(wavBlob(seg)) }], { audio: true, signal: ui.signal });
+      parts.push(t.trim());
+    } catch (e) { e.partial = parts.filter(Boolean).join('\n\n'); throw e; }
+    if (k < ch.length - 1) await waitFor(1200, ui.signal);
+  }
+  return parts.filter(Boolean).join('\n\n');
+}
+
+/* ================= pisanje zapiskov ================= */
+const AI_SYS = 'Si pomočnik za učenje. Piši v knjižni slovenščini (razen če je vir v drugem jeziku in uporabnik ne zahteva drugače). Vsebino povzemaj zvesto viru: ničesar ne izmišljaj in ne dodajaj dejstev, ki jih v viru ni. Nejasna mesta označi z [nejasno]. Izhod je izključno Markdown, brez ograd ``` in brez uvodnih ali zaključnih pripomb. Dovoljeni elementi: ena vrstica z # naslovom na začetku, ## in ### podnaslovi, odstavki, alineje (- ), oštevilčeni seznami (1. ), **krepko** za ključne pojme, *poševno*, citati (> ) za pomembna pravila ali opozorila ter preproste tabele (| a | b | z ločilno vrstico |---|---|) za primerjave.';
+const STYLES = {
+  study: ['Lepi učni zapiski', 'Naredi pregledne, lepe učne zapiske: kratek naslov (#), pod njim razdelek ## Povzetek (2–3 stavki), nato razdelke z jasnimi podnaslovi, alineje, ključne pojme krepko in, kjer pomaga, tabele. Na koncu dodaj ## Ključni pojmi (pojem – kratka razlaga) in ## Vprašanja za ponavljanje (5–8 vprašanj).'],
+  short: ['Kratki (samo bistvo)', 'Naredi zelo kratke zapiske: naslov (#) in samo najpomembnejše točke v alinejah (največ ena stran). Brez uvodov.'],
+  detail: ['Podrobni', 'Naredi podrobne zapiske, ki ohranijo vse pomembne podrobnosti, primere, imena, letnice in številke. Strukturiraj s podnaslovi in alinejami. Začni z naslovom (#).'],
+  exam: ['Za izpit', 'Naredi zapiske za pripravo na izpit: naslov (#), poudari definicije, formule, pravila, primerjave (v tabelah) in pogoste pasti. Na koncu dodaj ## Vprašanja in odgovori (8–12 parov, vsak v svoji alineji: **V:** … **O:** …).'],
+  raw: ['Samo čist prepis', 'Besedilo samo očisti: popravi ločila, črkovanje in odstavke, odstrani polnila in ponavljanja, vsebine pa NE povzemaj in ne krajšaj. Začni s kratkim naslovom (#). Pri fotografijah čim bolj dobesedno prepiši vsebino in ohrani strukturo (naslovi, alineje, tabele).']
+};
+function styleDlg(o) {
+  return new Promise(res => {
+    const w = document.createElement('div'), who = 'Google (Gemini)';
+    const info = o.audio ? 'Posnetek se pošlje Googlu (Gemini) za pretvorbo v besedilo, besedilo pa ' + who + ' za pisanje zapiskov.' : o.kind === 'text' ? 'Besedilo se pošlje: ' + who + '.' : 'Slike se pošljejo: ' + who + '.';
+    w.innerHTML = `<label class="l">Slog zapiskov</label><select class="txt" id="sd-style">${Object.entries(STYLES).map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`).join('')}</select>
+      <label class="l">Predmet</label><select class="txt" id="sd-sub"><option value="">Brez predmeta</option>${S.subjects.map(s => `<option>${esc(s)}</option>`).join('')}</select>
+      <label class="l">Dodatno navodilo (neobvezno)</label><input class="txt" id="sd-extra" placeholder="npr. poudari letnice">
+      <p class="hint" style="text-align:left;padding:10px 0 0">${esc(info)} Ne pošiljaj občutljivih podatkov.</p>`;
+    dlg(o.title, w, [{ t: 'Prekliči', fn: () => res(null) }, { t: 'Začni', fn: () => { const v = { style: $('#sd-style', w).value, subject: $('#sd-sub', w).value, extra: $('#sd-extra', w).value.trim() }; S.style = v.style; saveS(); res(v); } }], { onCancel: () => res(null) });
+    $('#sd-style', w).value = S.style || 'study'; $('#sd-sub', w).value = S.subjects.includes(o.subject) ? o.subject : '';
+  });
+}
+async function aiNotes(o) {
+  const inst = (STYLES[o.style] || STYLES.study)[1] + (o.extra ? ' Dodatno navodilo uporabnika: ' + o.extra : '');
+  const parts = o.imgs
+    ? [{ text: 'Priložene so fotografije strani zapiskov, po vrstnem redu. Najprej natančno preberi vso vsebino (tudi ročno pisavo in tabele; skice opiši v oklepaju). ' + inst }, ...o.imgs.map(b64 => ({ mime: 'image/jpeg', b64 }))]
+    : [{ text: inst + '\n\n=== VIR (prepis govora) ===\n' + o.text }];
+  return cleanMd(await aiCall(parts, { sys: AI_SYS, signal: o.signal }));
+}
+async function aiCards(note, signal) {
+  const src = (note.md || note.transcript || '').slice(0, 120000);
+  const t = await aiCall([{ text: 'Iz spodnjih zapiskov naredi 12–25 kartic za učenje (vprašanje in odgovor) v slovenščini. Vprašanja naj bodo konkretna, odgovori kratki (1–2 stavka). Brez ponavljanja. Vrni SAMO JSON polje oblike [{"q":"vprašanje","a":"odgovor"}].\n\n=== ZAPISKI ===\n' + src }], { json: true, signal });
+  const arr = parseJsonLoose(t);
+  if (!Array.isArray(arr)) throw new AIError('Kartic ni bilo mogoče prebrati iz odgovora.', 'api');
+  const cards = arr.filter(c => c && typeof c.q === 'string' && typeof c.a === 'string' && c.q.trim() && c.a.trim()).slice(0, 60).map(c => ({ q: c.q.trim(), a: c.a.trim() }));
+  if (!cards.length) throw new AIError('Kartic ni bilo mogoče sestaviti.', 'api');
+  return cards;
+}
+function newNote(o) { const t = Date.now(); return Object.assign({ id: uid(), title: 'Nov zapisek', subject: '', created: t, updated: t, md: '', transcript: '', recId: '', imgs: [], cards: [], prev: null }, o); }
+
+/* posnetek -> zapiski */
+async function noteFromRec(meta) {
+  if (!aiProv(true)) { aiSetupDlg('Za pretvorbo govora v zapiske potrebuješ brezplačen Google (Gemini) ključ.'); return; }
+  const o = await styleDlg({ title: 'Zapiski iz posnetka', audio: true, subject: meta.subject || FS.note });
+  if (!o) return;
+  const ui = busy('Pripravljam …'), parts = []; let tr = meta.tr || '';
+  try {
+    if (!tr) {
+      const ab = await DB.pcm(meta.id); if (!ab) throw new Error('Posnetka ni mogoče naložiti.');
+      tr = await transcribePcm(new Pcm(meta.rate, new Int16Array(ab)), ui, parts);
+      if (tr.trim()) { meta.tr = tr; await DB.put(meta); }
+    } else ui.set('Uporabljam že shranjen prepis …');
+    if (!tr.trim()) throw new AIError('V posnetku nisem zaznala govora.', 'empty');
+    ui.set('Pišem zapiske …');
+    const md = await aiNotes({ ...o, text: tr, signal: ui.signal });
+    const n = newNote({ title: titleOf(md) || meta.name, subject: o.subject, md, transcript: tr, recId: meta.id });
+    await DB.putNote(n); ui.close(); toast('Zapiski so pripravljeni.'); go('#note/' + n.id);
+  } catch (e) {
+    ui.close();
+    const have = (tr || e.partial || '').trim();
+    if (have && !(e && e.name === 'AbortError' && !tr)) {
+      const n = newNote({ title: meta.name, subject: o.subject, md: '', transcript: have, recId: meta.id });
+      await DB.putNote(n);
+      aiFail(e, 'Prepis govora je shranjen v novem zapisku. Tam tapni ✨ AI → »Naredi zapiske iz prepisa«, ko bo AI spet na voljo.');
+      return;
+    }
+    aiFail(e);
+  }
+}
+
+/* fotografije -> zapiski */
+async function imgPrep(blob) {
+  let bmp;
+  try { bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' }); }
+  catch (e) { bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('Slike ni mogoče odpreti.')); im.src = URL.createObjectURL(blob); }); }
+  const W = bmp.width || bmp.naturalWidth, H = bmp.height || bmp.naturalHeight;
+  const mk = (side, q) => { const k = Math.min(1, side / Math.max(W, H)), cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k); cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', q); };
+  const big = mk(1800, 0.85), small = mk(1000, 0.7);
+  try { bmp.close && bmp.close(); } catch (e) { }
+  return { b64: big.split(',')[1], thumb: small };
+}
+async function noteFromImages(blobs) {
+  if (!aiProv(false)) { aiSetupDlg('Za pretvorbo fotografij v zapiske potrebuješ brezplačen Google (Gemini) ključ.'); return; }
+  if (blobs.length > 10) { toast('Uporabljenih bo prvih 10 strani.'); blobs = blobs.slice(0, 10); }
+  const o = await styleDlg({ title: 'Zapiski iz fotografij (' + pl(blobs.length, 'stran', 'strani', 'strani', 'strani') + ')', subject: FS.note });
+  if (!o) return;
+  const ui = busy('Pripravljam slike …');
+  try {
+    const pr = []; for (const b of blobs) pr.push(await imgPrep(b));
+    ui.set('Berem in urejam zapiske …');
+    const md = await aiNotes({ ...o, imgs: pr.map(p => p.b64), signal: ui.signal });
+    const n = newNote({ title: titleOf(md) || 'Zapiski s fotografij', subject: o.subject, md, imgs: pr.map(p => p.thumb) });
+    await DB.putNote(n); ui.close(); toast('Zapiski so pripravljeni.'); go('#note/' + n.id);
+  } catch (e) { ui.close(); aiFail(e); }
+}
+
+/* kamera */
+const CAM = { stream: null, shots: [], done: null };
+function updCam() { $('#cam-n').textContent = CAM.shots.length ? pl(CAM.shots.length, 'stran', 'strani', 'strani', 'strani') : 'Slikaj stran zapiskov'; $('#cam-done').disabled = !CAM.shots.length; $('#cam-undo').disabled = !CAM.shots.length; }
+async function camOpen(done) {
+  CAM.shots = []; CAM.done = done; $('#cam').hidden = false; updCam();
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('Kamera ni podprta.'), { name: 'NoMediaDevices' });
+    CAM.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
+    const v = $('#cam-v'); v.srcObject = CAM.stream; await v.play();
+  } catch (e) {
+    camClose();
+    dlg('Kamera ni na voljo', '<p>' + esc(e.name === 'NotAllowedError' ? 'Dovoli uporabo kamere: Nastavitve → Aplikacije → Snemalnik → Dovoljenja → Kamera.' : 'Kamere ni mogoče odpreti: ' + (e.message || e.name)) + '</p>', [{ t: 'V redu' }]);
+  }
+}
+function camClose() {
+  const c = $('#cam'); if (!c || c.hidden) return; c.hidden = true;
+  try { CAM.stream && CAM.stream.getTracks().forEach(t => t.stop()); } catch (e) { }
+  CAM.stream = null; try { $('#cam-v').srcObject = null; } catch (e) { }
+}
+$('#cam-shot').onclick = () => {
+  const v = $('#cam-v'); if (!v.videoWidth) return;
+  const k = Math.min(1, 2200 / Math.max(v.videoWidth, v.videoHeight)), cv = document.createElement('canvas');
+  cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k); cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+  cv.toBlob(b => { if (b) { CAM.shots.push(b); updCam(); } }, 'image/jpeg', 0.9);
+  v.classList.add('flash'); setTimeout(() => v.classList.remove('flash'), 120);
+};
+$('#cam-undo').onclick = () => { CAM.shots.pop(); updCam(); };
+$('#cam-x').onclick = camClose;
+$('#cam-done').onclick = () => { const s = CAM.shots.slice(), f = CAM.done; camClose(); if (s.length && f) f(s); };
+
+/* ================= uvoz zvočnih datotek ================= */
+async function importAudio() {
+  const files = await pickFile('audio/*,.m4a,.mp3,.wav,.ogg,.aac,.opus,.flac,.amr', true);
+  for (const f of files) {
+    const ui = busy('Uvažam »' + f.name + '« …');
+    try {
+      if (f.size > 120 * 1048576) throw new Error('Datoteka je prevelika (največ približno 120 MB).');
+      const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+      let buf; try { buf = await ctx.decodeAudioData(await f.arrayBuffer()); } finally { try { ctx.close(); } catch (e) { } }
+      const rate = S.rate, off = new OfflineAudioContext(1, Math.max(1, Math.ceil(buf.duration * rate)), rate), src = off.createBufferSource();
+      src.buffer = buf; src.connect(off.destination); src.start();
+      const ch = (await off.startRendering()).getChannelData(0), i16 = new Int16Array(ch.length);
+      for (let k = 0; k < ch.length; k++) { const v = ch[k]; i16[k] = (v < -1 ? -1 : v > 1 ? 1 : v) * 32767; }
+      const meta = { id: uid(), name: f.name.replace(/\.[^.]+$/, '').slice(0, 80) || 'Uvoženo', created: Date.now(), dur: i16.length / rate, rate, bookmarks: [], size: i16.length * 2, subject: FS.rec || '' };
+      await DB.put(meta, i16.buffer); ui.close(); toast('Uvoženo: ' + meta.name);
+    } catch (e) { ui.close(); dlg('Uvoz ni uspel', '<p>' + esc((e && e.message) || 'Datoteke ni mogoče prebrati.') + '</p>', [{ t: 'V redu' }]); }
+  }
+  if (cur === 'list') renderList();
+}

@@ -28,16 +28,17 @@ import java.util.List;
 /**
  * Snemalnik: celoten uporabniški vmesnik je spletna stran v assets/snemalnik.html.
  * Strani se strežejo z navideznega https naslova (varen kontekst => mikrofon in kamera delujeta).
- * Na internet smeta samo klica proti Googlovemu Gemini API in Anthropicovemu API (neobvezno, s ključem uporabnika).
+ * Na internet sme samo klic proti Googlovemu Gemini API (s ključem uporabnika).
  */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
-    private static final String[] NET_OK = {"generativelanguage.googleapis.com", "api.anthropic.com"};
+    private static final String[] NET_OK = {"generativelanguage.googleapis.com"};
     private static final int BG = 0xFFFAFAFA;
     private static final int REQ_PERM = 1;
     private static final int REQ_FILE = 2;
 
     private WebView web;
+    private Bridge bridge;
     private ValueCallback<Uri[]> fileCb;
     private PermissionRequest pendingReq;
 
@@ -76,7 +77,8 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setTextZoom(100);
 
-        web.addJavascriptInterface(new Bridge(this), "Android");
+        bridge = new Bridge(this, web);
+        web.addJavascriptInterface(bridge, "Android");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -217,6 +219,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (bridge != null) bridge.micStop();
         if (web != null) {
             web.destroy();
             web = null;

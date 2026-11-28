@@ -1,0 +1,48 @@
+# Sestavi spletno aplikacijo (en sam HTML) in jo zapiše:
+#  - ../app/src/main/assets/snemalnik.html  (za Android APK)
+#  - ../site/index.html                     (za računalnik: PWA na GitHub Pages)
+import urllib.parse, pathlib
+here = pathlib.Path(__file__).parent
+src = here / 'src'
+css = (src / 'style.css').read_text()
+body = (src / 'body.html').read_text()
+js = '\n'.join((src / f).read_text() for f in ['app1.js', 'app2.js', 'app3a.js', 'app3b.js', 'app3c.js', 'app4.js'])
+icon = (here / 'icon.svg').read_text()
+fav = 'data:image/svg+xml,' + urllib.parse.quote(icon)
+
+def page(pwa):
+    head_extra = ''
+    tail = ''
+    if pwa:
+        head_extra = '<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="apple-touch-icon.png">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n'
+        tail = "<script>if('serviceWorker' in navigator && !window.Android && location.protocol === 'https:') addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }); });</script>\n"
+    return f"""<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fafafa">
+<meta name="color-scheme" content="light">
+<title>Snemalnik</title>
+<link rel="icon" href="{fav}">
+{head_extra}<style>
+{css}
+</style>
+</head>
+<body>
+{body}
+<noscript>Za delovanje je potreben JavaScript.</noscript>
+<script>
+{js}
+</script>
+{tail}</body>
+</html>
+"""
+
+apk = here.parent / 'app/src/main/assets/snemalnik.html'
+apk.write_text(page(False))
+site = here.parent / 'site'
+site.mkdir(exist_ok=True)
+(site / 'index.html').write_text(page(True))
+(here / 'snemalnik.html').write_text(page(False))   # za teste (ni v gitu)
+print(len(page(False)), 'bytes')

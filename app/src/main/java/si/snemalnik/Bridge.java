@@ -1,8 +1,21 @@
 package si.snemalnik;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.media.AudioDeviceInfo;
+import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioRecord;
+import android.media.AudioRecordingConfiguration;
+import android.media.MediaRecorder;
+import android.media.audiofx.AutomaticGainControl;
+import android.media.audiofx.NoiseSuppressor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -10,17 +23,432 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.io.OutputStream;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 
 /** Most med spletno stranjo in Androidom: izvoz datotek v mapo Prenosi, zaslon, storitev snemanja, deljenje. */
 public class Bridge {
     private final Activity act;
+    private final WebView web;
     private OutputStream out;
     private Uri uri;
 
-    Bridge(Activity a) {
+    Bridge(Activity a, WebView w) {
         act = a;
+        web = w;
+    }
+
+    /* ================= Izvorno snemanje mikrofona (AudioRecord) =================
+     * Brskalnik (WebView) na nekaterih telefonih ne more odpreti mikrofona (»uporablja ga druga aplikacija«).
+     * Izvorno snemanje preizkusi več virov zvoka in zvok pošilja strani v kosih po 100 ms. */
+
+    private static final int[] SRC_AUTO = {
+            MediaRecorder.AudioSource.MIC,
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,
+            MediaRecorder.AudioSource.UNPROCESSED,
+            MediaRecorder.AudioSource.CAMCORDER,
+            MediaRecorder.AudioSource.VOICE_COMMUNICATION};
+
+    private final Object recLock = new Object();
+    private AudioRecord rec;
+    private Thread recThread;
+    private NoiseSuppressor recNs;
+    private AutomaticGainControl recAgc;
+    private volatile boolean recRun;
+    private volatile boolean recPaused;
+
+    private boolean hasMicPerm() {
+        return act.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private static int[] ratesFor(int want) {
+        int[] all = {want, 48000, 44100, 16000};
+        int[] out = new int[4];
+        int n = 0;
+        for (int r : all) {
+            if (r < 8000) continue;
+            boolean dup = false;
+            for (int i = 0; i < n; i++) if (out[i] == r) dup = true;
+            if (!dup) out[n++] = r;
+        }
+        int[] res = new int[n];
+        System.arraycopy(out, 0, res, 0, n);
+        return res;
+    }
+
+    private static String srcName(int s) {
+        switch (s) {
+            case 1: return "MIC";
+            case 5: return "CAMCORDER";
+            case 6: return "VOICE_RECOGNITION";
+            case 7: return "VOICE_COMMUNICATION";
+            case 9: return "UNPROCESSED";
+            default: return "src" + s;
+        }
+    }
+
+    /** Odpre AudioRecord, ga zažene in preveri, da res prihaja zvok. Vrne null, če ne uspe (razlog v err[0]). */
+    private AudioRecord openRecord(int src, int rate, int devId, String[] err) {
+        AudioRecord ar = null;
+        try {
+            int min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            if (min <= 0) {
+                err[0] = "hitrost ni podprta";
+                return null;
+            }
+            int buf = Math.max(min * 2, rate / 5 * 2);
+            ar = new AudioRecord(src, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, buf);
+            if (ar.getState() != AudioRecord.STATE_INITIALIZED) {
+                err[0] = "ni se odprl";
+                ar.release();
+                return null;
+            }
+            if (devId > 0) setPreferred(ar, devId);
+            ar.startRecording();
+            if (ar.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+                err[0] = "se ni zagnal";
+                ar.release();
+                return null;
+            }
+            return ar;
+        } catch (Throwable e) {
+            err[0] = String.valueOf(e.getMessage());
+            try {
+                if (ar != null) ar.release();
+            } catch (Throwable x) {
+                // ignoriraj
+            }
+            return null;
+        }
+    }
+
+    private void setPreferred(AudioRecord ar, int devId) {
+        try {
+            AudioManager am = (AudioManager) act.getSystemService(Context.AUDIO_SERVICE);
+            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
+                if (d.getId() == devId) {
+                    ar.setPreferredDevice(d);
+                    return;
+                }
+            }
+        } catch (Throwable e) {
+            // ignoriraj
+        }
+    }
+
+    /** Prebere do maxMs zvoka; vrne največjo amplitudo (0 = sama tišina) ali -1 ob napaki branja. */
+    private static int peakOf(AudioRecord ar, int rate, int maxMs, boolean stopOnSound) {
+        short[] b = new short[Math.max(160, rate / 50)];
+        long end = System.currentTimeMillis() + maxMs;
+        int peak = 0;
+        while (System.currentTimeMillis() < end) {
+            int n = ar.read(b, 0, b.length);
+            if (n < 0) return -1;
+            for (int i = 0; i < n; i++) {
+                int a = b[i] < 0 ? -b[i] : b[i];
+                if (a > peak) peak = a;
+            }
+            if (stopOnSound && peak > 0) break;
+        }
+        return peak;
+    }
+
+    @JavascriptInterface
+    public String micStart(int rate, int src, int devId, int flags) {
+        synchronized (recLock) {
+            micStopInner();
+            if (!hasMicPerm()) return "err:Aplikacija nima dovoljenja za mikrofon.";
+            int[] srcs = src > 0 ? new int[]{src} : SRC_AUTO;
+            StringBuilder log = new StringBuilder();
+            String[] err = new String[1];
+            for (int s : srcs) {
+                for (int r : ratesFor(rate)) {
+                    err[0] = "";
+                    AudioRecord ar = openRecord(s, r, devId, err);
+                    if (ar == null) {
+                        log.append(srcName(s)).append('/').append(r).append(": ").append(err[0]).append("; ");
+                        continue;
+                    }
+                    int pk = peakOf(ar, r, 900, true);
+                    if (pk <= 0) {
+                        log.append(srcName(s)).append('/').append(r).append(pk < 0 ? ": napaka branja; " : ": tišina; ");
+                        try {
+                            ar.stop();
+                        } catch (Throwable e) {
+                            // ignoriraj
+                        }
+                        ar.release();
+                        continue;
+                    }
+                    rec = ar;
+                    attachFx(ar, flags);
+                    startReader(ar, r);
+                    return "ok:" + r + ":" + s;
+                }
+            }
+            return "err:" + log;
+        }
+    }
+
+    private void attachFx(AudioRecord ar, int flags) {
+        try {
+            if ((flags & 1) != 0 && NoiseSuppressor.isAvailable()) {
+                recNs = NoiseSuppressor.create(ar.getAudioSessionId());
+                if (recNs != null) recNs.setEnabled(true);
+            }
+        } catch (Throwable e) {
+            recNs = null;
+        }
+        try {
+            if ((flags & 2) != 0 && AutomaticGainControl.isAvailable()) {
+                recAgc = AutomaticGainControl.create(ar.getAudioSessionId());
+                if (recAgc != null) recAgc.setEnabled(true);
+            }
+        } catch (Throwable e) {
+            recAgc = null;
+        }
+    }
+
+    private void startReader(final AudioRecord ar, final int rate) {
+        recRun = true;
+        recPaused = false;
+        recThread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                short[] buf = new short[rate / 10];
+                byte[] bytes = new byte[buf.length * 2];
+                while (recRun) {
+                    int n;
+                    try {
+                        n = ar.read(buf, 0, buf.length);
+                    } catch (Throwable e) {
+                        n = -1;
+                    }
+                    if (!recRun) break;
+                    if (n < 0) {
+                        post("window.onNativeMicLost&&window.onNativeMicLost()");
+                        break;
+                    }
+                    if (n == 0 || recPaused) continue;
+                    for (int i = 0; i < n; i++) {
+                        bytes[2 * i] = (byte) buf[i];
+                        bytes[2 * i + 1] = (byte) (buf[i] >> 8);
+                    }
+                    post("window.onNativePcm&&window.onNativePcm('" + Base64.encodeToString(bytes, 0, n * 2, Base64.NO_WRAP) + "')");
+                }
+            }
+        }, "snem-mic");
+        recThread.start();
+    }
+
+    private void post(final String js) {
+        try {
+            web.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        web.evaluateJavascript(js, null);
+                    } catch (Throwable e) {
+                        // stran je že zaprta
+                    }
+                }
+            });
+        } catch (Throwable e) {
+            // ignoriraj
+        }
+    }
+
+    private void micStopInner() {
+        recRun = false;
+        Thread t = recThread;
+        recThread = null;
+        if (t != null) {
+            try {
+                t.join(600);
+            } catch (InterruptedException e) {
+                // ignoriraj
+            }
+        }
+        try {
+            if (recNs != null) recNs.release();
+        } catch (Throwable e) {
+            // ignoriraj
+        }
+        try {
+            if (recAgc != null) recAgc.release();
+        } catch (Throwable e) {
+            // ignoriraj
+        }
+        recNs = null;
+        recAgc = null;
+        AudioRecord ar = rec;
+        rec = null;
+        if (ar != null) {
+            try {
+                ar.stop();
+            } catch (Throwable e) {
+                // ignoriraj
+            }
+            try {
+                ar.release();
+            } catch (Throwable e) {
+                // ignoriraj
+            }
+        }
+    }
+
+    @JavascriptInterface
+    public void micStop() {
+        synchronized (recLock) {
+            micStopInner();
+        }
+    }
+
+    @JavascriptInterface
+    public void micPause() {
+        recPaused = true;
+    }
+
+    @JavascriptInterface
+    public String micResume() {
+        if (rec == null || !recRun) return "err:ni odprt";
+        recPaused = false;
+        return "ok";
+    }
+
+    /** Seznam vhodnih naprav (vgrajeni mikrofon, slušalke, USB ...) kot JSON. */
+    @JavascriptInterface
+    public String micDevices() {
+        JSONArray a = new JSONArray();
+        try {
+            AudioManager am = (AudioManager) act.getSystemService(Context.AUDIO_SERVICE);
+            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
+                JSONObject o = new JSONObject();
+                o.put("id", d.getId());
+                o.put("type", d.getType());
+                o.put("name", String.valueOf(d.getProductName()));
+                a.put(o);
+            }
+        } catch (Throwable e) {
+            // prazen seznam
+        }
+        return a.toString();
+    }
+
+    /** Diagnostika: preizkusi vse vire zvoka in rezultat pošlje strani (window.onMicProbe). */
+    @JavascriptInterface
+    public void micProbe() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String res;
+                try {
+                    res = probe().toString();
+                } catch (Throwable e) {
+                    res = "{\"fatal\":" + JSONObject.quote(String.valueOf(e)) + "}";
+                }
+                post("window.onMicProbe&&window.onMicProbe(" + JSONObject.quote(res) + ")");
+            }
+        }, "snem-probe").start();
+    }
+
+    private JSONObject probe() throws Exception {
+        JSONObject o = new JSONObject();
+        o.put("model", Build.MANUFACTURER + " " + Build.MODEL);
+        o.put("sdk", Build.VERSION.SDK_INT);
+        o.put("perm", hasMicPerm());
+        AudioManager am = (AudioManager) act.getSystemService(Context.AUDIO_SERVICE);
+        o.put("mode", am.getMode());
+        o.put("muted", am.isMicrophoneMute());
+        synchronized (recLock) {
+            micStopInner();
+            JSONArray others = new JSONArray();
+            try {
+                List<AudioRecordingConfiguration> cfg = am.getActiveRecordingConfigurations();
+                for (AudioRecordingConfiguration c : cfg) {
+                    others.put(srcName(c.getClientAudioSource()) + (c.isClientSilenced() ? " (utišano)" : ""));
+                }
+            } catch (Throwable e) {
+                // ni na voljo
+            }
+            o.put("others", others);
+            o.put("devices", new JSONArray(micDevices()));
+            JSONArray tests = new JSONArray();
+            if (hasMicPerm()) {
+                int[] srcs = {1, 6, 9, 5, 7};
+                for (int s : srcs) {
+                    JSONObject t = new JSONObject();
+                    t.put("src", srcName(s));
+                    String[] err = new String[1];
+                    err[0] = "";
+                    AudioRecord ar = openRecord(s, 48000, 0, err);
+                    if (ar == null) {
+                        t.put("ok", false);
+                        t.put("msg", err[0]);
+                    } else {
+                        int pk = peakOf(ar, 48000, 500, false);
+                        t.put("ok", pk > 0);
+                        t.put("peak", pk);
+                        t.put("msg", pk < 0 ? "napaka branja" : (pk == 0 ? "samo tišina (mikrofon je morda zaseden)" : "deluje"));
+                        try {
+                            ar.stop();
+                        } catch (Throwable e) {
+                            // ignoriraj
+                        }
+                        ar.release();
+                    }
+                    tests.put(t);
+                }
+            }
+            o.put("tests", tests);
+        }
+        return o;
+    }
+
+    /* ================= Odložišče ================= */
+
+    @JavascriptInterface
+    public void clipboardSet(final String text) {
+        act.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
+                    cm.setPrimaryClip(ClipData.newPlainText("Snemalnik", text));
+                } catch (Throwable e) {
+                    // ignoriraj
+                }
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public String clipboardGet() {
+        try {
+            FutureTask<String> f = new FutureTask<String>(new Callable<String>() {
+                @Override
+                public String call() {
+                    ClipboardManager cm = (ClipboardManager) act.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm == null || !cm.hasPrimaryClip()) return "";
+                    ClipData d = cm.getPrimaryClip();
+                    if (d == null || d.getItemCount() == 0) return "";
+                    CharSequence t = d.getItemAt(0).coerceToText(act);
+                    return t == null ? "" : t.toString();
+                }
+            });
+            act.runOnUiThread(f);
+            return f.get(1500, TimeUnit.MILLISECONDS);
+        } catch (Throwable e) {
+            return "";
+        }
     }
 
     @JavascriptInterface

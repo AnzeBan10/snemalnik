@@ -27,7 +27,9 @@ jobs:
         run: gradle --no-daemon assembleDebug
 
       - name: Preimenuj APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk Snemalnik.apk
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Snemalnik.apk
+          cp app/src/main/assets/snemalnik.html Snemalnik.html
 
       - uses: actions/upload-artifact@v4
         with:
@@ -39,4 +41,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Snemalnik.apk --title "Snemalnik" --notes "Prenesi Snemalnik.apk na telefon in ga namesti." --target "$GITHUB_SHA"
+          gh release create latest Snemalnik.apk Snemalnik.html --title "Snemalnik" --notes "Telefon: prenesi Snemalnik.apk in ga namesti. Računalnik: odpri https://anzeban10.github.io/snemalnik/ ali prenesi Snemalnik.html." --target "$GITHUB_SHA"

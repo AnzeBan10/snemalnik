@@ -1,0 +1,26 @@
+import asyncio, json
+from playwright.async_api import async_playwright
+html = open('/home/claude/snemalnik/webapp/snemalnik.html', encoding='utf8').read()
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--no-sandbox'])
+        ctx = await b.new_context(viewport={'width':412,'height':915}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        pg = await ctx.new_page()
+        errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.set_content('<body style="margin:0"><iframe id=f sandbox="allow-scripts" style="border:0;width:100vw;height:100vh"></iframe></body>')
+        await pg.evaluate('h => { document.getElementById("f").srcdoc = h }', html)
+        await pg.wait_for_timeout(1200)
+        fr = pg.frame_locator('#f')
+        print('warning banner:', await fr.locator('#list-warn').inner_text())
+        await fr.locator('#list-rec').click(); await pg.wait_for_timeout(400)
+        print('rec screen visible:', await fr.locator('#s-rec').evaluate("e=>e.classList.contains('on')"))
+        await fr.locator('#rec-main').click(); await pg.wait_for_timeout(800)
+        print('dialog shown:', await fr.locator('#ov').evaluate("e=>!e.hidden"))
+        print('dialog text:', (await fr.locator('#dlg').inner_text()).replace('\n',' | ')[:420])
+        await pg.screenshot(path='test/30_sandbox_dialog.png')
+        await fr.locator('#dlg .dbtns button').first.click(); await pg.wait_for_timeout(200)
+        await fr.locator('#rec-back').click(); await pg.wait_for_timeout(300)
+        print('back to list:', await fr.locator('#s-list').evaluate("e=>e.classList.contains('on')"))
+        print('page errors:', errs or 'none')
+        await b.close()
+asyncio.run(main())

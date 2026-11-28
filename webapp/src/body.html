@@ -1,0 +1,142 @@
+<div id="app">
+
+  <!-- ===== SEZNAM ===== -->
+  <section class="screen on" id="s-list">
+    <header class="bar"><h1>Posnetki</h1><button class="ibtn" id="list-search" data-ic="search" aria-label="Išči"></button><button class="tbtn" id="list-more">Več</button></header>
+    <input class="txt q" id="list-q" placeholder="Išči posnetke …" hidden>
+    <div class="chips" id="list-chips" hidden></div>
+    <div class="warn" id="list-warn" hidden></div>
+    <div id="list"></div>
+    <div class="selbar" id="list-sel" hidden><button class="tbtn" id="sel-cancel">Prekliči</button><span id="sel-n"></span><button class="tbtn" id="sel-del">Izbriši</button></div>
+    <div class="bottom" id="list-bottom"><button class="circ big rec" id="list-rec" aria-label="Snemaj"><i></i></button></div>
+  </section>
+
+  <!-- ===== ZAPISKI (seznam) ===== -->
+  <section class="screen" id="s-notes">
+    <header class="bar"><h1>Zapiski</h1><button class="ibtn" id="notes-search" data-ic="search" aria-label="Išči"></button><button class="tbtn" id="notes-more">Več</button></header>
+    <input class="txt q" id="notes-q" placeholder="Išči zapiske …" hidden>
+    <div class="chips" id="notes-chips" hidden></div>
+    <div id="notes-list"></div>
+    <div class="bottom"><button class="circ big acc" id="notes-add" data-ic="plus" aria-label="Nov zapisek"></button></div>
+  </section>
+
+  <!-- ===== ZAPISEK ===== -->
+  <section class="screen" id="s-note">
+    <header class="bar"><button class="ibtn" id="nt-back" data-ic="back" aria-label="Nazaj"></button><h1 id="nt-title"></h1><button class="tbtn" id="nt-edit">Uredi</button><button class="tbtn" id="nt-more">Več</button></header>
+    <div class="seg" id="nt-seg"></div>
+    <div class="mdtools" id="nt-tools" hidden><button data-k="h1">H1</button><button data-k="h2">H2</button><button data-k="ul">•</button><button data-k="ol">1.</button><button data-k="b"><b>B</b></button><button data-k="i"><i>I</i></button><button data-k="q">❝</button><button data-k="t">Tabela</button></div>
+    <div id="nt-body"></div>
+    <div class="nbar">
+      <button class="nb" id="nt-ai"><span data-ic="spark"></span><span>AI</span></button>
+      <button class="nb" id="nt-word"><span data-ic="down"></span><span>Word</span></button>
+      <button class="nb" id="nt-tts"></button>
+      <button class="nb" id="nt-share"><span data-ic="share"></span><span>Deli</span></button>
+    </div>
+  </section>
+
+  <!-- ===== KARTICE ZA UČENJE ===== -->
+  <section class="screen" id="s-cards">
+    <header class="bar"><button class="ibtn" id="cd-back" data-ic="back" aria-label="Nazaj"></button><h1>Učenje</h1><span class="progt" id="cd-prog"></span></header>
+    <div class="cwrap"><div class="fcard" id="cd-card"></div></div>
+    <div class="cbtns" id="cd-btns"><button class="cno" id="cd-no">Še ne znam</button><button class="cyes" id="cd-yes">Znam</button></div>
+    <div class="cbtns"><button class="cyes" id="cd-again" hidden>Še enkrat</button></div>
+  </section>
+
+  <!-- ===== SNEMANJE ===== -->
+  <section class="screen" id="s-rec">
+    <header class="bar"><button class="ibtn" id="rec-back" data-ic="back" aria-label="Nazaj"></button><h1 id="rec-name">Posnetek</h1><button class="tbtn" id="rec-more">Več</button></header>
+    <div class="time" id="rec-time">00:00.00</div>
+    <div class="time2" id="rec-hint"></div>
+    <canvas class="wave" id="rec-wave"></canvas>
+    <div class="bmrow"><button class="tbtn orange" id="rec-bm">Zaznamek</button></div>
+    <div class="btnrow" id="rec-seek"><button class="sbtn" id="rec-b5"><span data-ic="rew"></span>5 s nazaj</button><button class="sbtn" id="rec-f5">5 s naprej<span data-ic="ff"></span></button></div>
+    <div class="spacer"></div>
+    <div class="bottom3">
+      <button class="circ" id="rec-play" aria-label="Predvajaj"></button>
+      <button class="circ big rec" id="rec-main" aria-label="Snemaj"></button>
+      <button class="tbtn" id="rec-right">Shrani</button>
+    </div>
+  </section>
+
+  <!-- ===== PREDVAJALNIK ===== -->
+  <section class="screen" id="s-play">
+    <header class="bar"><button class="ibtn" id="pl-back" data-ic="back" aria-label="Nazaj"></button><h1 id="pl-name"></h1><button class="tbtn" id="pl-edit">Uredi</button><button class="tbtn" id="pl-more">Več</button></header>
+    <div class="time" id="pl-time">00:00.00</div>
+    <div class="time2" id="pl-total"></div>
+    <canvas class="wave" id="pl-wave"></canvas>
+    <canvas class="mini" id="pl-mini"></canvas>
+    <div class="bmrow"><button class="tbtn orange" id="pl-bm">Zaznamek</button></div>
+    <div class="spacer"></div>
+    <div class="row">
+      <button class="ctl" id="pl-rep"><span data-ic="repeat"></span><span id="pl-rep-l">Ponovi</span></button>
+      <button class="ctl" id="pl-spd"><span class="big" id="pl-spd-v">x1.0</span><span>Hitrost</span></button>
+      <button class="ctl" id="pl-skip"><span data-ic="skip"></span><span>Preskoči tišino</span></button>
+    </div>
+    <div class="row" style="padding-bottom:18px">
+      <button class="ctl" id="pl-b5"><span data-ic="rew"></span><span>-5 s</span></button>
+      <button class="circ big" id="pl-play" aria-label="Predvajaj"></button>
+      <button class="ctl" id="pl-f5"><span data-ic="ff"></span><span>+5 s</span></button>
+    </div>
+  </section>
+
+  <!-- ===== UREJANJE ===== -->
+  <section class="screen" id="s-edit">
+    <header class="bar"><button class="ibtn" id="ed-back" data-ic="back" aria-label="Nazaj"></button><h1>Uredi</h1><button class="ibtn" id="ed-undo" data-ic="undo" aria-label="Razveljavi"></button></header>
+    <div class="time" id="ed-time">00:00.00</div>
+    <div class="time2" id="ed-total"></div>
+    <canvas class="wave" id="ed-wave"></canvas>
+    <canvas class="mini" id="ed-mini"></canvas>
+    <div class="btnrow" style="margin-top:8px">
+      <button class="sbtn" id="ed-a">[ Začetek sem</button>
+      <button class="sbtn" id="ed-b">Konec sem ]</button>
+      <button class="sbtn" id="ed-zo" data-ic="minus" aria-label="Pomanjšaj"></button>
+      <button class="sbtn" id="ed-zi" data-ic="plus" aria-label="Povečaj"></button>
+    </div>
+    <div class="row">
+      <button class="ctl" id="ed-del"><span data-ic="trash"></span><span>Izbriši</span></button>
+      <button class="ctl" id="ed-trim"><span data-ic="scissors"></span><span>Obreži</span></button>
+    </div>
+    <div class="hint" id="ed-hint"></div>
+    <div class="spacer"></div>
+    <div class="row" style="padding:0"><button class="chip" id="ed-mode"></button></div>
+    <div class="bottom3">
+      <button class="circ big rec" id="ed-rec" aria-label="Prepiši od kazalca"></button>
+      <button class="circ" id="ed-play" aria-label="Predvajaj"></button>
+      <button class="tbtn" id="ed-save">Shrani</button>
+    </div>
+  </section>
+
+  <!-- ===== ZAČETEK (samo na širokih zaslonih) ===== -->
+  <section class="screen" id="s-home">
+    <div class="homebox">
+      <div class="homeic" data-ic="mic"></div>
+      <h2>Snemalnik</h2>
+      <p>Izberi posnetek ali zapisek na levi ali začni novega.</p>
+      <div class="homebtns">
+        <button class="sbtn big" id="home-rec">Nov posnetek</button>
+        <button class="sbtn big" id="home-note">Nov zapisek</button>
+        <button class="sbtn big" id="home-imp">Uvozi zvočno datoteko</button>
+        <button class="sbtn big" id="home-set">Nastavitve</button>
+        <button class="sbtn big acc" id="home-inst" hidden>Namesti kot aplikacijo</button>
+      </div>
+      <p class="kb">Bližnjice: <kbd>R</kbd> snemanje · <kbd>N</kbd> nov zapisek · <kbd>Preslednica</kbd> predvajaj ali snemaj · <kbd>←</kbd> <kbd>→</kbd> 5 s · <kbd>Esc</kbd> nazaj</p>
+    </div>
+  </section>
+
+  <nav id="tabs">
+    <button data-tab="list"><span data-ic="mic"></span><span>Posnetki</span></button>
+    <button data-tab="notes"><span data-ic="note"></span><span>Zapiski</span></button>
+  </nav>
+
+</div>
+
+<div id="cam" hidden>
+  <video id="cam-v" playsinline muted autoplay></video>
+  <div class="cambar"><button class="tbtn" id="cam-x">Prekliči</button><span id="cam-n"></span><button class="tbtn" id="cam-done">Končano</button></div>
+  <div class="camctl"><button class="tbtn" id="cam-undo">Razveljavi</button><button class="shot" id="cam-shot" aria-label="Slikaj"></button><span style="width:90px"></span></div>
+</div>
+
+<div class="ov" id="ov" hidden><div class="dlg" id="dlg"></div></div>
+<div id="menuov" hidden></div>
+<div id="menu" hidden></div>
+<div id="toast"></div>

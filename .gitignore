@@ -3,3 +3,7 @@ build/
 local.properties
 *.iml
 .idea/
+webapp/test/*.png
+webapp/snemalnik.html
+__pycache__/
+webapp/test/vp/
