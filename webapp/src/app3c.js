@@ -161,17 +161,16 @@ $('#nt-word').onclick = () => {
 };
 $('#nt-share').onclick = () => { const n = N.note; shareText(n.title + '\n\n' + mdPlain(n.md || n.transcript || ''), n.title); };
 let ttsOn = false;
-function ttsStop() { try { speechSynthesis.cancel(); } catch (e) { } ttsOn = false; updTts(); }
+function ttsStop() { ttsCancel(); ttsOn = false; updTts(); }
 function updTts() { const b = $('#nt-tts'); if (b) { b.innerHTML = ic(ttsOn ? 'stop' : 'speaker') + '<span>' + (ttsOn ? 'Ustavi' : 'Preberi') + '</span>'; } }
-$('#nt-tts').onclick = () => {
-  if (!('speechSynthesis' in window)) { toast('Branje na glas na tej napravi ni na voljo.'); return; }
+$('#nt-tts').onclick = async () => {
   if (ttsOn) { ttsStop(); return; }
-  const n = N.note, text = mdPlain(N.view === 'tr' ? n.transcript : (n.md || n.transcript || ''));
+  if (!ttsAvail()) { toast('Branje na glas na tej napravi ni na voljo.'); return; }
+  const n = N.note, text = ttsClean(N.view === 'tr' ? n.transcript : (n.md || n.transcript || ''));
   if (!text.trim()) { toast('Ni besedila za branje.'); return; }
-  const parts = text.match(/[^.!?\n]+[.!?]*\s*/g) || [text];
-  const q = []; let cur = ''; parts.forEach(p => { if ((cur + p).length > 220) { if (cur) q.push(cur); cur = p; } else cur += p; }); if (cur) q.push(cur);
   ttsOn = true; updTts();
-  q.forEach((t, k) => { const u = new SpeechSynthesisUtterance(t.trim()); u.lang = 'sl-SI'; if (k === q.length - 1) u.onend = () => { ttsOn = false; updTts(); }; u.onerror = () => { if (ttsOn && k === 0) { ttsOn = false; updTts(); toast('Branje ni uspelo.'); } }; speechSynthesis.speak(u); });
+  const r = await ttsSay(text);
+  if (r !== 'cancel') { ttsOn = false; updTts(); ttsFail(r); }
 };
 
 /* ================= KARTICE ================= */
@@ -333,11 +332,12 @@ function aiSettings() {
   <div class="row2"><input class="txt" id="ai-g" type="password" autocomplete="off" placeholder="AIza…"><button class="sbtn" id="ai-paste">Prilepi ključ</button></div>
   <p class="hint" style="text-align:left;padding:8px 0 0">Ne vklapljaj plačevanja (Billing): brez tega Google nikoli ne zaračuna. V brezplačni različici lahko Google poslano vsebino uporabi za izboljšanje svojih izdelkov, zato ne pošiljaj občutljivih podatkov. Ključ je shranjen samo v tej aplikaciji.</p>
   <button class="sbtn wide" id="ai-test">Preizkusi ključ</button><div id="ai-res" class="hint" style="text-align:left;padding:6px 0"></div>
-  <label class="l">Gemini model (pusti prazno za samodejno izbiro)</label><input class="txt" id="ai-m" placeholder="gemini-flash-latest">`;
+  <label class="l">Izbira modela</label><select class="txt" id="ai-pref"><option value="">Samodejno (priporočeno)</option><option value="fast">Hitri (Flash-Lite)</option><option value="pro">Najpametnejši (Pro; pogosto ni brezplačen)</option></select>
+  <label class="l">Gemini model po meri (pusti prazno za samodejno izbiro)</label><input class="txt" id="ai-m" placeholder="gemini-flash-latest">`;
   const key = v => { const m = /AIza[0-9A-Za-z_\-]{20,}/.exec(v || ''); return m ? m[0] : (v || '').trim(); };
-  const apply = () => { S.gkey = key($('#ai-g', w).value); S.gmodel = $('#ai-m', w).value.trim(); saveS(); };
+  const apply = () => { S.gkey = key($('#ai-g', w).value); S.gmodel = $('#ai-m', w).value.trim(); S.gpref = $('#ai-pref', w).value; saveS(); };
   dlg('Umetna inteligenca (Gemini)', w, [{ t: 'Prekliči' }, { t: 'Shrani', fn: () => { apply(); toast(S.gkey ? 'Ključ je shranjen.' : 'Ključ ni vnesen.'); } }]);
-  $('#ai-g', w).value = S.gkey; $('#ai-m', w).value = S.gmodel;
+  $('#ai-g', w).value = S.gkey; $('#ai-m', w).value = S.gmodel; $('#ai-pref', w).value = S.gpref || '';
   $('#ai-open', w).onclick = aiSetupOpen;
   $('#ai-paste', w).onclick = async () => {
     const t = await pasteText(), k = key(t);

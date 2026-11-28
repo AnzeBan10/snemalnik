@@ -20,6 +20,9 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.Settings;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -29,7 +32,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -578,5 +583,187 @@ public class Bridge {
                 }
             }
         });
+    }
+
+    /* ================= Branje na glas (Android TextToSpeech) =================
+     * WebView na večini telefonov nima govorne sinteze, zato besedilo beremo izvorno.
+     * Rezultat vsakega stavka se strani sporoči prek window.onNativeTts(id, stanje). */
+
+    private TextToSpeech tts;
+    private int ttsState = 0; // 0 = ni zagnan, 1 = zagon, 2 = pripravljen
+    private String ttsLang = null;
+    private final ArrayList<String[]> ttsPending = new ArrayList<String[]>();
+
+    @JavascriptInterface
+    public void ttsSpeak(final String text, final String lang, final String id, final boolean flush) {
+        act.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                ttsDo(text, lang, id, flush);
+            }
+        });
+    }
+
+    private void ttsDo(String text, String lang, String id, boolean flush) {
+        if (ttsState == 2) {
+            ttsPlay(text, lang, id, flush);
+            return;
+        }
+        ttsPending.add(new String[]{text, lang, id, flush ? "1" : "0"});
+        if (ttsState == 1) return;
+        ttsState = 1;
+        try {
+            tts = new TextToSpeech(act.getApplicationContext(), new TextToSpeech.OnInitListener() {
+                @Override
+                public void onInit(int status) {
+                    ttsInitStatus = status;
+                    act.runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            ttsInitDone();
+                        }
+                    });
+                }
+            });
+        } catch (Exception e) {
+            ttsFailAll("noinit");
+        }
+    }
+
+    private volatile int ttsInitStatus = -1;
+
+    private void ttsInitDone() {
+        if (tts == null || ttsInitStatus != TextToSpeech.SUCCESS) {
+            ttsFailAll("noinit");
+            return;
+        }
+        try {
+            tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override
+                public void onStart(String utteranceId) {
+                }
+
+                @Override
+                public void onDone(String utteranceId) {
+                    ttsEmit(utteranceId, "done");
+                }
+
+                @Override
+                public void onError(String utteranceId) {
+                    ttsEmit(utteranceId, "err");
+                }
+
+                @Override
+                public void onStop(String utteranceId, boolean interrupted) {
+                    ttsEmit(utteranceId, "stop");
+                }
+            });
+        } catch (Exception e) {
+            // brez poslušalca ne vemo, kdaj je konec, zato raje javimo napako
+            ttsFailAll("err");
+            return;
+        }
+        ttsState = 2;
+        ArrayList<String[]> p = new ArrayList<String[]>(ttsPending);
+        ttsPending.clear();
+        for (String[] a : p) ttsPlay(a[0], a[1], a[2], "1".equals(a[3]));
+    }
+
+    private void ttsFailAll(String st) {
+        ArrayList<String[]> p = new ArrayList<String[]>(ttsPending);
+        ttsPending.clear();
+        try {
+            if (tts != null) tts.shutdown();
+        } catch (Exception e) {
+            // ignoriraj
+        }
+        tts = null;
+        ttsState = 0;
+        ttsLang = null;
+        for (String[] a : p) ttsEmit(a[2], st);
+    }
+
+    private void ttsPlay(String text, String lang, String id, boolean flush) {
+        try {
+            if (ttsLang == null || !ttsLang.equals(lang)) {
+                String[] parts = lang.split("-");
+                Locale loc = parts.length > 1 ? new Locale(parts[0], parts[1]) : new Locale(parts[0]);
+                int r = tts.setLanguage(loc);
+                if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    ttsLang = null;
+                    ttsEmit(id, "nolang");
+                    return;
+                }
+                ttsLang = lang;
+            }
+            int r = tts.speak(text, flush ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, id);
+            if (r != TextToSpeech.SUCCESS) ttsEmit(id, "err");
+        } catch (Exception e) {
+            ttsEmit(id, "err");
+        }
+    }
+
+    private void ttsEmit(String id, String st) {
+        final String js = "window.onNativeTts&&window.onNativeTts(" + JSONObject.quote(id == null ? "" : id) + "," + JSONObject.quote(st) + ")";
+        act.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    web.evaluateJavascript(js, null);
+                } catch (Exception e) {
+                    // stran je že zaprta
+                }
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public void ttsStop() {
+        act.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                ttsPending.clear();
+                try {
+                    if (tts != null && ttsState == 2) tts.stop();
+                } catch (Exception e) {
+                    // ignoriraj
+                }
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public void ttsSettings() {
+        act.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent i = new Intent("com.android.settings.TTS_SETTINGS");
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    act.startActivity(i);
+                } catch (Exception e) {
+                    try {
+                        Intent i2 = new Intent(Settings.ACTION_SETTINGS);
+                        i2.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        act.startActivity(i2);
+                    } catch (Exception e2) {
+                        // ignoriraj
+                    }
+                }
+            }
+        });
+    }
+
+    void ttsShutdown() {
+        try {
+            if (tts != null) {
+                tts.stop();
+                tts.shutdown();
+            }
+        } catch (Exception e) {
+            // ignoriraj
+        }
+        tts = null;
+        ttsState = 0;
     }
 }

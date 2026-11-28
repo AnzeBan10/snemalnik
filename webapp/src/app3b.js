@@ -75,7 +75,9 @@ async function geminiCall(parts, o) {
   };
   if (o.json) body.generationConfig.responseMimeType = 'application/json';
   if (o.sys) body.systemInstruction = { parts: [{ text: o.sys }] };
-  const models = [S.gmodel, ...GCAND].filter((m, i, a) => m && a.indexOf(m) === i);
+  if (o.tools) body.tools = o.tools.map(t => Object.assign({}, t));
+  const pref = S.gpref === 'fast' ? ['gemini-flash-lite-latest'] : S.gpref === 'pro' ? ['gemini-pro-latest'] : [];
+  const models = (o.models || [...pref, S.gmodel, ...GCAND]).filter((m, i, a) => m && a.indexOf(m) === i);
   let last;
   for (const model of models) {
     for (let att = 0; att < 4; att++) {
@@ -89,10 +91,18 @@ async function geminiCall(parts, o) {
         if (!c) { const br = d.promptFeedback && d.promptFeedback.blockReason; throw new AIError(br ? 'Google je zavrnil obdelavo vsebine (' + br + ').' : 'Model ni vrnil odgovora.', 'empty'); }
         const t = ((c.content && c.content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
         if (!t.trim()) throw new AIError(c.finishReason === 'SAFETY' ? 'Google je zavrnil obdelavo vsebine.' : 'Model je vrnil prazen odgovor.', 'empty');
-        if (S.gmodel !== model) { S.gmodel = model; saveS(); }
+        if (!o.models && !pref.length && S.gmodel !== model) { S.gmodel = model; saveS(); }
+        if (o.meta) {
+          o.meta.model = model; const g = c.groundingMetadata;
+          if (g) { o.meta.src = (g.groundingChunks || []).map(x => x.web).filter(Boolean).map(w => ({ t: w.title || w.uri, u: w.uri })); o.meta.q = g.webSearchQueries || []; }
+        }
         return t;
       }
       const msg = (d.error && d.error.message) || ('HTTP ' + r.status);
+      if (o.tools && body.tools && (r.status === 400 || r.status === 403 || r.status === 429) && /search|ground|tool|url.?context/i.test(msg)) {
+        if (body.tools.length > 1) { body.tools = [body.tools[0]]; att--; continue; }
+        last = new AIError('Iskanje po spletu ni na voljo (brezplačna kvota je porabljena ali ključ tega ne dovoli). Izklopi »Splet« ali poskusi jutri.', 'search'); break;
+      }
       if (r.status === 429 && /limit:\s*0/.test(msg)) { last = new AIError('Model ' + model + ' ni vključen v brezplačno različico.', 'model'); break; }
       if (r.status === 429 || r.status === 503 || r.status === 500) {
         if (att < 3) { await waitFor(retryMs(d, att), o.signal); continue; }

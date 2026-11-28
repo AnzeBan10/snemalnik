@@ -55,7 +55,7 @@ function paintIcons(root = document) { $$('[data-ic]', root).forEach(e => { e.in
 const S = {
   rate: 24000, wake: true, ovMode: 'cut', sort: 'new',
   micId: '', micName: '', micNat: 0, micMode: 'auto', ns: true, agc: true, bg: true,
-  gkey: '', gmodel: '', subjects: [], style: 'study'
+  gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, subjects: [], style: 'study'
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('snem_s') || '{}')); } catch (e) { }
 const saveS = () => { try { localStorage.setItem('snem_s', JSON.stringify(S)); } catch (e) { } };
@@ -473,4 +473,81 @@ function micError(e) {
   else msg = (e && e.message) || String(e);
   const det = (e && e.details) || ((n || 'napaka') + ' · ' + where);
   dlg('Snemanje ni uspelo', '<p>' + esc(msg) + '</p><p class="hint" style="text-align:left;padding:0">Podrobnosti: ' + esc(det) + '</p>', [{ t: 'V redu' }, { t: 'Test mikrofona', fn: () => micTest() }]);
+}
+
+/* ================= branje na glas: izvorni Android TextToSpeech, sicer brskalnik ================= */
+const TTS = { tok: 0, cb: null, ev: null, hinted: false };
+const ttsAvail = () => !!(window.Android && Android.ttsSpeak) || ('speechSynthesis' in window);
+window.onNativeTts = (id, st) => { if (TTS.ev) TTS.ev(String(id), String(st)); };
+/* besedilo razdelimo na kratke stavke, ker dolgih odlomkov mehanizmi ne preberejo do konca */
+function ttsChunks(text, max = 200) {
+  const out = []; let cur = '';
+  const push = p => {
+    p = p.trim(); if (!p) return;
+    while (p.length > max) { let k = p.lastIndexOf(' ', max); if (k < max * 0.5) k = max; out.push(p.slice(0, k).trim()); p = p.slice(k).trim(); }
+    if (cur && (cur + ' ' + p).length > max) { out.push(cur); cur = ''; }
+    cur = cur ? cur + ' ' + p : p;
+  };
+  String(text || '').split(/\n+/).forEach(line => { (line.match(/[^.!?…:;]+[.!?…:;]*\s*/g) || [line]).forEach(push); if (cur) { out.push(cur); cur = ''; } });
+  return out.filter(x => /[\p{L}\p{N}]/u.test(x));
+}
+/* pobriše oznake Markdowna, da jih glas ne bere */
+function ttsClean(md) {
+  let t = (typeof mdPlain === 'function' ? mdPlain(md) : String(md || ''));
+  return t.replace(/https?:\/\/\S+/g, '').replace(/[*_`#>|~]+/g, ' ').replace(/•/g, ' ').replace(/[ \t]+/g, ' ').trim();
+}
+function ttsCancel() {
+  TTS.tok++; TTS.ev = null;
+  try { if (window.Android && Android.ttsStop) Android.ttsStop(); } catch (e) { }
+  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { }
+  const f = TTS.cb; TTS.cb = null; if (f) f('cancel');
+}
+/* prebere besedilo; vrne 'done' | 'cancel' | 'nolang' | 'noinit' | 'err' | 'unsupported' */
+function ttsSay(text) {
+  ttsCancel();
+  const chunks = ttsChunks(text);
+  if (!chunks.length) return Promise.resolve('done');
+  if (!ttsAvail()) return Promise.resolve('unsupported');
+  const tok = ++TTS.tok;
+  return new Promise(res => {
+    let fin = false, wd = 0;
+    const end = st => { if (fin) return; fin = true; clearTimeout(wd); if (TTS.tok === tok) { TTS.cb = null; TTS.ev = null; } res(st); };
+    const arm = ms => { clearTimeout(wd); wd = setTimeout(() => { if (fin) return; try { if (window.Android && Android.ttsStop) Android.ttsStop(); speechSynthesis.cancel(); } catch (e) { } end('err'); }, ms); };
+    TTS.cb = end;
+    if (window.Android && Android.ttsSpeak) {
+      const pre = 't' + tok + '_', last = pre + (chunks.length - 1);
+      TTS.ev = (id, st) => {
+        if (id.indexOf(pre) !== 0) return;
+        if (st === 'done') { if (id === last) end('done'); else { const k = +id.slice(pre.length) + 1; arm((chunks[k] || '').length * 130 + 8000); } }
+        else if (st === 'stop') end('cancel');
+        else end(st);
+      };
+      arm(chunks[0].length * 130 + 20000);
+      chunks.forEach((c, k) => { try { Android.ttsSpeak(c, 'sl-SI', pre + k, k === 0); } catch (e) { end('err'); } });
+    } else {
+      const voices = speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
+      const v = voices.find(x => /^sl/i.test(x.lang));
+      if (voices.length && !v && !TTS.hinted) { TTS.hinted = true; toast('Ta brskalnik nima slovenskega glasu; branje bo morda zveneče tuje.', 4500); }
+      let left = chunks.length; arm(chunks[0].length * 130 + 8000);
+      chunks.forEach(c => {
+        const u = new SpeechSynthesisUtterance(c); u.lang = 'sl-SI'; if (v) u.voice = v;
+        u.onstart = () => arm(c.length * 130 + 6000);
+        u.onend = () => { if (--left === 0) end('done'); };
+        u.onerror = e => { if (e && (e.error === 'canceled' || e.error === 'interrupted')) return; end('err'); };
+        speechSynthesis.speak(u);
+      });
+    }
+  });
+}
+/* sporočilo, če branje ne uspe */
+function ttsFail(st) {
+  if (st === 'done' || st === 'cancel') return;
+  if (st === 'nolang') {
+    dlg('Slovenski glas ni nameščen', '<p>Telefon nima slovenskega glasu za branje. V nastavitvah govora (Besedilo v govor) izberi mehanizem »Google«, tapni zobnik ob njem, izberi Namesti glasovne podatke in prenesi slovenščino.</p>',
+      [{ t: 'V redu' }, ...(window.Android && Android.ttsSettings ? [{ t: 'Odpri nastavitve govora', fn: () => Android.ttsSettings() }] : [])]);
+  } else if (st === 'noinit') {
+    dlg('Branje na glas ni na voljo', '<p>Telefon nima delujočega mehanizma za govor. Namesti ali posodobi »Googlove govorne storitve« (Speech Services by Google) v Trgovini Play, nato poskusi znova.</p>',
+      [{ t: 'V redu' }, ...(window.Android && Android.ttsSettings ? [{ t: 'Odpri nastavitve govora', fn: () => Android.ttsSettings() }] : [])]);
+  } else if (st === 'unsupported') toast('Branje na glas na tej napravi ni na voljo.', 3500);
+  else toast('Branje ni uspelo.', 3000);
 }

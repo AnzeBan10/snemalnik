@@ -500,6 +500,7 @@ function back(fb) { if (depth > 0 && histOK) history.back(); else go(fb, true); 
 window.addEventListener('popstate', e => { depth = (e.state && e.state.d) || 0; hashNow = location.hash || '#list'; route(); });
 function leave(name, target) {
   hideMenu(); closeDlg(); camClose();
+  if (name === 'ai') aiLeave();
   if (name === 'note') noteLeave();
   if (name === 'rec') { Cap.close(); wake(false); if (aOwner === 'R') clearAudio(); }
   if (name === 'edit') { Cap.close(); wake(false); clearAudio(); P.id = null; E.pcm = null; E.undo = []; E.recording = false; }

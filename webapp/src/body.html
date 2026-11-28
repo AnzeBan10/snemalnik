@@ -114,6 +114,8 @@
         <div class="aihero"><div class="aiic" data-ic="spark"></div><h2>Vprašaj karkoli</h2><p>Razlaga snovi, kviz iz tvojih zapiskov, branje fotografij in več. V knjižni slovenščini.</p></div>
         <div class="aikey" id="ai-key" hidden><b>Vklopi brezplačni AI</b><span>Enkrat, v 2 minutah: tapni gumb, se prijavi z Google računom in kopiraj ključ. Aplikacija ga zazna sama.</span><button class="sbtn big acc" id="ai-key-b">Odpri Google AI Studio</button></div>
         <div class="aiacts">
+          <button id="ai-act-live"><span data-ic="mic"></span><b>Glasovni pogovor</b><small>govori, AI odgovori na glas</small></button>
+          <button id="ai-act-web"><span data-ic="search"></span><b>Iskanje po spletu</b><small>aktualni odgovori z viri</small></button>
           <button id="ai-act-cam"><span data-ic="cam"></span><b>Fotografiraj zapiske</b><small>slika → lepi zapiski</small></button>
           <button id="ai-act-rec"><span data-ic="mic"></span><b>Posnetek v zapiske</b><small>govor → besedilo</small></button>
           <button id="ai-act-src"><span data-ic="note"></span><b>Vprašaj o zapisku</b><small>izberi zapisek</small></button>
@@ -123,13 +125,24 @@
       </div>
       <div id="ai-msgs" hidden></div>
     </div>
-    <div class="aibar">
-      <button class="chip" id="ai-srcb">Vir: brez</button>
+    <div class="aibar" id="ai-bar">
+      <div class="aichips">
+        <button class="chip" id="ai-srcb">Vir: brez</button>
+        <button class="chip" id="ai-modeb">Način: Učitelj</button>
+        <button class="chip" id="ai-webb">Splet: izklopljen</button>
+        <button class="chip" id="ai-spkb">Beri sam: ne</button>
+      </div>
       <div class="pends" id="ai-pend" hidden></div>
       <div class="aiin">
-        <button class="ibtn" id="ai-att" data-ic="cam" aria-label="Priloži sliko"></button>
+        <button class="ibtn" id="ai-att" data-ic="plus" aria-label="Priloži sliko ali datoteko"></button>
         <textarea id="ai-ta" rows="1" placeholder="Vprašaj karkoli …"></textarea>
+        <button class="ibtn" id="ai-mic" data-ic="mic" aria-label="Govori namesto tipkanja"></button>
         <button class="ibtn send" id="ai-send" aria-label="Pošlji"></button>
+      </div>
+      <div class="ailive" id="ai-live" hidden>
+        <button class="lvbig" id="lv-big" aria-label="Govori ali prekini branje"><span data-ic="mic"></span></button>
+        <div class="lvtx"><b id="lv-st">Poslušam …</b><small id="lv-sub">Govori, AI odgovori na glas.</small></div>
+        <button class="sbtn" id="lv-end">Končaj</button>
       </div>
     </div>
   </section>
