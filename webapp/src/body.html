@@ -2,10 +2,11 @@
 
   <!-- ===== SEZNAM ===== -->
   <section class="screen on" id="s-list">
-    <header class="bar"><h1>Posnetki</h1><button class="ibtn" id="list-search" data-ic="search" aria-label="Išči"></button><button class="tbtn" id="list-more">Več</button></header>
+    <header class="bar"><h1>Posnetki</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="list-search" data-ic="search" aria-label="Išči"></button><button class="tbtn" id="list-more">Več</button></header>
     <input class="txt q" id="list-q" placeholder="Išči posnetke …" hidden>
     <div class="chips" id="list-chips" hidden></div>
     <div class="warn" id="list-warn" hidden></div>
+    <div class="promo" data-promo hidden></div>
     <div id="list"></div>
     <div class="selbar" id="list-sel" hidden><button class="tbtn" id="sel-cancel">Prekliči</button><span id="sel-n"></span><button class="tbtn" id="sel-del">Izbriši</button></div>
     <div class="bottom" id="list-bottom"><button class="circ big rec" id="list-rec" aria-label="Snemaj"><i></i></button></div>
@@ -13,9 +14,10 @@
 
   <!-- ===== ZAPISKI (seznam) ===== -->
   <section class="screen" id="s-notes">
-    <header class="bar"><h1>Zapiski</h1><button class="ibtn" id="notes-search" data-ic="search" aria-label="Išči"></button><button class="tbtn" id="notes-more">Več</button></header>
+    <header class="bar"><h1>Zapiski</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="notes-search" data-ic="search" aria-label="Išči"></button><button class="tbtn" id="notes-more">Več</button></header>
     <input class="txt q" id="notes-q" placeholder="Išči zapiske …" hidden>
     <div class="chips" id="notes-chips" hidden></div>
+    <div class="promo" data-promo hidden></div>
     <div id="notes-list"></div>
     <div class="bottom"><button class="circ big acc" id="notes-add" data-ic="plus" aria-label="Nov zapisek"></button></div>
   </section>
@@ -47,7 +49,10 @@
     <header class="bar"><button class="ibtn" id="rec-back" data-ic="back" aria-label="Nazaj"></button><h1 id="rec-name">Posnetek</h1><button class="tbtn" id="rec-more">Več</button></header>
     <div class="time" id="rec-time">00:00.00</div>
     <div class="time2" id="rec-hint"></div>
-    <div class="srcrow" id="rec-src"><button class="chip" data-s="mic">Mikrofon</button><button class="chip" data-s="screen">Zvok zaslona</button><button class="chip" data-s="both">Oboje</button></div>
+    <div class="srcrow" id="rec-src"><div class="srcq">Kaj želiš posneti?</div>
+      <button class="chip srcopt" data-s="mic"><span data-ic="mic"></span><b>Mikrofon</b><small>govor v prostoru</small></button>
+      <button class="chip srcopt" data-s="screen"><span data-ic="screen"></span><b class="scrn">Zvok računalnika</b><small class="scrs">Zoom, seminar, video</small></button>
+      <button class="chip srcopt" data-s="both"><span data-ic="mic"></span><b>Oboje</b><small>zvok + moj glas</small></button></div>
     <div class="srchint" id="rec-srchint"></div>
     <canvas class="wave" id="rec-wave"></canvas>
     <div class="bmrow"><button class="tbtn orange" id="rec-bm">Zaznamek</button></div>
@@ -110,7 +115,7 @@
 
   <!-- ===== AI UČITELJ ===== -->
   <section class="screen" id="s-ai">
-    <header class="bar"><h1>AI učitelj</h1><button class="tbtn" id="ai-more">Več</button></header>
+    <header class="bar"><h1>AI učitelj</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="tbtn" id="ai-more">Več</button></header>
     <div id="ai-body">
       <div id="ai-empty">
         <div class="aihero"><div class="aiic" data-ic="spark"></div><h2>Vprašaj karkoli</h2><p>Razlaga snovi, kviz iz tvojih zapiskov, branje fotografij in več. V knjižni slovenščini.</p></div>
@@ -154,11 +159,17 @@
     <div class="homebox">
       <div class="homeic" data-ic="mic"></div>
       <h2>SnemalniZapiski</h2>
-      <p>Izberi posnetek ali zapisek na levi ali začni novega.</p>
+      <p>Posnemi predavanje, sestanek ali video in iz njega naredi lepe zapiske z AI.</p>
+      <div class="hcards">
+        <button class="hcard hot" id="home-rec"><span data-ic="mic"></span><b>Snemaj mikrofon</b><small>predavanje, sestanek, pogovor</small></button>
+        <button class="hcard hot" id="home-scr"><span data-ic="screen"></span><b>Snemaj zvok računalnika</b><small>Zoom, seminar, spletni video</small></button>
+        <button class="hcard" id="home-note"><span data-ic="note"></span><b>Nov zapisek</b><small>piši ročno ali iz fotografije</small></button>
+        <button class="hcard" id="home-ai"><span data-ic="spark"></span><b>AI učitelj</b><small>vprašanja, razlage, kvizi</small></button>
+        <button class="hcard" id="home-imp"><span data-ic="down"></span><b>Uvozi zvočno datoteko</b><small>mp3, wav, m4a …</small></button>
+        <button class="hcard" id="home-help"><span data-ic="help"></span><b>Pomoč: kaj kje je</b><small>kratka navodila</small></button>
+      </div>
+      <div class="promo" data-promo data-home></div>
       <div class="homebtns">
-        <button class="sbtn big" id="home-rec">Nov posnetek</button>
-        <button class="sbtn big" id="home-note">Nov zapisek</button>
-        <button class="sbtn big" id="home-imp">Uvozi zvočno datoteko</button>
         <button class="sbtn big" id="home-set">Nastavitve</button>
         <button class="sbtn big acc" id="home-inst" hidden>Namesti kot aplikacijo</button>
       </div>

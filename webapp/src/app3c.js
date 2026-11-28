@@ -18,7 +18,7 @@ async function renderNotes() {
 }
 $('#notes-search').onclick = () => { const q = $('#notes-q'); q.hidden = !q.hidden; if (!q.hidden) q.focus(); else { q.value = ''; FS.nq = ''; renderNotes(); } };
 $('#notes-q').oninput = e => { FS.nq = e.target.value.trim(); renderNotes(); };
-$('#notes-more').onclick = () => menu([{ t: 'Nastavitve', fn: settingsDlg }, { t: syOn() ? 'Profil (' + SY.st.email + ')' : 'Prijava / profil', fn: accountDlg }, { t: 'Varnostna kopija zapiskov', fn: backupDlg }]);
+$('#notes-more').onclick = () => menu([{ t: 'Nastavitve', fn: settingsDlg }, { t: 'Pomoč: kaj kje je', fn: helpDlg }, { t: syOn() ? 'Profil (' + SY.st.email + ')' : 'Prijava / profil', fn: accountDlg }, { t: 'Varnostna kopija zapiskov', fn: backupDlg }]);
 $('#notes-add').onclick = () => menu([
   { t: 'Prazen zapisek', fn: newBlankNote },
   { t: 'Iz posnetka (govor → zapiski)', fn: pickRecForNote },
@@ -224,6 +224,7 @@ function settingsDlg() {
     { t: 'Predmeti', s: S.subjects.length ? S.subjects.join(', ') : 'Razvrščanje posnetkov in zapiskov', fn: subjectsDlg },
     { t: 'Profil in sinhronizacija', s: syOn() ? SY.st.email + ' · ' + syStatus() : 'Isti zapiski in Gemini ključ na vseh napravah', fn: accountDlg },
     { t: 'Varnostna kopija zapiskov', s: 'Izvoz in uvoz', fn: backupDlg },
+    { t: 'Pomoč: kaj kje je', s: 'kratka navodila', fn: helpDlg },
     { t: 'O aplikaciji in zasebnosti', fn: aboutDlg }
   ]);
 }

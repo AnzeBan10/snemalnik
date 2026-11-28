@@ -229,7 +229,7 @@ function syStatus() {
   const d = new Date(SY.st.last);
   return 'Sinhronizirano ob ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
 }
-function syUi() { const e = $('#sy-stat'); if (e) e.textContent = syStatus(); }
+let syUi = function () { const e = $('#sy-stat'); if (e) e.textContent = syStatus(); };
 
 /* ---------- prijava, ustvarjanje profila, odjava ---------- */
 async function syAuth(mode, email, pw) {
@@ -246,7 +246,7 @@ async function syAuth(mode, email, pw) {
   sySave();
   await syncNow(true);   // morebitna napaka sinhronizacije se vidi v stanju; prijava je uspela
 }
-function syLogout() { clearTimeout(SY.timer); SY.st = null; try { localStorage.removeItem('snem_sync'); } catch (e) { } }
+let syLogout = function () { clearTimeout(SY.timer); SY.st = null; try { localStorage.removeItem('snem_sync'); } catch (e) { } };
 async function syChangePw(pw) {
   if (pw.length < 8) throw new SyncError('Geslo naj ima vsaj 8 znakov.', 'val');
   await sbFetch('/auth/v1/user', { method: 'PUT', body: { password: pw } });
@@ -257,7 +257,7 @@ async function syChangePw(pw) {
 }
 
 /* ---------- zaslon »Profil« ---------- */
-function accountDlg() {
+function accountDlg(mode) {
   const w = document.createElement('div'), g = s => $(s, w);
   const msg = (t, bad) => { const m = g('#sy-msg'); if (m) { m.textContent = t || ''; m.style.color = bad ? '#b3261e' : ''; } };
   const busy = (on, ids) => ids.forEach(i => { const b = g(i); if (b) b.disabled = on; });
@@ -271,6 +271,7 @@ function accountDlg() {
     <label class="l">Geslo (vsaj 8 znakov)</label><input class="txt" id="sy-p" type="password" autocomplete="current-password">
     <div id="sy-msg" class="hint" style="text-align:left;padding:8px 0;min-height:18px"></div>
     <div class="row2"><button class="sbtn acc" id="sy-in">Prijava</button><button class="sbtn" id="sy-up">Ustvari profil</button></div>
+    <div class="benef"><b>Kaj dobiš s profilom</b><ul><li>Isti zapiski, kartice in pogovori z AI na telefonu in računalniku</li><li>Gemini ključ vpišeš samo enkrat, na drugi napravi je že vnesen</li><li>Varnostna kopija zapiskov v oblaku, če zamenjaš ali izgubiš telefon</li><li>Samodejno usklajevanje: napišeš na računalniku, vidiš na telefonu</li><li>Brezplačno, brez reklam</li></ul></div>
     <p class="hint" style="text-align:left;padding:10px 0 0">Posnetki zvoka se ne prenašajo (ostanejo v napravi). Zapiski so shranjeni na strežniku Supabase, Gemini ključ pa je šifriran z geslom, ki ga ne poznamo. Če geslo pozabiš, zapiski v napravah ostanejo in lahko ustvariš nov profil.</p>`;
     dlg('Profil', w, [{ t: 'Zapri' }]);
     const go1 = async mode => {
@@ -282,7 +283,8 @@ function accountDlg() {
       } catch (e) { msg(e.message || 'Napaka', e.code !== 'confirm'); busy(false, ['#sy-in', '#sy-up']); }
     };
     g('#sy-in').onclick = () => go1('in'); g('#sy-up').onclick = () => go1('up');
-    g('#sy-p').onkeydown = e => { if (e.key === 'Enter') go1('in'); };
+    g('#sy-p').onkeydown = e => { if (e.key === 'Enter') go1(mode === 'up' ? 'up' : 'in'); };
+    setTimeout(() => { const e = g('#sy-e'); if (e) e.focus(); }, 80);
     return;
   }
   w.innerHTML = `<p><b></b><br><span class="hint" style="padding:0">Prijavljen. Zapiski, kartice, pogovori in Gemini ključ se samodejno prenašajo med tvojimi napravami.</span></p>

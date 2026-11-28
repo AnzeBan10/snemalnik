@@ -1,0 +1,66 @@
+/* ================= prijazen začetek: profil na vidnem mestu, pomoč, hitri gumbi ================= */
+const PROMO_LIST = ['Isti zapiski, kartice in pogovori z AI na telefonu in računalniku', 'Gemini ključ vpišeš samo enkrat, drugje je že vnesen', 'Varnostna kopija zapiskov v oblaku, če zamenjaš ali izgubiš telefon', 'Brezplačno in brez reklam'];
+function updProf() {
+  const on = syOn();
+  $$('[data-prof]').forEach(b => {
+    b.classList.toggle('in', on);
+    const t = on ? 'Profil: ' + SY.st.email : 'Prijava / profil'; b.setAttribute('aria-label', t); b.title = t;
+    b.onclick = () => accountDlg();
+  });
+}
+function promoRender() {
+  $$('[data-promo]').forEach(e => {
+    const home = e.hasAttribute('data-home');
+    if (!syCfg()) { e.hidden = true; return; }
+    if (syOn()) {
+      if (!home) { e.hidden = true; return; }
+      e.hidden = false; e.className = 'promo in';
+      e.innerHTML = '<p class="pin"><b></b><br><span class="hint" style="padding:0"></span></p><div class="prow"><button class="sbtn" data-p="sync">Sinhroniziraj zdaj</button><button class="sbtn" data-p="acc">Moj profil</button></div>';
+      $('b', e).textContent = 'Prijavljen: ' + SY.st.email; $('span', e).textContent = syStatus();
+    } else {
+      if (!home && S.promoOff) { e.hidden = true; return; }
+      e.hidden = false; e.className = 'promo';
+      e.innerHTML = '<b class="pt">Ustvari brezplačen profil</b><ul>' + PROMO_LIST.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul><div class="prow"><button class="sbtn acc" data-p="in">Prijava</button><button class="sbtn" data-p="up">Ustvari profil</button></div>' + (home ? '' : '<button class="px" data-p="x" aria-label="Skrij">×</button>');
+    }
+    e.onclick = ev => {
+      const b = ev.target.closest && ev.target.closest('button'); if (!b) return; const k = b.dataset.p;
+      if (k === 'x') { S.promoOff = true; saveS(); promoRender(); }
+      else if (k === 'sync') { b.disabled = true; syncNow(true).then(() => { promoRender(); toast(SY.err || 'Sinhronizirano.', 2600); }); }
+      else accountDlg(k === 'up' ? 'up' : undefined);
+    };
+  });
+}
+(function () { const o = syUi; syUi = function () { o(); try { updProf(); promoRender(); } catch (e) { } }; })();
+const syLogout0 = syLogout; syLogout = function () { syLogout0(); try { updProf(); promoRender(); } catch (e) { } };
+
+/* ---------- pomoč ---------- */
+function helpDlg() {
+  const w = document.createElement('div'); w.className = 'helpd';
+  w.innerHTML = `
+  <h3>Snemanje</h3><p>Zavihek <b>Posnetki</b> → rdeči gumb. Nad uro izbereš, kaj snemaš: <b>Mikrofon</b> (govor v prostoru), <b>Zvok računalnika</b> (Zoom, seminar, video) ali <b>Oboje</b>.</p>
+  <h3>Zvok računalnika (Chrome ali Edge)</h3><ol><li>Izberi »Zvok računalnika« in pritisni rdeči gumb.</li><li>V oknu izberi zavihek ali <b>cel zaslon</b>. Za Zoom izberi cel zaslon.</li><li>Vklopi <b>»Deli zvok«</b> in potrdi.</li></ol><p>Med snemanjem se prikaže majhno okno »Snemam zvok zaslona«, da veš, da deluje.</p>
+  <h3>Zvok telefona</h3><p>Posname videe in spletna predavanja v drugih aplikacijah. Zvoka klicev (Zoom, WhatsApp) Android ne dovoli. Zoom zato snemaj na računalniku.</p>
+  <h3>Zapiski</h3><p>Odpri posnetek → Več → <b>Naredi zapiske (AI)</b>. Zapiske lahko narediš tudi iz fotografij strani ali ročno. Iz zapiskov nastanejo kartice za učenje, izvoziš jih v Word.</p>
+  <h3>AI učitelj</h3><p>Postavljaj vprašanja, izberi zapisek kot vir, vklopi <b>Splet</b> za aktualne odgovore ali tapni mikrofon in govori. Potrebuješ brezplačen Gemini ključ (Nastavitve → Umetna inteligenca).</p>
+  <h3>Profil</h3><p>Ikona osebe zgoraj: z njo prenesi zapiske, kartice, pogovore in Gemini ključ na vse svoje naprave. Posnetki zvoka ostanejo v napravi.</p>
+  <h3>Bližnjice (računalnik)</h3><p><kbd>R</kbd> snemanje · <kbd>N</kbd> nov zapisek · <kbd>Preslednica</kbd> predvajaj ali snemaj · <kbd>Esc</kbd> nazaj</p>`;
+  dlg('Pomoč: kaj kje je', w, [{ t: 'Zapri' }]);
+}
+
+/* ---------- začetni zaslon (računalnik) ---------- */
+function screenTip() {
+  const w = document.createElement('div');
+  w.innerHTML = '<p><b>Tako posnameš zvok računalnika:</b></p><ol class="steps"><li>Pritisni <b>Začni</b>.</li><li>V oknu Chroma izberi zavihek ali <b>cel zaslon</b> (za Zoom izberi cel zaslon).</li><li>Vklopi <b>»Deli zvok«</b> in potrdi.</li></ol><p class="hint" style="text-align:left;padding:0">Med snemanjem ostane majhno okno »Snemam zvok zaslona«, da veš, da deluje.</p><label class="chk"><input type="checkbox" id="tip-off"> <span>Ne pokaži več</span></label>';
+  dlg('Zvok računalnika', w, [{ t: 'Prekliči' }, { t: 'Začni', fn: () => { if ($('#tip-off', w).checked) { S.scrTipOff = true; saveS(); } recMain(); } }]);
+}
+function homeScreen() {
+  if (!SCREEN_OK()) { dlg('Zvok računalnika', '<p>Ta brskalnik ne omogoča snemanja zvoka zaslona. Uporabi Chrome ali Edge na računalniku.</p>', [{ t: 'V redu' }]); return; }
+  S.recSrc = 'screen'; saveS(); go('#rec');
+  if (!window.Android && !S.scrTipOff) setTimeout(screenTip, 50);
+}
+$('#home-rec').onclick = () => { S.recSrc = 'mic'; saveS(); go('#rec'); };
+$('#home-scr').onclick = homeScreen;
+$('#home-ai').onclick = () => go('#ai');
+$('#home-help').onclick = helpDlg;
+if (window.Android) { const n = $('.scrn'), t = $('.scrs'); if (n) n.textContent = 'Zvok telefona'; if (t) t.textContent = 'video, predavanje'; }
+updProf(); promoRender();

@@ -6,7 +6,7 @@ here = pathlib.Path(__file__).parent
 src = here / 'src'
 css = (src / 'style.css').read_text()
 body = (src / 'body.html').read_text()
-js = '\n'.join((src / f).read_text() for f in ['config.js', 'app1.js', 'app2.js', 'app3a.js', 'app3b.js', 'app3c.js', 'app3d.js', 'app4.js', 'app5.js'])
+js = '\n'.join((src / f).read_text() for f in ['config.js', 'app1.js', 'app2.js', 'app3a.js', 'app3b.js', 'app3c.js', 'app3d.js', 'app4.js', 'app5.js', 'app6.js'])
 icon = (here / 'icon.svg').read_text()
 fav = 'data:image/svg+xml,' + urllib.parse.quote(icon)
 

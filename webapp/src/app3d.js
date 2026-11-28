@@ -449,6 +449,7 @@ $('#ai-more').onclick = () => menu([
   { t: 'Izberi vir (zapisek)', fn: aiSrcDlg },
   { t: 'Način pogovora', fn: aiModeDlg },
   { t: 'Glasovni pogovor', fn: liveStart },
+  { t: 'Pomoč: kaj kje je', fn: helpDlg },
   { t: syOn() ? 'Profil (' + SY.st.email + ')' : 'Prijava / profil', fn: accountDlg },
   { t: 'Nastavitve AI', fn: aiSettings }
 ]);

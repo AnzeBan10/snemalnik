@@ -363,6 +363,55 @@ html.wide .aibar{padding:10px 28px 12px}
 .srcrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:6px 14px 0}
 .srchint{margin:6px auto 0;max-width:420px;padding:0 18px;text-align:center;color:var(--mute);font-size:12.5px;line-height:1.35}
 
+/* ===== prijazen začetek: kartice, profil, pomoč ===== */
+.ibtn.prof{position:relative}
+.ibtn.prof.in{color:var(--acc)}
+.ibtn.prof.in::after{content:'';position:absolute;right:8px;bottom:8px;width:9px;height:9px;border-radius:50%;background:#22c55e;border:2px solid #fff;box-sizing:content-box}
+.promo{margin:10px 12px;padding:12px 14px;border:1px solid #b5dcd7;background:#f1faf8;border-radius:14px;position:relative;text-align:left}
+.promo[hidden]{display:none}
+.promo b.pt{display:block;font-size:15px;color:var(--acc);margin-bottom:4px;padding-right:26px}
+.promo ul{margin:0 0 10px;padding-left:18px;font-size:13.5px;line-height:1.5;color:var(--ink)}
+.promo .prow{display:flex;gap:8px;flex-wrap:wrap}
+.promo .px{position:absolute;top:2px;right:2px;width:34px;height:34px;border:0;background:none;color:var(--mute);font-size:22px;line-height:1}
+.promo .pin{font-size:13.5px;color:var(--ink);margin:0 0 8px}
+.promo.in{background:#fff;border-color:var(--line)}
+.srcrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:440px;margin:0 auto;padding:6px 14px 0}
+.srcq{grid-column:1/-1;text-align:center;font-size:13px;color:var(--mute)}
+.srcopt{display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:14px;padding:9px 6px;text-align:center;font-size:13px;min-width:0}
+.srcopt svg.i{width:22px;height:22px;color:var(--acc);margin-bottom:2px}
+.srcopt b{font-weight:600;font-size:13px;line-height:1.2}
+.srcopt small{font-size:11.5px;color:var(--mute);line-height:1.2}
+.srcopt.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.srcopt.on svg.i{color:#fff}.srcopt.on small{color:#d7efec}
+.srcopt.off{opacity:.45}
+.homebox{max-width:620px;max-height:100%;overflow:auto}
+.homeic{width:72px;height:72px;border-radius:22px;margin-bottom:10px}.homeic svg.i{width:36px;height:36px}
+.homebox h2{font-size:24px}.homebox>p{margin-bottom:14px}
+.hcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px;text-align:left}
+.hcard{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:11px 14px;color:var(--ink)}
+.hcard svg.i{width:22px;height:22px;color:var(--acc);margin-bottom:3px}
+.hcard b{font-size:14.5px;font-weight:600}.hcard small{font-size:12.5px;color:var(--mute);line-height:1.3}
+.hcard.hot{border-color:#b5dcd7;background:#f1faf8}
+@media (hover:hover) and (pointer:fine){.hcard:hover,.srcopt:not(.on):hover{background:#eef7f5;cursor:pointer}}
+.homebox .promo{margin:0 0 14px}
+.helpd h3{margin:14px 0 4px;font-size:15px;color:var(--acc)}
+.helpd p{margin:0 0 6px;font-size:14px;line-height:1.45;color:var(--ink)}
+.helpd ol{margin:0 0 6px;padding-left:20px;font-size:14px;line-height:1.5}
+.helpd kbd{border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:12px;background:#f6f6f7}
+.benef{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#f1faf8;border:1px solid #cfe8e4}
+.benef b{display:block;color:var(--acc);font-size:14px;margin-bottom:4px}
+.benef ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.5}
+.srcopt b{color:inherit}
+html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
+@media (max-height:640px){
+  .srcq{display:none}
+  .srcrow{padding-top:2px;gap:6px}
+  .srcopt{padding:5px 4px}
+  .srcopt svg.i{display:none}
+  .srcopt small{display:none}
+  .srchint{font-size:12px;line-height:1.3;padding:2px 14px}
+}
+
 </style>
 </head>
 <body>
@@ -370,10 +419,11 @@ html.wide .aibar{padding:10px 28px 12px}
 
   <!-- ===== SEZNAM ===== -->
   <section class="screen on" id="s-list">
-    <header class="bar"><h1>Posnetki</h1><button class="ibtn" id="list-search" data-ic="search" aria-label="Išči"></button><button class="tbtn" id="list-more">Več</button></header>
+    <header class="bar"><h1>Posnetki</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="list-search" data-ic="search" aria-label="Išči"></button><button class="tbtn" id="list-more">Več</button></header>
     <input class="txt q" id="list-q" placeholder="Išči posnetke …" hidden>
     <div class="chips" id="list-chips" hidden></div>
     <div class="warn" id="list-warn" hidden></div>
+    <div class="promo" data-promo hidden></div>
     <div id="list"></div>
     <div class="selbar" id="list-sel" hidden><button class="tbtn" id="sel-cancel">Prekliči</button><span id="sel-n"></span><button class="tbtn" id="sel-del">Izbriši</button></div>
     <div class="bottom" id="list-bottom"><button class="circ big rec" id="list-rec" aria-label="Snemaj"><i></i></button></div>
@@ -381,9 +431,10 @@ html.wide .aibar{padding:10px 28px 12px}
 
   <!-- ===== ZAPISKI (seznam) ===== -->
   <section class="screen" id="s-notes">
-    <header class="bar"><h1>Zapiski</h1><button class="ibtn" id="notes-search" data-ic="search" aria-label="Išči"></button><button class="tbtn" id="notes-more">Več</button></header>
+    <header class="bar"><h1>Zapiski</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="notes-search" data-ic="search" aria-label="Išči"></button><button class="tbtn" id="notes-more">Več</button></header>
     <input class="txt q" id="notes-q" placeholder="Išči zapiske …" hidden>
     <div class="chips" id="notes-chips" hidden></div>
+    <div class="promo" data-promo hidden></div>
     <div id="notes-list"></div>
     <div class="bottom"><button class="circ big acc" id="notes-add" data-ic="plus" aria-label="Nov zapisek"></button></div>
   </section>
@@ -415,7 +466,10 @@ html.wide .aibar{padding:10px 28px 12px}
     <header class="bar"><button class="ibtn" id="rec-back" data-ic="back" aria-label="Nazaj"></button><h1 id="rec-name">Posnetek</h1><button class="tbtn" id="rec-more">Več</button></header>
     <div class="time" id="rec-time">00:00.00</div>
     <div class="time2" id="rec-hint"></div>
-    <div class="srcrow" id="rec-src"><button class="chip" data-s="mic">Mikrofon</button><button class="chip" data-s="screen">Zvok zaslona</button><button class="chip" data-s="both">Oboje</button></div>
+    <div class="srcrow" id="rec-src"><div class="srcq">Kaj želiš posneti?</div>
+      <button class="chip srcopt" data-s="mic"><span data-ic="mic"></span><b>Mikrofon</b><small>govor v prostoru</small></button>
+      <button class="chip srcopt" data-s="screen"><span data-ic="screen"></span><b class="scrn">Zvok računalnika</b><small class="scrs">Zoom, seminar, video</small></button>
+      <button class="chip srcopt" data-s="both"><span data-ic="mic"></span><b>Oboje</b><small>zvok + moj glas</small></button></div>
     <div class="srchint" id="rec-srchint"></div>
     <canvas class="wave" id="rec-wave"></canvas>
     <div class="bmrow"><button class="tbtn orange" id="rec-bm">Zaznamek</button></div>
@@ -478,7 +532,7 @@ html.wide .aibar{padding:10px 28px 12px}
 
   <!-- ===== AI UČITELJ ===== -->
   <section class="screen" id="s-ai">
-    <header class="bar"><h1>AI učitelj</h1><button class="tbtn" id="ai-more">Več</button></header>
+    <header class="bar"><h1>AI učitelj</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="tbtn" id="ai-more">Več</button></header>
     <div id="ai-body">
       <div id="ai-empty">
         <div class="aihero"><div class="aiic" data-ic="spark"></div><h2>Vprašaj karkoli</h2><p>Razlaga snovi, kviz iz tvojih zapiskov, branje fotografij in več. V knjižni slovenščini.</p></div>
@@ -522,11 +576,17 @@ html.wide .aibar{padding:10px 28px 12px}
     <div class="homebox">
       <div class="homeic" data-ic="mic"></div>
       <h2>SnemalniZapiski</h2>
-      <p>Izberi posnetek ali zapisek na levi ali začni novega.</p>
+      <p>Posnemi predavanje, sestanek ali video in iz njega naredi lepe zapiske z AI.</p>
+      <div class="hcards">
+        <button class="hcard hot" id="home-rec"><span data-ic="mic"></span><b>Snemaj mikrofon</b><small>predavanje, sestanek, pogovor</small></button>
+        <button class="hcard hot" id="home-scr"><span data-ic="screen"></span><b>Snemaj zvok računalnika</b><small>Zoom, seminar, spletni video</small></button>
+        <button class="hcard" id="home-note"><span data-ic="note"></span><b>Nov zapisek</b><small>piši ročno ali iz fotografije</small></button>
+        <button class="hcard" id="home-ai"><span data-ic="spark"></span><b>AI učitelj</b><small>vprašanja, razlage, kvizi</small></button>
+        <button class="hcard" id="home-imp"><span data-ic="down"></span><b>Uvozi zvočno datoteko</b><small>mp3, wav, m4a …</small></button>
+        <button class="hcard" id="home-help"><span data-ic="help"></span><b>Pomoč: kaj kje je</b><small>kratka navodila</small></button>
+      </div>
+      <div class="promo" data-promo data-home></div>
       <div class="homebtns">
-        <button class="sbtn big" id="home-rec">Nov posnetek</button>
-        <button class="sbtn big" id="home-note">Nov zapisek</button>
-        <button class="sbtn big" id="home-imp">Uvozi zvočno datoteko</button>
         <button class="sbtn big" id="home-set">Nastavitve</button>
         <button class="sbtn big acc" id="home-inst" hidden>Namesti kot aplikacijo</button>
       </div>
@@ -595,6 +655,9 @@ const ICON = {
   note: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',
+  screen: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5"/><path d="M12 17h.01"/>',
   send: '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
   spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
   cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
@@ -616,7 +679,7 @@ function paintIcons(root = document) { $$('[data-ic]', root).forEach(e => { e.in
 const S = {
   rate: 24000, wake: true, ovMode: 'cut', sort: 'new',
   micId: '', micName: '', micNat: 0, micMode: 'auto', ns: true, agc: true, bg: true,
-  recSrc: 'mic', gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, subjects: [], style: 'study'
+  recSrc: 'mic', promoOff: false, scrTipOff: false, gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, subjects: [], style: 'study'
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('snem_s') || '{}')); } catch (e) { }
 const saveS = () => { try { localStorage.setItem('snem_s', JSON.stringify(S)); } catch (e) { } try { syTouch(); } catch (e) { } };
@@ -1304,6 +1367,7 @@ $('#list-more').onclick = () => menu([
   { t: 'Razvrsti: najstarejši', fn: () => { S.sort = 'old'; saveS(); renderList(); } },
   { t: 'Razvrsti: po imenu', fn: () => { S.sort = 'name'; saveS(); renderList(); } },
   { t: 'Uvozi zvočno datoteko', fn: importAudio },
+  { t: 'Pomoč: kaj kje je', fn: helpDlg },
   { t: syOn() ? 'Profil (' + SY.st.email + ')' : 'Prijava / profil', fn: accountDlg },
   { t: 'Nastavitve', fn: settingsDlg }
 ]);
@@ -1338,10 +1402,10 @@ function updRec() {
   else if (st === 'rec') h = Cap.kind === 'mic' ? 'Snemam …' : '● Snemam zvok zaslona …';
   else h = R.pos < R.pcm.dur - 0.05 ? `Snemanje se bo nadaljevalo od ${fmt(R.pos, true)}. Kar je po tem, se zamenja.` : 'Premor. Če si se zmotil, povleci valovanje nazaj ali tapni »5 s nazaj«.';
   $('#rec-hint').textContent = h;
-  const sr = $('#rec-src'); sr.style.display = st === 'idle' ? 'flex' : 'none';
-  $$('#rec-src .chip').forEach(b => b.classList.toggle('on', b.dataset.s === S.recSrc));
-  const sh = $('#rec-srchint'); sh.style.display = st === 'idle' && S.recSrc !== 'mic' ? 'block' : 'none';
-  sh.textContent = NATSCREEN() ? 'Posname zvok videov, spletnih predavanj in drugih aplikacij. Zvoka klicev (Zoom, WhatsApp) Android ne dovoli. Ob začetku potrdi dovoljenje.' + (S.recSrc === 'both' ? ' Zraven se posname še tvoj mikrofon.' : '')
+  const sr = $('#rec-src'); sr.style.display = st === 'idle' ? 'grid' : 'none';
+  $$('#rec-src .chip').forEach(b => { b.classList.toggle('on', b.dataset.s === S.recSrc); b.classList.toggle('off', b.dataset.s !== 'mic' && !SCREEN_OK()); });
+  const sh = $('#rec-srchint'); sh.style.display = st === 'idle' ? 'block' : 'none';
+  sh.textContent = S.recSrc === 'mic' ? 'Posname tvoj glas iz mikrofona. Za Zoom ali video izberi »' + (window.Android ? 'Zvok telefona' : 'Zvok računalnika') + '«.' : NATSCREEN() ? 'Posname zvok videov, spletnih predavanj in drugih aplikacij. Zvoka klicev (Zoom, WhatsApp) Android ne dovoli. Ob začetku potrdi dovoljenje.' + (S.recSrc === 'both' ? ' Zraven se posname še tvoj mikrofon.' : '')
     : 'Ob začetku izberi zaslon ali zavihek in označi »Deli zvok«. Za Zoom izberi »Cel zaslon« ali zavihek s predavanjem.' + (S.recSrc === 'both' ? ' Zraven se posname še tvoj mikrofon.' : '');
   audioUI();
 }
@@ -1398,6 +1462,7 @@ $('#rec-right').onclick = () => { if (R.state === 'idle') go('#list', true); els
 $('#rec-back').onclick = () => { if (R.state === 'idle') back('#list'); else guardRec(); };
 $('#rec-name').onclick = async () => { if (R.state === 'idle') return; const n = await promptD('Ime posnetka', R.name, 'V redu'); if (n != null) { R.name = n; updRec(); } };
 $('#rec-more').onclick = () => menu([
+  { t: 'Pomoč: kaj kje je', fn: helpDlg },
   { t: syOn() ? 'Profil (' + SY.st.email + ')' : 'Prijava / profil', fn: accountDlg },
   { t: 'Nastavitve', fn: settingsDlg },
   ...(R.state !== 'idle' ? [{ t: 'Zavrži posnetek', cls: 'danger', fn: async () => { if (await confirmD('Zavrži posnetek', 'Posnetek bo izgubljen.', 'Zavrži')) { recReset(); go('#list', true); } } }] : [])
@@ -2096,6 +2161,7 @@ async function geminiCall(parts, o) {
   if (o.json) body.generationConfig.responseMimeType = 'application/json';
   if (o.sys) body.systemInstruction = { parts: [{ text: o.sys }] };
   if (o.tools) body.tools = o.tools.map(t => Object.assign({}, t));
+  if (o.minimal) { body.generationConfig = {}; delete body.systemInstruction; delete body.tools; if (o.sys && body.contents[0] && body.contents[0].parts) body.contents[0].parts.unshift({ text: o.sys + '\n\n' }); }   // skrajna rešitev: čisto preprosta zahteva
   const pref = S.gpref === 'fast' ? ['gemini-flash-lite-latest'] : S.gpref === 'pro' ? ['gemini-pro-latest'] : [];
   const models = (o.models || [...pref, S.gmodel, ...(await aiCands(!!o.fast, !!o.tools))]).filter((m, i, a) => m && a.indexOf(m) === i);
   let last, think = !!o.fast;     // fast: kratka opravila brez dolgega »razmišljanja« (hitrejši odgovor)
@@ -2168,6 +2234,7 @@ async function geminiCall(parts, o) {
       ? 'Dnevna brezplačna omejitev Googla je porabljena za vse modele (' + qinfo.map(q => q.model.replace(/^gemini-/, '')).join(', ') + '). Poskusi jutri ali preveri kvote v Google AI Studio.'
       : 'Google omejuje brezplačno uporabo na število zahtev v minuti in dnevu. Počakaj približno ' + w + ' s in poskusi znova.', 'quota');
   }
+  if (last && last.code === 'api' && !o.minimal && !o.tools) return geminiCall(parts, Object.assign({}, o, { minimal: true, models: models.slice(0, 3) }));   // vsi modeli so zavrnili zahtevo: poskusi brez dodatnih nastavitev
   throw last || new AIError('Gemini modela ni mogoče uporabiti.', 'model');
 }
 function parseJsonLoose(t) {
@@ -2397,7 +2464,7 @@ async function renderNotes() {
 }
 $('#notes-search').onclick = () => { const q = $('#notes-q'); q.hidden = !q.hidden; if (!q.hidden) q.focus(); else { q.value = ''; FS.nq = ''; renderNotes(); } };
 $('#notes-q').oninput = e => { FS.nq = e.target.value.trim(); renderNotes(); };
-$('#notes-more').onclick = () => menu([{ t: 'Nastavitve', fn: settingsDlg }, { t: syOn() ? 'Profil (' + SY.st.email + ')' : 'Prijava / profil', fn: accountDlg }, { t: 'Varnostna kopija zapiskov', fn: backupDlg }]);
+$('#notes-more').onclick = () => menu([{ t: 'Nastavitve', fn: settingsDlg }, { t: 'Pomoč: kaj kje je', fn: helpDlg }, { t: syOn() ? 'Profil (' + SY.st.email + ')' : 'Prijava / profil', fn: accountDlg }, { t: 'Varnostna kopija zapiskov', fn: backupDlg }]);
 $('#notes-add').onclick = () => menu([
   { t: 'Prazen zapisek', fn: newBlankNote },
   { t: 'Iz posnetka (govor → zapiski)', fn: pickRecForNote },
@@ -2603,6 +2670,7 @@ function settingsDlg() {
     { t: 'Predmeti', s: S.subjects.length ? S.subjects.join(', ') : 'Razvrščanje posnetkov in zapiskov', fn: subjectsDlg },
     { t: 'Profil in sinhronizacija', s: syOn() ? SY.st.email + ' · ' + syStatus() : 'Isti zapiski in Gemini ključ na vseh napravah', fn: accountDlg },
     { t: 'Varnostna kopija zapiskov', s: 'Izvoz in uvoz', fn: backupDlg },
+    { t: 'Pomoč: kaj kje je', s: 'kratka navodila', fn: helpDlg },
     { t: 'O aplikaciji in zasebnosti', fn: aboutDlg }
   ]);
 }
@@ -3234,6 +3302,7 @@ $('#ai-more').onclick = () => menu([
   { t: 'Izberi vir (zapisek)', fn: aiSrcDlg },
   { t: 'Način pogovora', fn: aiModeDlg },
   { t: 'Glasovni pogovor', fn: liveStart },
+  { t: 'Pomoč: kaj kje je', fn: helpDlg },
   { t: syOn() ? 'Profil (' + SY.st.email + ')' : 'Prijava / profil', fn: accountDlg },
   { t: 'Nastavitve AI', fn: aiSettings }
 ]);
@@ -3556,7 +3625,7 @@ function syStatus() {
   const d = new Date(SY.st.last);
   return 'Sinhronizirano ob ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
 }
-function syUi() { const e = $('#sy-stat'); if (e) e.textContent = syStatus(); }
+let syUi = function () { const e = $('#sy-stat'); if (e) e.textContent = syStatus(); };
 
 /* ---------- prijava, ustvarjanje profila, odjava ---------- */
 async function syAuth(mode, email, pw) {
@@ -3573,7 +3642,7 @@ async function syAuth(mode, email, pw) {
   sySave();
   await syncNow(true);   // morebitna napaka sinhronizacije se vidi v stanju; prijava je uspela
 }
-function syLogout() { clearTimeout(SY.timer); SY.st = null; try { localStorage.removeItem('snem_sync'); } catch (e) { } }
+let syLogout = function () { clearTimeout(SY.timer); SY.st = null; try { localStorage.removeItem('snem_sync'); } catch (e) { } };
 async function syChangePw(pw) {
   if (pw.length < 8) throw new SyncError('Geslo naj ima vsaj 8 znakov.', 'val');
   await sbFetch('/auth/v1/user', { method: 'PUT', body: { password: pw } });
@@ -3584,7 +3653,7 @@ async function syChangePw(pw) {
 }
 
 /* ---------- zaslon »Profil« ---------- */
-function accountDlg() {
+function accountDlg(mode) {
   const w = document.createElement('div'), g = s => $(s, w);
   const msg = (t, bad) => { const m = g('#sy-msg'); if (m) { m.textContent = t || ''; m.style.color = bad ? '#b3261e' : ''; } };
   const busy = (on, ids) => ids.forEach(i => { const b = g(i); if (b) b.disabled = on; });
@@ -3598,6 +3667,7 @@ function accountDlg() {
     <label class="l">Geslo (vsaj 8 znakov)</label><input class="txt" id="sy-p" type="password" autocomplete="current-password">
     <div id="sy-msg" class="hint" style="text-align:left;padding:8px 0;min-height:18px"></div>
     <div class="row2"><button class="sbtn acc" id="sy-in">Prijava</button><button class="sbtn" id="sy-up">Ustvari profil</button></div>
+    <div class="benef"><b>Kaj dobiš s profilom</b><ul><li>Isti zapiski, kartice in pogovori z AI na telefonu in računalniku</li><li>Gemini ključ vpišeš samo enkrat, na drugi napravi je že vnesen</li><li>Varnostna kopija zapiskov v oblaku, če zamenjaš ali izgubiš telefon</li><li>Samodejno usklajevanje: napišeš na računalniku, vidiš na telefonu</li><li>Brezplačno, brez reklam</li></ul></div>
     <p class="hint" style="text-align:left;padding:10px 0 0">Posnetki zvoka se ne prenašajo (ostanejo v napravi). Zapiski so shranjeni na strežniku Supabase, Gemini ključ pa je šifriran z geslom, ki ga ne poznamo. Če geslo pozabiš, zapiski v napravah ostanejo in lahko ustvariš nov profil.</p>`;
     dlg('Profil', w, [{ t: 'Zapri' }]);
     const go1 = async mode => {
@@ -3609,7 +3679,8 @@ function accountDlg() {
       } catch (e) { msg(e.message || 'Napaka', e.code !== 'confirm'); busy(false, ['#sy-in', '#sy-up']); }
     };
     g('#sy-in').onclick = () => go1('in'); g('#sy-up').onclick = () => go1('up');
-    g('#sy-p').onkeydown = e => { if (e.key === 'Enter') go1('in'); };
+    g('#sy-p').onkeydown = e => { if (e.key === 'Enter') go1(mode === 'up' ? 'up' : 'in'); };
+    setTimeout(() => { const e = g('#sy-e'); if (e) e.focus(); }, 80);
     return;
   }
   w.innerHTML = `<p><b></b><br><span class="hint" style="padding:0">Prijavljen. Zapiski, kartice, pogovori in Gemini ključ se samodejno prenašajo med tvojimi napravami.</span></p>
@@ -3642,6 +3713,73 @@ function accountDlg() {
 window.addEventListener('online', () => syncSoon(1500));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSoon(1200); });
 setInterval(() => { if (!document.hidden && syOn() && !SY.busy) syncNow(); }, 120000);
+
+/* ================= prijazen začetek: profil na vidnem mestu, pomoč, hitri gumbi ================= */
+const PROMO_LIST = ['Isti zapiski, kartice in pogovori z AI na telefonu in računalniku', 'Gemini ključ vpišeš samo enkrat, drugje je že vnesen', 'Varnostna kopija zapiskov v oblaku, če zamenjaš ali izgubiš telefon', 'Brezplačno in brez reklam'];
+function updProf() {
+  const on = syOn();
+  $$('[data-prof]').forEach(b => {
+    b.classList.toggle('in', on);
+    const t = on ? 'Profil: ' + SY.st.email : 'Prijava / profil'; b.setAttribute('aria-label', t); b.title = t;
+    b.onclick = () => accountDlg();
+  });
+}
+function promoRender() {
+  $$('[data-promo]').forEach(e => {
+    const home = e.hasAttribute('data-home');
+    if (!syCfg()) { e.hidden = true; return; }
+    if (syOn()) {
+      if (!home) { e.hidden = true; return; }
+      e.hidden = false; e.className = 'promo in';
+      e.innerHTML = '<p class="pin"><b></b><br><span class="hint" style="padding:0"></span></p><div class="prow"><button class="sbtn" data-p="sync">Sinhroniziraj zdaj</button><button class="sbtn" data-p="acc">Moj profil</button></div>';
+      $('b', e).textContent = 'Prijavljen: ' + SY.st.email; $('span', e).textContent = syStatus();
+    } else {
+      if (!home && S.promoOff) { e.hidden = true; return; }
+      e.hidden = false; e.className = 'promo';
+      e.innerHTML = '<b class="pt">Ustvari brezplačen profil</b><ul>' + PROMO_LIST.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul><div class="prow"><button class="sbtn acc" data-p="in">Prijava</button><button class="sbtn" data-p="up">Ustvari profil</button></div>' + (home ? '' : '<button class="px" data-p="x" aria-label="Skrij">×</button>');
+    }
+    e.onclick = ev => {
+      const b = ev.target.closest && ev.target.closest('button'); if (!b) return; const k = b.dataset.p;
+      if (k === 'x') { S.promoOff = true; saveS(); promoRender(); }
+      else if (k === 'sync') { b.disabled = true; syncNow(true).then(() => { promoRender(); toast(SY.err || 'Sinhronizirano.', 2600); }); }
+      else accountDlg(k === 'up' ? 'up' : undefined);
+    };
+  });
+}
+(function () { const o = syUi; syUi = function () { o(); try { updProf(); promoRender(); } catch (e) { } }; })();
+const syLogout0 = syLogout; syLogout = function () { syLogout0(); try { updProf(); promoRender(); } catch (e) { } };
+
+/* ---------- pomoč ---------- */
+function helpDlg() {
+  const w = document.createElement('div'); w.className = 'helpd';
+  w.innerHTML = `
+  <h3>Snemanje</h3><p>Zavihek <b>Posnetki</b> → rdeči gumb. Nad uro izbereš, kaj snemaš: <b>Mikrofon</b> (govor v prostoru), <b>Zvok računalnika</b> (Zoom, seminar, video) ali <b>Oboje</b>.</p>
+  <h3>Zvok računalnika (Chrome ali Edge)</h3><ol><li>Izberi »Zvok računalnika« in pritisni rdeči gumb.</li><li>V oknu izberi zavihek ali <b>cel zaslon</b>. Za Zoom izberi cel zaslon.</li><li>Vklopi <b>»Deli zvok«</b> in potrdi.</li></ol><p>Med snemanjem se prikaže majhno okno »Snemam zvok zaslona«, da veš, da deluje.</p>
+  <h3>Zvok telefona</h3><p>Posname videe in spletna predavanja v drugih aplikacijah. Zvoka klicev (Zoom, WhatsApp) Android ne dovoli. Zoom zato snemaj na računalniku.</p>
+  <h3>Zapiski</h3><p>Odpri posnetek → Več → <b>Naredi zapiske (AI)</b>. Zapiske lahko narediš tudi iz fotografij strani ali ročno. Iz zapiskov nastanejo kartice za učenje, izvoziš jih v Word.</p>
+  <h3>AI učitelj</h3><p>Postavljaj vprašanja, izberi zapisek kot vir, vklopi <b>Splet</b> za aktualne odgovore ali tapni mikrofon in govori. Potrebuješ brezplačen Gemini ključ (Nastavitve → Umetna inteligenca).</p>
+  <h3>Profil</h3><p>Ikona osebe zgoraj: z njo prenesi zapiske, kartice, pogovore in Gemini ključ na vse svoje naprave. Posnetki zvoka ostanejo v napravi.</p>
+  <h3>Bližnjice (računalnik)</h3><p><kbd>R</kbd> snemanje · <kbd>N</kbd> nov zapisek · <kbd>Preslednica</kbd> predvajaj ali snemaj · <kbd>Esc</kbd> nazaj</p>`;
+  dlg('Pomoč: kaj kje je', w, [{ t: 'Zapri' }]);
+}
+
+/* ---------- začetni zaslon (računalnik) ---------- */
+function screenTip() {
+  const w = document.createElement('div');
+  w.innerHTML = '<p><b>Tako posnameš zvok računalnika:</b></p><ol class="steps"><li>Pritisni <b>Začni</b>.</li><li>V oknu Chroma izberi zavihek ali <b>cel zaslon</b> (za Zoom izberi cel zaslon).</li><li>Vklopi <b>»Deli zvok«</b> in potrdi.</li></ol><p class="hint" style="text-align:left;padding:0">Med snemanjem ostane majhno okno »Snemam zvok zaslona«, da veš, da deluje.</p><label class="chk"><input type="checkbox" id="tip-off"> <span>Ne pokaži več</span></label>';
+  dlg('Zvok računalnika', w, [{ t: 'Prekliči' }, { t: 'Začni', fn: () => { if ($('#tip-off', w).checked) { S.scrTipOff = true; saveS(); } recMain(); } }]);
+}
+function homeScreen() {
+  if (!SCREEN_OK()) { dlg('Zvok računalnika', '<p>Ta brskalnik ne omogoča snemanja zvoka zaslona. Uporabi Chrome ali Edge na računalniku.</p>', [{ t: 'V redu' }]); return; }
+  S.recSrc = 'screen'; saveS(); go('#rec');
+  if (!window.Android && !S.scrTipOff) setTimeout(screenTip, 50);
+}
+$('#home-rec').onclick = () => { S.recSrc = 'mic'; saveS(); go('#rec'); };
+$('#home-scr').onclick = homeScreen;
+$('#home-ai').onclick = () => go('#ai');
+$('#home-help').onclick = helpDlg;
+if (window.Android) { const n = $('.scrn'), t = $('.scrs'); if (n) n.textContent = 'Zvok telefona'; if (t) t.textContent = 'video, predavanje'; }
+updProf(); promoRender();
 
 </script>
 </body>

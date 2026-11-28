@@ -30,6 +30,8 @@ async def main():
             if mode == 'think400' and b'thinkingConfig' in (route.request.post_data_buffer or b''):
                 think_seen.append((model, 'thinkingLevel' in route.request.post_data, 'thinkingBudget' in route.request.post_data))
                 return await route.fulfill(status=400, content_type='application/json', body=json.dumps({'error': {'code': 400, 'message': 'Request contains an invalid argument.', 'status': 'INVALID_ARGUMENT'}}))
+            if mode == 'fussy400' and (b'thinkingConfig' in (route.request.post_data_buffer or b'') or b'systemInstruction' in (route.request.post_data_buffer or b'') or b'temperature' in (route.request.post_data_buffer or b'')):
+                return await route.fulfill(status=400, content_type='application/json', body=json.dumps({'error': {'code': 400, 'message': 'Request contains an invalid argument.', 'status': 'INVALID_ARGUMENT'}}))
             if mode == 'bad400' and model == FAST1: return await route.fulfill(status=400, content_type='application/json', body=json.dumps({'error': {'code': 400, 'message': 'Request contains an invalid argument.', 'status': 'INVALID_ARGUMENT'}}))
             if mode == 'hang': return await (asyncio.sleep(30) if model == FAST1 else ok_())
             if mode == 'daily-first': return await (q(True) if model == FAST1 else ok_())
@@ -88,6 +90,10 @@ async def main():
         plan['mode'] = 'bad400'; calls.clear()
         r = await pg.evaluate("aiCall([{text:'x'}], {fast:true})")
         ok('other 400 from a model: next model is tried', r == 'Odgovor od gemini-3.8-flash' and calls[0] == FAST1, (r, calls))
+        await pg.evaluate("GNOTHINK.clear()")
+        plan['mode'] = 'fussy400'; calls.clear()
+        r = await pg.evaluate("aiCall([{text:'x'}], {fast:true, sys:'Si učitelj.', temp:0.4})")
+        ok('all models reject settings: last-resort plain request works', r.startswith('Odgovor od '), (r, calls))
         await pg.evaluate("GNOTHINK.clear()")
         # 5d) seznam ni dosegljiv -> rezervni modeli
         await pg.evaluate("gDisc = null; localStorage.removeItem('snem_models')"); lists['fail'] = True; plan['mode'] = 'ok'; calls.clear()

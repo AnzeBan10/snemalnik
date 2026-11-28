@@ -139,6 +139,7 @@ $('#list-more').onclick = () => menu([
   { t: 'Razvrsti: najstarejši', fn: () => { S.sort = 'old'; saveS(); renderList(); } },
   { t: 'Razvrsti: po imenu', fn: () => { S.sort = 'name'; saveS(); renderList(); } },
   { t: 'Uvozi zvočno datoteko', fn: importAudio },
+  { t: 'Pomoč: kaj kje je', fn: helpDlg },
   { t: syOn() ? 'Profil (' + SY.st.email + ')' : 'Prijava / profil', fn: accountDlg },
   { t: 'Nastavitve', fn: settingsDlg }
 ]);
@@ -173,10 +174,10 @@ function updRec() {
   else if (st === 'rec') h = Cap.kind === 'mic' ? 'Snemam …' : '● Snemam zvok zaslona …';
   else h = R.pos < R.pcm.dur - 0.05 ? `Snemanje se bo nadaljevalo od ${fmt(R.pos, true)}. Kar je po tem, se zamenja.` : 'Premor. Če si se zmotil, povleci valovanje nazaj ali tapni »5 s nazaj«.';
   $('#rec-hint').textContent = h;
-  const sr = $('#rec-src'); sr.style.display = st === 'idle' ? 'flex' : 'none';
-  $$('#rec-src .chip').forEach(b => b.classList.toggle('on', b.dataset.s === S.recSrc));
-  const sh = $('#rec-srchint'); sh.style.display = st === 'idle' && S.recSrc !== 'mic' ? 'block' : 'none';
-  sh.textContent = NATSCREEN() ? 'Posname zvok videov, spletnih predavanj in drugih aplikacij. Zvoka klicev (Zoom, WhatsApp) Android ne dovoli. Ob začetku potrdi dovoljenje.' + (S.recSrc === 'both' ? ' Zraven se posname še tvoj mikrofon.' : '')
+  const sr = $('#rec-src'); sr.style.display = st === 'idle' ? 'grid' : 'none';
+  $$('#rec-src .chip').forEach(b => { b.classList.toggle('on', b.dataset.s === S.recSrc); b.classList.toggle('off', b.dataset.s !== 'mic' && !SCREEN_OK()); });
+  const sh = $('#rec-srchint'); sh.style.display = st === 'idle' ? 'block' : 'none';
+  sh.textContent = S.recSrc === 'mic' ? 'Posname tvoj glas iz mikrofona. Za Zoom ali video izberi »' + (window.Android ? 'Zvok telefona' : 'Zvok računalnika') + '«.' : NATSCREEN() ? 'Posname zvok videov, spletnih predavanj in drugih aplikacij. Zvoka klicev (Zoom, WhatsApp) Android ne dovoli. Ob začetku potrdi dovoljenje.' + (S.recSrc === 'both' ? ' Zraven se posname še tvoj mikrofon.' : '')
     : 'Ob začetku izberi zaslon ali zavihek in označi »Deli zvok«. Za Zoom izberi »Cel zaslon« ali zavihek s predavanjem.' + (S.recSrc === 'both' ? ' Zraven se posname še tvoj mikrofon.' : '');
   audioUI();
 }
@@ -233,6 +234,7 @@ $('#rec-right').onclick = () => { if (R.state === 'idle') go('#list', true); els
 $('#rec-back').onclick = () => { if (R.state === 'idle') back('#list'); else guardRec(); };
 $('#rec-name').onclick = async () => { if (R.state === 'idle') return; const n = await promptD('Ime posnetka', R.name, 'V redu'); if (n != null) { R.name = n; updRec(); } };
 $('#rec-more').onclick = () => menu([
+  { t: 'Pomoč: kaj kje je', fn: helpDlg },
   { t: syOn() ? 'Profil (' + SY.st.email + ')' : 'Prijava / profil', fn: accountDlg },
   { t: 'Nastavitve', fn: settingsDlg },
   ...(R.state !== 'idle' ? [{ t: 'Zavrži posnetek', cls: 'danger', fn: async () => { if (await confirmD('Zavrži posnetek', 'Posnetek bo izgubljen.', 'Zavrži')) { recReset(); go('#list', true); } } }] : [])

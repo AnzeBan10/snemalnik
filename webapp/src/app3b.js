@@ -138,6 +138,7 @@ async function geminiCall(parts, o) {
   if (o.json) body.generationConfig.responseMimeType = 'application/json';
   if (o.sys) body.systemInstruction = { parts: [{ text: o.sys }] };
   if (o.tools) body.tools = o.tools.map(t => Object.assign({}, t));
+  if (o.minimal) { body.generationConfig = {}; delete body.systemInstruction; delete body.tools; if (o.sys && body.contents[0] && body.contents[0].parts) body.contents[0].parts.unshift({ text: o.sys + '\n\n' }); }   // skrajna rešitev: čisto preprosta zahteva
   const pref = S.gpref === 'fast' ? ['gemini-flash-lite-latest'] : S.gpref === 'pro' ? ['gemini-pro-latest'] : [];
   const models = (o.models || [...pref, S.gmodel, ...(await aiCands(!!o.fast, !!o.tools))]).filter((m, i, a) => m && a.indexOf(m) === i);
   let last, think = !!o.fast;     // fast: kratka opravila brez dolgega »razmišljanja« (hitrejši odgovor)
@@ -210,6 +211,7 @@ async function geminiCall(parts, o) {
       ? 'Dnevna brezplačna omejitev Googla je porabljena za vse modele (' + qinfo.map(q => q.model.replace(/^gemini-/, '')).join(', ') + '). Poskusi jutri ali preveri kvote v Google AI Studio.'
       : 'Google omejuje brezplačno uporabo na število zahtev v minuti in dnevu. Počakaj približno ' + w + ' s in poskusi znova.', 'quota');
   }
+  if (last && last.code === 'api' && !o.minimal && !o.tools) return geminiCall(parts, Object.assign({}, o, { minimal: true, models: models.slice(0, 3) }));   // vsi modeli so zavrnili zahtevo: poskusi brez dodatnih nastavitev
   throw last || new AIError('Gemini modela ni mogoče uporabiti.', 'model');
 }
 function parseJsonLoose(t) {
