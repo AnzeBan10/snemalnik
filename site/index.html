@@ -2425,24 +2425,27 @@ async function noteFromRec(meta) {
 }
 
 /* fotografije -> zapiski */
-async function imgPrep(blob) {
+async function imgPrep(blob, side = 1800, q = 0.85, tside = 1000) {
   let bmp;
   try { bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' }); }
   catch (e) { bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('Slike ni mogoče odpreti.')); im.src = URL.createObjectURL(blob); }); }
   const W = bmp.width || bmp.naturalWidth, H = bmp.height || bmp.naturalHeight;
   const mk = (side, q) => { const k = Math.min(1, side / Math.max(W, H)), cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k); cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', q); };
-  const big = mk(1800, 0.85), small = mk(1000, 0.7);
+  const big = mk(side, q), small = mk(tside, 0.7);
   try { bmp.close && bmp.close(); } catch (e) { }
   return { b64: big.split(',')[1], thumb: small };
 }
 async function noteFromImages(blobs) {
   if (!aiProv(false)) { aiSetupDlg('Za pretvorbo fotografij v zapiske potrebuješ brezplačen Google (Gemini) ključ.'); return; }
-  if (blobs.length > 10) { toast('Uporabljenih bo prvih 10 strani.'); blobs = blobs.slice(0, 10); }
+  if (blobs.length > 20) { toast('Uporabljenih bo prvih 20 strani.'); blobs = blobs.slice(0, 20); }
   const o = await styleDlg({ title: 'Zapiski iz fotografij (' + pl(blobs.length, 'stran', 'strani', 'strani', 'strani') + ')', subject: FS.note });
   if (!o) return;
   const ui = busy('Pripravljam slike …');
   try {
-    const pr = []; for (const b of blobs) pr.push(await imgPrep(b));
+    /* Gemini sprejme največ približno 20 MB na zahtevo: pri več straneh slike zmanjšamo, po potrebi še enkrat */
+    const many = blobs.length > 8; let pr = [];
+    for (const b of blobs) pr.push(await imgPrep(b, many ? 1500 : 1800, many ? 0.78 : 0.85, many ? 800 : 1000));
+    if (pr.reduce((a, x) => a + x.b64.length, 0) > 14e6) { pr = []; ui.set('Zmanjšujem slike …'); for (const b of blobs) pr.push(await imgPrep(b, 1200, 0.68, 700)); }
     ui.set('Berem in urejam zapiske …');
     const md = await aiNotes({ ...o, imgs: pr.map(p => p.b64), signal: ui.signal });
     const n = newNote({ title: titleOf(md) || 'Zapiski s fotografij', subject: o.subject, md, imgs: pr.map(p => p.thumb) });
