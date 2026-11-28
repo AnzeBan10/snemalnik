@@ -375,6 +375,13 @@ async function imgPrep(blob, side = 1800, q = 0.85, tside = 1000) {
   try { bmp.close && bmp.close(); } catch (e) { }
   return { b64: big.split(',')[1], thumb: small };
 }
+/* Gemini sprejme največ približno 20 MB na zahtevo: pri več straneh slike zmanjšamo, po potrebi še enkrat */
+async function imgPrepMany(blobs, ui) {
+  const many = blobs.length > 8; let pr = [];
+  for (const b of blobs) pr.push(await imgPrep(b, many ? 1500 : 1800, many ? 0.78 : 0.85, many ? 800 : 1000));
+  if (pr.reduce((a, x) => a + x.b64.length, 0) > 14e6) { pr = []; ui.set('Zmanjšujem slike …'); for (const b of blobs) pr.push(await imgPrep(b, 1200, 0.68, 700)); }
+  return pr;
+}
 async function noteFromImages(blobs) {
   if (!aiProv(false)) { aiSetupDlg('Za pretvorbo fotografij v zapiske potrebuješ brezplačen Google (Gemini) ključ.'); return; }
   if (blobs.length > 20) { toast('Uporabljenih bo prvih 20 strani.'); blobs = blobs.slice(0, 20); }
@@ -382,10 +389,7 @@ async function noteFromImages(blobs) {
   if (!o) return;
   const ui = busy('Pripravljam slike …');
   try {
-    /* Gemini sprejme največ približno 20 MB na zahtevo: pri več straneh slike zmanjšamo, po potrebi še enkrat */
-    const many = blobs.length > 8; let pr = [];
-    for (const b of blobs) pr.push(await imgPrep(b, many ? 1500 : 1800, many ? 0.78 : 0.85, many ? 800 : 1000));
-    if (pr.reduce((a, x) => a + x.b64.length, 0) > 14e6) { pr = []; ui.set('Zmanjšujem slike …'); for (const b of blobs) pr.push(await imgPrep(b, 1200, 0.68, 700)); }
+    const pr = await imgPrepMany(blobs, ui);
     ui.set('Berem in urejam zapiske …');
     const md = await aiNotes({ ...o, imgs: pr.map(p => p.b64), signal: ui.signal });
     const n = newNote({ title: titleOf(md) || 'Zapiski s fotografij', subject: o.subject, md, imgs: pr.map(p => p.thumb) });

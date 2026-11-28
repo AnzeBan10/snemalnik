@@ -2435,6 +2435,13 @@ async function imgPrep(blob, side = 1800, q = 0.85, tside = 1000) {
   try { bmp.close && bmp.close(); } catch (e) { }
   return { b64: big.split(',')[1], thumb: small };
 }
+/* Gemini sprejme največ približno 20 MB na zahtevo: pri več straneh slike zmanjšamo, po potrebi še enkrat */
+async function imgPrepMany(blobs, ui) {
+  const many = blobs.length > 8; let pr = [];
+  for (const b of blobs) pr.push(await imgPrep(b, many ? 1500 : 1800, many ? 0.78 : 0.85, many ? 800 : 1000));
+  if (pr.reduce((a, x) => a + x.b64.length, 0) > 14e6) { pr = []; ui.set('Zmanjšujem slike …'); for (const b of blobs) pr.push(await imgPrep(b, 1200, 0.68, 700)); }
+  return pr;
+}
 async function noteFromImages(blobs) {
   if (!aiProv(false)) { aiSetupDlg('Za pretvorbo fotografij v zapiske potrebuješ brezplačen Google (Gemini) ključ.'); return; }
   if (blobs.length > 20) { toast('Uporabljenih bo prvih 20 strani.'); blobs = blobs.slice(0, 20); }
@@ -2442,10 +2449,7 @@ async function noteFromImages(blobs) {
   if (!o) return;
   const ui = busy('Pripravljam slike …');
   try {
-    /* Gemini sprejme največ približno 20 MB na zahtevo: pri več straneh slike zmanjšamo, po potrebi še enkrat */
-    const many = blobs.length > 8; let pr = [];
-    for (const b of blobs) pr.push(await imgPrep(b, many ? 1500 : 1800, many ? 0.78 : 0.85, many ? 800 : 1000));
-    if (pr.reduce((a, x) => a + x.b64.length, 0) > 14e6) { pr = []; ui.set('Zmanjšujem slike …'); for (const b of blobs) pr.push(await imgPrep(b, 1200, 0.68, 700)); }
+    const pr = await imgPrepMany(blobs, ui);
     ui.set('Berem in urejam zapiske …');
     const md = await aiNotes({ ...o, imgs: pr.map(p => p.b64), signal: ui.signal });
     const n = newNote({ title: titleOf(md) || 'Zapiski s fotografij', subject: o.subject, md, imgs: pr.map(p => p.thumb) });
@@ -2575,6 +2579,7 @@ function renderNote() {
   } else if (N.view === 'cards') renderCardsList(body);
   else { const w = document.createElement('div'); w.className = 'imgs'; n.imgs.forEach(u => { const im = document.createElement('img'); im.src = u; w.append(im); }); body.append(w); }
   if (N.view === 'notes' && !N.edit && n.md) { try { narrMount(body); } catch (e) { } }
+  if (N.view === 'notes' && !N.edit && n.md) { const ab = document.createElement('button'); ab.className = 'sbtn wide'; ab.id = 'nt-addmat'; ab.style.marginTop = '14px'; ab.innerHTML = ic('plus') + ' Dodaj gradivo temu zapisku'; ab.onclick = addMatMenu; body.append(ab); }
   updTts();
 }
 $('#nt-back').onclick = () => back('#notes');
@@ -2607,7 +2612,7 @@ $$('#nt-tools button').forEach(b => { b.onmousedown = e => e.preventDefault(); b
 /* AI nad zapiskom */
 function aiGuard() { if (!aiProv()) { aiSetupDlg('Za to potrebuješ brezplačen Google (Gemini) ključ.'); return false; } return true; }
 $('#nt-ai').onclick = () => {
-  if (!aiGuard()) return; const n = N.note, it = [];
+  if (!aiGuard()) return; const n = N.note, it = [{ t: 'Dodaj gradivo (slike, posnetek, besedilo)', fn: addMatMenu }];
   if (n.transcript) it.push({ t: 'Naredi zapiske iz prepisa', fn: redoFromTranscript });
   it.push({ t: 'Naredi kartice za učenje', fn: genCards });
   if (n.md) {
@@ -3824,6 +3829,7 @@ function helpDlg() {
   <h3>Zvok telefona</h3><p>Posname videe in spletna predavanja v drugih aplikacijah. Zvoka klicev (Zoom, WhatsApp) Android ne dovoli. Zoom zato snemaj na računalniku.</p>
   <h3>Zapiski</h3><p>Odpri posnetek → Več → <b>Naredi zapiske (AI)</b>. Zapiske lahko narediš tudi iz fotografij strani ali ročno. Iz zapiskov nastanejo kartice za učenje, izvoziš jih v Word.</p>
   <h3>AI učitelj</h3><p>Postavljaj vprašanja, izberi zapisek kot vir, vklopi <b>Splet</b> za aktualne odgovore ali tapni mikrofon in govori. Potrebuješ brezplačen Gemini ključ (Nastavitve → Umetna inteligenca).</p>
+  <h3>Dodaj gradivo k zapisku</h3><p>V zapisku tapni »Dodaj gradivo«: dodaš lahko nove fotografije, posnetek ali besedilo. AI jih vključi v obstoječe zapiske ali doda na konec. Če ti ni všeč, tapni ✨ AI → Razveljavi.</p>
   <h3>Zvočna verzija zapiskov</h3><p>Ko so zapiski narejeni, aplikacija sama pripravi eno tekočo zvočno datoteko. V zapisku jo najdeš na vrhu: pritisni predvajaj, premikaj drsnik, spremeni hitrost ali jo shrani. Zapiski se zanjo prej preoblikujejo v lep govorjeni jezik.</p>
   <h3>Branje na glas</h3><p>Aplikacija ima vgrajen slovenski glas, ki dela brez interneta in ni omejen. Nič ni treba nameščati. Ob prvi uporabi se pripravi nekaj sekund. Izbereš lahko tudi Googlov glas ali glas naprave: Nastavitve → Umetna inteligenca.</p>
   <h3>Profil</h3><p>Ikona osebe zgoraj: z njo prenesi zapiske, kartice, pogovore in Gemini ključ na vse svoje naprave. Posnetki zvoka ostanejo v napravi.</p>
@@ -4284,6 +4290,75 @@ function narrUi(light) {
     (NARR.err && NARR.err.id === id ? '<div class="nr-err">Priprava ni uspela: ' + esc(NARR.err.msg) + '</div>' : '');
   const ai = $('#nr-ai', bar); if (ai) ai.onchange = () => { S.narrAi = ai.checked; saveS(); };
   $('#nr-make', bar).onclick = () => narrQueue(id, { ai: S.narrAi !== false && hasKey });
+}
+
+/* ================= Dodaj gradivo obstoječemu zapisku (slike, posnetek, besedilo) ================= */
+const AM_RULES = 'Spodaj so OBSTOJEČI ZAPISKI v Markdownu in NOVO GRADIVO. Zapiske dopolni z novim gradivom.\nPravila:\n- Ohrani vse obstoječe zapiske in njihovo obliko; ničesar ne briši in ne skrajšuj.\n- Novo vsebino vključi na ustrezna mesta (pod obstoječe podnaslove) ali jo dodaj v nov razdelek, če se ne ujema. Ničesar ne podvajaj.\n- Ničesar ne izmišljaj. Če so v zapiskih povzetek, ključni pojmi ali vprašanja za ponavljanje, jih posodobi tako, da zajamejo tudi novo gradivo.\n- Vrni CELOTNE zapiske v Markdownu (začni z naslovom #), brez uvoda in komentarjev.';
+function addMatMenu() {
+  if (!aiGuard()) return;
+  listDlg('Dodaj gradivo', [
+    { t: 'Fotografiraj strani', s: 'nove strani zapiskov', fn: () => camOpen(f => addMat({ imgs: f })) },
+    { t: 'Fotografije iz galerije', s: 'do 20 slik', fn: async () => { const f = await pickFile('image/*', true); if (f.length) addMat({ imgs: f }); } },
+    { t: 'Posnetek (govor)', s: 'izbereš med svojimi posnetki', fn: addMatRec },
+    { t: 'Prilepi besedilo', s: 'npr. iz učbenika ali spletne strani', fn: addMatText }
+  ], 'Prekliči');
+}
+async function addMatRec() {
+  const all = (await DB.all()).sort((a, b) => b.created - a.created);
+  if (!all.length) { toast('Najprej posnemi kaj v zavihku Posnetki.'); return; }
+  listDlg('Izberi posnetek', all.slice(0, 40).map(m => ({ t: m.name, s: dstr(m.created) + ' · ' + fmt(m.dur, false) + (m.tr ? ' · prepisano' : ''), fn: () => addMat({ rec: m }) })), 'Prekliči');
+}
+function addMatText() {
+  const ta = document.createElement('textarea'); ta.className = 'txt'; ta.id = 'am-ta'; ta.rows = 8; ta.placeholder = 'Prilepi besedilo, ki naj se doda zapisku …';
+  dlg('Prilepi besedilo', ta, [{ t: 'Prekliči' }, { t: 'Naprej', fn: () => { const v = ta.value.trim(); if (v.length < 10) { toast('Besedilo je prekratko.'); return; } addMat({ text: v }); } }]);
+  setTimeout(() => ta.focus(), 80);
+}
+function addMatDlg(title) {
+  return new Promise(res => {
+    const w = document.createElement('div');
+    w.innerHTML = `<label class="l">Kako dodam?</label><select class="txt" id="am-mode"><option value="merge">Dopolni zapiske (AI združi staro in novo)</option><option value="append">Dodaj na konec kot nov del</option></select>
+      <label class="l">Dodatno navodilo (neobvezno)</label><input class="txt" id="am-extra" placeholder="npr. to je iz druge ure">
+      <p class="hint" style="text-align:left;padding:10px 0 0">Gradivo in zapiski se pošljejo Googlu (Gemini). Ne pošiljaj občutljivih podatkov. Če ti rezultat ni všeč: ✨ AI → Razveljavi.</p>`;
+    dlg(title, w, [{ t: 'Prekliči', fn: () => res(null) }, { t: 'Dodaj', fn: () => res({ mode: $('#am-mode', w).value, extra: $('#am-extra', w).value.trim() }) }], { onCancel: () => res(null) });
+  });
+}
+async function addMat(src) {
+  const n = N.note; if (!n || !aiGuard()) return;
+  let imgsIn = src.imgs;
+  if (imgsIn && imgsIn.length > 20) { toast('Uporabljenih bo prvih 20 strani.'); imgsIn = imgsIn.slice(0, 20); }
+  const o = await addMatDlg(src.imgs ? 'Dodaj ' + pl(imgsIn.length, 'stran', 'strani', 'strani', 'strani') : src.rec ? 'Dodaj posnetek' : 'Dodaj besedilo'); if (!o) return;
+  const ui = busy('Pripravljam gradivo …');
+  try {
+    await saveNoteNow();
+    let text = '', imgs = null, thumbs = [], tr = '';
+    if (imgsIn) { const pr = await imgPrepMany(imgsIn, ui); imgs = pr.map(p => p.b64); thumbs = pr.map(p => p.thumb); }
+    else if (src.rec) {
+      const rec = src.rec, parts = []; tr = rec.tr || '';
+      if (!tr) { const ab = await DB.pcm(rec.id); if (!ab) throw new Error('Posnetka ni mogoče naložiti.'); tr = await transcribePcm(new Pcm(rec.rate, new Int16Array(ab)), ui, parts); if (tr.trim()) { rec.tr = tr; await DB.put(rec); } }
+      else ui.set('Uporabljam že shranjen prepis …');
+      if (!tr.trim()) throw new AIError('V posnetku nisem zaznala govora.', 'empty');
+      text = tr;
+    } else text = src.text;
+    const old = (n.md || '').trim(), mat = imgs ? { imgs } : { text };
+    let md;
+    if (!old) { ui.set('Pišem zapiske …'); md = await aiNotes({ style: S.style || 'study', extra: o.extra, ...mat, signal: ui.signal }); }
+    else if (o.mode === 'append') {
+      ui.set('Pišem nov del zapiskov …');
+      const add = await aiNotes({ style: S.style || 'study', extra: o.extra, ...mat, signal: ui.signal });
+      md = n.md.trimEnd() + '\n\n## Dodano gradivo (' + dstr(Date.now()) + ')\n\n' + add.replace(/^\s*#\s[^\n]*\n+/, '').trim() + '\n';
+    } else {
+      ui.set('AI združuje zapiske …');
+      const head = AM_RULES + (o.extra ? '\nDodatno navodilo uporabnika: ' + o.extra : '') + '\n\n=== OBSTOJEČI ZAPISKI ===\n' + n.md + '\n\n=== NOVO GRADIVO ===\n';
+      const parts = imgs
+        ? [{ text: head + '(fotografije strani zapiskov, po vrstnem redu; najprej natančno preberi vso vsebino, tudi ročno pisavo in tabele; skice opiši v oklepaju)' }, ...imgs.map(b64 => ({ mime: 'image/jpeg', b64 }))]
+        : [{ text: head + text }];
+      md = cleanMd(await aiCall(parts, { sys: AI_SYS, signal: ui.signal }));
+      if (md.length < n.md.length * 0.6) throw new AIError('AI je zapiske preveč skrajšal, zato jih nisem spremenila. Poskusi »Dodaj na konec kot nov del«.', 'api');
+    }
+    if (thumbs.length) n.imgs = (n.imgs || []).concat(thumbs).slice(-40);
+    if (tr && !(n.transcript || '').includes(tr.slice(0, 200))) n.transcript = (n.transcript ? n.transcript.trimEnd() + '\n\n' : '') + tr;
+    ui.close(); setMd(n, md); toast('Gradivo je dodano. Razveljavi: ✨ AI → Razveljavi.', 4500);
+  } catch (e) { ui.close(); aiFail(e); }
 }
 
 </script>

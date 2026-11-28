@@ -70,6 +70,7 @@ function renderNote() {
   } else if (N.view === 'cards') renderCardsList(body);
   else { const w = document.createElement('div'); w.className = 'imgs'; n.imgs.forEach(u => { const im = document.createElement('img'); im.src = u; w.append(im); }); body.append(w); }
   if (N.view === 'notes' && !N.edit && n.md) { try { narrMount(body); } catch (e) { } }
+  if (N.view === 'notes' && !N.edit && n.md) { const ab = document.createElement('button'); ab.className = 'sbtn wide'; ab.id = 'nt-addmat'; ab.style.marginTop = '14px'; ab.innerHTML = ic('plus') + ' Dodaj gradivo temu zapisku'; ab.onclick = addMatMenu; body.append(ab); }
   updTts();
 }
 $('#nt-back').onclick = () => back('#notes');
@@ -102,7 +103,7 @@ $$('#nt-tools button').forEach(b => { b.onmousedown = e => e.preventDefault(); b
 /* AI nad zapiskom */
 function aiGuard() { if (!aiProv()) { aiSetupDlg('Za to potrebuješ brezplačen Google (Gemini) ključ.'); return false; } return true; }
 $('#nt-ai').onclick = () => {
-  if (!aiGuard()) return; const n = N.note, it = [];
+  if (!aiGuard()) return; const n = N.note, it = [{ t: 'Dodaj gradivo (slike, posnetek, besedilo)', fn: addMatMenu }];
   if (n.transcript) it.push({ t: 'Naredi zapiske iz prepisa', fn: redoFromTranscript });
   it.push({ t: 'Naredi kartice za učenje', fn: genCards });
   if (n.md) {
