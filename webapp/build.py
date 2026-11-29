@@ -14,7 +14,7 @@ def page(pwa):
     head_extra = ''
     tail = ''
     if pwa:
-        head_extra = '<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="apple-touch-icon.png">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n'
+        head_extra = '<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="apple-touch-icon.png">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Zapiski">\n<meta name="apple-mobile-web-app-status-bar-style" content="default">\n'
         tail = "<script>if('serviceWorker' in navigator && !window.Android && location.protocol === 'https:') addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }); });</script>\n"
     return f"""<!DOCTYPE html>
 <html lang="sl">

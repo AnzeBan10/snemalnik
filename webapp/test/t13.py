@@ -21,7 +21,7 @@ async def main():
             await pg.evaluate('closeDlg()'); await pg.wait_for_timeout(150)
             if w >= 900:
                 ok(f'{nm}: home cards visible', await pg.evaluate("document.querySelectorAll('.hcard').length")==6 and await vis('#home-scr'))
-                ok(f'{nm}: home promo lists benefits', 'brezplačen profil' in (await pg.inner_text('#s-home .promo')).lower() and 'Brezplačno' in await pg.inner_text('#s-home .promo'))
+                ok(f'{nm}: home promo lists benefits', 'brezplačen profil' in (await pg.inner_text('#s-home .promo[data-promo]')).lower() and 'Brezplačno' in await pg.inner_text('#s-home .promo[data-promo]'))
                 ok(f'{nm}: list promo hidden on wide (no duplicate)', not await vis('#s-list .promo'))
                 await pg.click('#home-help'); await pg.wait_for_timeout(250)
                 ok(f'{nm}: help dialog', 'Zvok računalnika' in await pg.inner_text('body') and 'Deli zvok' in await pg.inner_text('body'))

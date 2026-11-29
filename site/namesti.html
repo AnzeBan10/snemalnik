@@ -8,40 +8,97 @@
 <style>
 body{margin:0;background:#fafafa;color:#1c1c1e;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:560px;margin:0 auto;padding:22px 18px 40px}
-h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:26px 0 8px;color:#0f766e}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:0;color:#0f766e}
 p{margin:0 0 10px}.mute{color:#8e8e93}
-.btn{display:block;text-align:center;background:#0f766e;color:#fff;text-decoration:none;font-weight:600;font-size:18px;padding:15px 12px;border-radius:14px;margin:16px 0 6px}
+.btn{display:block;text-align:center;background:#0f766e;color:#fff;text-decoration:none;font-weight:600;font-size:18px;padding:15px 12px;border-radius:14px;margin:14px 0 6px}
 .btn.alt{background:#fff;color:#0f766e;border:1px solid #b5dcd7;font-size:16px;padding:12px}
-ol{padding-left:22px;margin:0 0 10px}li{margin-bottom:10px}
+ol,ul{padding-left:22px;margin:0 0 10px}li{margin-bottom:9px}
 .box{background:#f1faf8;border:1px solid #cfe8e4;border-radius:14px;padding:12px 14px;margin-top:14px}
-code,b{font-weight:600}
+.warn{background:#fff8e6;border-color:#f0dca0}
+details{background:#fff;border:1px solid #e3e3e8;border-radius:16px;margin:12px 0;padding:0 16px}
+details[open]{border-color:#b5dcd7}
+summary{cursor:pointer;padding:15px 0;list-style:none;display:flex;align-items:center;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";margin-left:auto;font-size:24px;color:#0f766e;line-height:1}
+details[open] summary::after{content:"\2212"}
+summary small{display:block;color:#8e8e93;font-weight:400;font-size:13px}
+.emo{font-size:26px}
+.sec{padding:0 0 12px}
+.qr{text-align:center;margin:22px 0 4px}.qr svg{width:170px;height:170px;max-width:60%}
+h3{font-size:15px;margin:14px 0 6px;color:#1c1c1e}
+b{font-weight:600}
 </style>
 </head>
 <body>
 <main>
 <h1>SnemalniZapiski</h1>
-<p class="mute">Snemalnik in učni zapiski z AI. Brezplačno in brez reklam.</p>
+<p class="mute">Snemalnik in učni zapiski z AI. Brezplačno in brez reklam. Izberi svojo napravo.</p>
 
-<a class="btn" href="https://github.com/AnzeBan10/snemalnik/releases/download/latest/SnemalniZapiski.apk">Prenesi za telefon (Android)</a>
-<p class="mute" style="text-align:center">Datoteka je velika okoli 70 MB.</p>
-
-<h2>Kako namestiš (1 minuta)</h2>
+<details id="android">
+<summary><span class="emo">&#129302;</span><span><h2>Android</h2><small>Samsung, Google Pixel, Xiaomi, Motorola in drugi</small></span></summary>
+<div class="sec">
+<a class="btn" href="https://github.com/AnzeBan10/snemalnik/releases/download/latest/SnemalniZapiski.apk">Prenesi aplikacijo (APK)</a>
+<p class="mute" style="text-align:center">Datoteka je velika okoli 70 MB. Deluje na Androidu 10 ali novejšem. Ista datoteka velja za vse telefone.</p>
+<h3>Namestitev (1 minuta)</h3>
 <ol>
-<li>Tapni zeleni gumb. Če Chrome pokaže opozorilo <b>»Ta datoteka je lahko nevarna«</b>, tapni <b>Vseeno prenesi</b> (ali <b>Prenesi</b>).</li>
-<li>Odpri preneseno datoteko <b>SnemalniZapiski.apk</b>. Če telefon vpraša za dovoljenje, dovoli <b>namestitev iz tega vira</b> (Chrome) in se vrni nazaj.</li>
+<li>Tapni zeleni gumb. Če Chrome pokaže opozorilo <b>»Ta datoteka je lahko nevarna«</b>, tapni <b>Vseeno prenesi</b>.</li>
+<li>Odpri preneseno datoteko <b>SnemalniZapiski.apk</b>. Če telefon vpraša, dovoli <b>namestitev iz tega vira</b> in se vrni nazaj.</li>
 <li>Če se pokaže opozorilo <b>Google Play Protect</b>, tapni <b>Več podrobnosti</b> in nato <b>Vseeno namesti</b>.</li>
 <li>Tapni <b>Odpri</b>. Ob prvem snemanju dovoli mikrofon.</li>
 </ol>
-<p class="mute">Besedila na telefonu so lahko malo drugačna, postopek je enak.</p>
-
-<div class="box">
-<b>Zakaj telefon opozori?</b>
-<p style="margin:6px 0 0">Opozorilo se pokaže pri vsaki aplikaciji, ki ni v trgovini Google Play. Aplikacija snema samo, ko tapneš gumb. Zapiski ostanejo v telefonu, razen če si ustvaril profil. Pošilja le vprašanja AI Googlu (Gemini) in zapiske v profil. Programska koda je javna: <a href="https://github.com/AnzeBan10/snemalnik">github.com/AnzeBan10/snemalnik</a>.</p>
+<div class="box warn"><b>Samsung (Galaxy):</b> če namestitev blokira <b>Auto Blocker</b> (»Namestitev blokirana«), odpri Nastavitve &rarr; Varnost in zasebnost &rarr; <b>Auto Blocker</b> in ga za čas namestitve izklopi. Po namestitvi ga lahko spet vklopiš.</div>
+<div class="box"><b>Google Pixel:</b> postopek je kot zgoraj. Če Play Protect ponudi samo »Prekliči«, tapni <b>Več podrobnosti</b>, nato <b>Vseeno namesti</b>.</div>
+<div class="box"><b>Zakaj telefon opozori?</b>
+<p style="margin:6px 0 0">Opozorilo se pokaže pri vsaki aplikaciji, ki ni v trgovini Google Play. Aplikacija snema samo, ko tapneš gumb. Zapiski ostanejo v telefonu, razen če si ustvaril profil. Pošilja le vprašanja AI Googlu (Gemini) in zapiske v profil. Programska koda je javna: <a href="https://github.com/AnzeBan10/snemalnik">github.com/AnzeBan10/snemalnik</a>.</p></div>
 </div>
+</details>
 
-<h2>Računalnik ali iPhone</h2>
-<p>Odpri spodnjo povezavo v Chromu ali Edgeu in izberi <b>Namesti</b> (ikona v naslovni vrstici ali meni ⋮). Deluje brez prenašanja datoteke.</p>
+<details id="ios">
+<summary><span class="emo">&#127822;</span><span><h2>iPhone in iPad</h2><small>deluje kot aplikacija z začetnega zaslona</small></span></summary>
+<div class="sec">
+<p>Prava aplikacija za iPhone bi zahtevala plačan Applov razvijalski račun (99 $ na leto). Zato na iPhonu deluje kot <b>spletna aplikacija</b>, ki jo dodaš na začetni zaslon. Izgleda in se obnaša kot aplikacija, deluje tudi brez interneta in je brezplačna.</p>
+<a class="btn" href="./">Odpri v Safariju</a>
+<h3>Namestitev (1 minuta)</h3>
+<ol>
+<li>Povezavo odpri v <b>Safariju</b> (ne v Chromu ali v drugi aplikaciji).</li>
+<li>Tapni gumb <b>Deli</b> (kvadrat s puščico navzgor).</li>
+<li>Pomakni se navzdol in izberi <b>Dodaj na začetni zaslon</b>, nato <b>Dodaj</b>.</li>
+<li>Aplikacijo odpiraj vedno <b>z ikone na začetnem zaslonu</b>. Zapiski v Safariju in v aplikaciji z ikone se shranjujejo ločeno.</li>
+</ol>
+<div class="box warn"><b>Kaj na iPhonu ni mogoče (omejitev Applea):</b>
+<ul style="margin:6px 0 0">
+<li>Snemanje zvoka drugih aplikacij (videi, Zoom). Mikrofon deluje.</li>
+<li>Med snemanjem naj bo aplikacija odprta in zaslon prižgan. Če iPhone zakleneš, snemanje ustavi.</li>
+<li>Brez dodajanja na začetni zaslon lahko iPhone po tednu dni izbriše shranjene zapiske. Priporočamo še <b>brezplačen profil</b> (varnostna kopija).</li>
+</ul></div>
+<p class="mute">Potrebuješ iOS 16.4 ali novejši (za slovenski glas v aplikaciji). Na starejšem iPhonu se bere z glasom naprave.</p>
+</div>
+</details>
+
+<details id="pc">
+<summary><span class="emo">&#128187;</span><span><h2>Računalnik</h2><small>Chrome ali Edge (Windows, Mac, Linux)</small></span></summary>
+<div class="sec">
+<p>Odpri spodnjo povezavo v Chromu ali Edgeu in izberi <b>Namesti</b> (ikona v naslovni vrstici ali meni &#8942;). Deluje brez prenašanja datoteke. Na računalniku lahko snemaš tudi zvok Zooma in videov.</p>
 <a class="btn alt" href="./">Odpri spletno različico</a>
+</div>
+</details>
+
+<div class="qr"><svg width="185" height="185" class="segno"><g transform="scale(5)"><path fill="#fff" d="M0 0h37v37h-37z"/><path class="qrline" stroke="#0f766e" d="M2 2.5h7m2 0h2m5 0h1m1 0h3m2 0h1m2 0h7m-33 1h1m5 0h1m2 0h3m3 0h2m1 0h1m2 0h1m2 0h1m1 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m2 0h2m1 0h1m5 0h5m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h3m1 0h1m2 0h1m2 0h1m5 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h6m2 0h2m1 0h1m2 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m3 0h3m3 0h2m1 0h1m2 0h1m1 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h2m6 0h1m1 0h5m-23 1h1m1 0h5m2 0h1m1 0h1m1 0h2m1 0h2m1 0h2m1 0h1m1 0h1m1 0h5m-31 1h1m1 0h1m1 0h1m2 0h2m1 0h1m2 0h1m2 0h2m1 0h2m2 0h1m2 0h2m1 0h2m1 0h1m-33 1h1m1 0h1m1 0h1m1 0h2m3 0h7m2 0h1m1 0h1m2 0h2m1 0h1m1 0h2m-32 1h2m1 0h3m1 0h2m1 0h1m2 0h1m2 0h3m2 0h1m4 0h1m1 0h4m-29 1h2m1 0h4m1 0h2m1 0h1m1 0h1m2 0h1m2 0h1m2 0h1m1 0h3m-22 1h1m1 0h1m4 0h1m2 0h1m4 0h1m2 0h1m2 0h1m1 0h2m-33 1h2m2 0h3m2 0h3m1 0h1m1 0h2m5 0h1m2 0h2m1 0h1m1 0h2m-32 1h2m2 0h2m7 0h1m1 0h1m5 0h1m1 0h4m1 0h3m-31 1h2m1 0h5m3 0h1m2 0h2m1 0h1m6 0h2m1 0h2m3 0h1m-33 1h1m3 0h2m1 0h2m1 0h1m1 0h3m3 0h3m1 0h2m2 0h2m1 0h2m1 0h1m-33 1h1m1 0h10m1 0h1m1 0h2m1 0h1m1 0h2m2 0h1m2 0h2m1 0h2m-31 1h2m2 0h1m3 0h1m1 0h2m1 0h1m1 0h1m2 0h3m1 0h3m1 0h5m-32 1h4m1 0h2m5 0h1m1 0h1m3 0h1m3 0h2m1 0h1m1 0h3m1 0h2m-33 1h4m3 0h1m1 0h1m1 0h2m1 0h3m4 0h3m2 0h2m1 0h1m2 0h1m-33 1h1m1 0h3m1 0h2m4 0h1m1 0h1m2 0h2m2 0h1m6 0h1m2 0h1m-32 1h1m1 0h1m1 0h2m1 0h1m1 0h1m1 0h2m3 0h1m1 0h1m1 0h3m2 0h1m1 0h4m1 0h1m-33 1h1m1 0h1m1 0h1m1 0h2m3 0h1m1 0h2m2 0h3m4 0h5m-21 1h1m1 0h1m3 0h1m1 0h9m3 0h1m1 0h1m1 0h1m-33 1h7m2 0h2m1 0h1m2 0h3m3 0h4m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m1 0h2m5 0h1m1 0h5m1 0h2m3 0h4m-32 1h1m1 0h3m1 0h1m1 0h1m3 0h1m1 0h1m1 0h1m2 0h1m2 0h1m1 0h6m1 0h1m-32 1h1m1 0h3m1 0h1m1 0h1m1 0h1m4 0h1m1 0h5m3 0h1m2 0h1m2 0h2m-33 1h1m1 0h3m1 0h1m1 0h4m2 0h4m2 0h2m1 0h1m2 0h2m1 0h2m-31 1h1m5 0h1m2 0h3m1 0h1m1 0h1m2 0h1m1 0h2m3 0h2m1 0h3m-31 1h7m1 0h4m2 0h2m1 0h1m1 0h1m3 0h3m1 0h1m3 0h1"/></g></svg><p class="mute" style="margin-top:6px">Skeniraj s telefonom, da odpreš to stran.<br>Ali jo pošlji prijatelju: <a href="#" id="share">deli povezavo</a></p></div>
 </main>
+<script>
+(function () {
+  var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var id = /Android/i.test(ua) ? 'android' : ios ? 'ios' : 'pc';
+  var h = (location.hash || '').replace('#', '');
+  if (h === 'android' || h === 'ios' || h === 'pc') id = h;
+  var el = document.getElementById(id); if (el) el.open = true;
+  var s = document.getElementById('share');
+  s.addEventListener('click', function (e) {
+    e.preventDefault(); var u = location.href.split('#')[0];
+    if (navigator.share) navigator.share({ title: 'SnemalniZapiski', text: 'Brezplačen snemalnik in učni zapiski:', url: u }).catch(function () { });
+    else if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { s.textContent = 'povezava je kopirana'; });
+  });
+})();
+</script>
 </body>
 </html>

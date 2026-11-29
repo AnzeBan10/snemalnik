@@ -181,7 +181,7 @@ function updRec() {
     : 'Ob začetku izberi zaslon ali zavihek in označi »Deli zvok«. Za Zoom izberi »Cel zaslon« ali zavihek s predavanjem.' + (S.recSrc === 'both' ? ' Zraven se posname še tvoj mikrofon.' : '');
   audioUI();
 }
-$$('#rec-src .chip').forEach(b => { b.onclick = () => { const v = b.dataset.s; if (v !== 'mic' && !SCREEN_OK()) { toast('Ta naprava ne podpira snemanja zvoka zaslona.', 4000); return; } S.recSrc = v; saveS(); updRec(); }; });
+$$('#rec-src .chip').forEach(b => { b.onclick = () => { const v = b.dataset.s; if (v !== 'mic' && !SCREEN_OK()) { toast(IOS ? 'iPhone ne dovoli snemanja zvoka drugih aplikacij (omejitev Applea). Uporabi mikrofon ali Android.' : 'Ta naprava ne podpira snemanja zvoka zaslona.', 4500); return; } S.recSrc = v; saveS(); updRec(); }; });
 async function recMain() {
   if (R.state === 'rec') { recPause(); return; }
   if (S.recSrc !== 'mic') pipOpen();

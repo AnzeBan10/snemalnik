@@ -59,7 +59,7 @@ function paintIcons(root = document) { $$('[data-ic]', root).forEach(e => { e.in
 const S = {
   rate: 24000, wake: true, ovMode: 'cut', sort: 'new',
   micId: '', micName: '', micNat: 0, micMode: 'auto', ns: true, agc: true, bg: true,
-  recSrc: 'mic', promoOff: false, scrTipOff: false, gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, voice: 'auto', narrAuto: true, narrAi: true, subjects: [], style: 'study'
+  recSrc: 'mic', promoOff: false, scrTipOff: false, iosTipOff: false, gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, voice: 'auto', narrAuto: true, narrAi: true, subjects: [], style: 'study'
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('snem_s') || '{}')); } catch (e) { }
 const saveS = () => { try { localStorage.setItem('snem_s', JSON.stringify(S)); } catch (e) { } try { syTouch(); } catch (e) { } };
@@ -308,7 +308,10 @@ async function getMic() {
   }
   throw last;
 }
-const DESK = !window.Android && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const IOS = !window.Android && (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));   // tudi iPad (predstavlja se kot Mac)
+const STANDALONE = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+const DESK = !window.Android && !IOS && !/Android/i.test(navigator.userAgent);
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }   // iOS: zvok se predvaja tudi, ko je stikalo za tiho vklopljeno
 const NAT = () => !!(window.Android && Android.micStart);
 const NATSCREEN = () => !!(window.Android && Android.screenStart && Android.screenOpen);
 const SCREEN_OK = () => NATSCREEN() || !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && !(window.Android));

@@ -11,6 +11,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zapiski">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 [hidden]{display:none!important}
 :root{--red:#e0312d;--ink:#1c1c1e;--mute:#8e8e93;--line:#e5e5ea;--bg:#fafafa;--orange:#e39a00;--acc:#0f766e}
@@ -448,6 +450,7 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
     <input class="txt q" id="list-q" placeholder="Išči posnetke …" hidden>
     <div class="chips" id="list-chips" hidden></div>
     <div class="warn" id="list-warn" hidden></div>
+    <div class="promo" data-ios hidden></div>
     <div class="promo" data-promo hidden></div>
     <div id="list"></div>
     <div class="selbar" id="list-sel" hidden><button class="tbtn" id="sel-cancel">Prekliči</button><span id="sel-n"></span><button class="tbtn" id="sel-del">Izbriši</button></div>
@@ -459,6 +462,7 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
     <header class="bar"><h1>Zapiski</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="notes-search" data-ic="search" aria-label="Išči"></button><button class="tbtn" id="notes-more">Več</button></header>
     <input class="txt q" id="notes-q" placeholder="Išči zapiske …" hidden>
     <div class="chips" id="notes-chips" hidden></div>
+    <div class="promo" data-ios hidden></div>
     <div class="promo" data-promo hidden></div>
     <div id="notes-list"></div>
     <div class="bottom"><button class="circ big acc" id="notes-add" data-ic="plus" aria-label="Nov zapisek"></button></div>
@@ -610,6 +614,7 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
         <button class="hcard" id="home-imp"><span data-ic="down"></span><b>Uvozi zvočno datoteko</b><small>mp3, wav, m4a …</small></button>
         <button class="hcard" id="home-help"><span data-ic="help"></span><b>Pomoč: kaj kje je</b><small>kratka navodila</small></button>
       </div>
+      <div class="promo" data-ios hidden></div>
       <div class="promo" data-promo data-home></div>
       <div class="homebtns">
         <button class="sbtn big" id="home-set">Nastavitve</button>
@@ -705,7 +710,7 @@ function paintIcons(root = document) { $$('[data-ic]', root).forEach(e => { e.in
 const S = {
   rate: 24000, wake: true, ovMode: 'cut', sort: 'new',
   micId: '', micName: '', micNat: 0, micMode: 'auto', ns: true, agc: true, bg: true,
-  recSrc: 'mic', promoOff: false, scrTipOff: false, gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, voice: 'auto', narrAuto: true, narrAi: true, subjects: [], style: 'study'
+  recSrc: 'mic', promoOff: false, scrTipOff: false, iosTipOff: false, gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, voice: 'auto', narrAuto: true, narrAi: true, subjects: [], style: 'study'
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('snem_s') || '{}')); } catch (e) { }
 const saveS = () => { try { localStorage.setItem('snem_s', JSON.stringify(S)); } catch (e) { } try { syTouch(); } catch (e) { } };
@@ -954,7 +959,10 @@ async function getMic() {
   }
   throw last;
 }
-const DESK = !window.Android && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const IOS = !window.Android && (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));   // tudi iPad (predstavlja se kot Mac)
+const STANDALONE = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+const DESK = !window.Android && !IOS && !/Android/i.test(navigator.userAgent);
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }   // iOS: zvok se predvaja tudi, ko je stikalo za tiho vklopljeno
 const NAT = () => !!(window.Android && Android.micStart);
 const NATSCREEN = () => !!(window.Android && Android.screenStart && Android.screenOpen);
 const SCREEN_OK = () => NATSCREEN() || !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && !(window.Android));
@@ -1447,7 +1455,7 @@ function updRec() {
     : 'Ob začetku izberi zaslon ali zavihek in označi »Deli zvok«. Za Zoom izberi »Cel zaslon« ali zavihek s predavanjem.' + (S.recSrc === 'both' ? ' Zraven se posname še tvoj mikrofon.' : '');
   audioUI();
 }
-$$('#rec-src .chip').forEach(b => { b.onclick = () => { const v = b.dataset.s; if (v !== 'mic' && !SCREEN_OK()) { toast('Ta naprava ne podpira snemanja zvoka zaslona.', 4000); return; } S.recSrc = v; saveS(); updRec(); }; });
+$$('#rec-src .chip').forEach(b => { b.onclick = () => { const v = b.dataset.s; if (v !== 'mic' && !SCREEN_OK()) { toast(IOS ? 'iPhone ne dovoli snemanja zvoka drugih aplikacij (omejitev Applea). Uporabi mikrofon ali Android.' : 'Ta naprava ne podpira snemanja zvoka zaslona.', 4500); return; } S.recSrc = v; saveS(); updRec(); }; });
 async function recMain() {
   if (R.state === 'rec') { recPause(); return; }
   if (S.recSrc !== 'mic') pipOpen();
@@ -3827,6 +3835,7 @@ function helpDlg() {
   w.innerHTML = `
   <h3>Snemanje</h3><p>Zavihek <b>Posnetki</b> → rdeči gumb. Nad uro izbereš, kaj snemaš: <b>Mikrofon</b> (govor v prostoru), <b>Zvok računalnika</b> (Zoom, seminar, video) ali <b>Oboje</b>.</p>
   <h3>Zvok računalnika (Chrome ali Edge)</h3><ol><li>Izberi »Zvok računalnika« in pritisni rdeči gumb.</li><li>V oknu izberi zavihek ali <b>cel zaslon</b>. Za Zoom izberi cel zaslon.</li><li>Vklopi <b>»Deli zvok«</b> in potrdi.</li></ol><p>Med snemanjem se prikaže majhno okno »Snemam zvok zaslona«, da veš, da deluje.</p>
+  <h3>iPhone in iPad</h3><p>Aplikacija deluje kot spletna aplikacija: v Safariju tapni Deli → <b>Dodaj na začetni zaslon</b> in jo odpiraj z ikone. Snemanje zvoka drugih aplikacij iPhone ne dovoli. Med snemanjem naj bo aplikacija odprta in zaslon prižgan, sicer iPhone snemanje ustavi.</p>
   <h3>Zvok telefona</h3><p>Posname videe in spletna predavanja v drugih aplikacijah. Zvoka klicev (Zoom, WhatsApp) Android ne dovoli. Zoom zato snemaj na računalniku.</p>
   <h3>Zapiski</h3><p>Odpri posnetek → Več → <b>Naredi zapiske (AI)</b>. Zapiske lahko narediš tudi iz fotografij strani ali ročno. Iz zapiskov nastanejo kartice za učenje, izvoziš jih v Word.</p>
   <h3>AI učitelj</h3><p>Postavljaj vprašanja, izberi zapisek kot vir, vklopi <b>Splet</b> za aktualne odgovore ali tapni mikrofon in govori. Potrebuješ brezplačen Gemini ključ (Nastavitve → Umetna inteligenca).</p>
@@ -3853,6 +3862,21 @@ $('#home-rec').onclick = () => { S.recSrc = 'mic'; saveS(); go('#rec'); };
 $('#home-scr').onclick = homeScreen;
 $('#home-ai').onclick = () => go('#ai');
 $('#home-help').onclick = helpDlg;
+function iosHowDlg() {
+  const w = document.createElement('div');
+  w.innerHTML = '<ol class="steps"><li>Aplikacijo odpri v <b>Safariju</b> (ne v Chromu ali drugi aplikaciji).</li><li>Tapni gumb <b>Deli</b> (kvadrat s puščico navzgor, spodaj ali zgoraj).</li><li>Pomakni se navzdol in izberi <b>»Dodaj na začetni zaslon«</b>, nato <b>Dodaj</b>.</li><li>Odpiraj jo vedno <b>z ikone na začetnem zaslonu</b>. Zapiski v Safariju in v aplikaciji z ikone se namreč shranjujejo ločeno.</li></ol><p class="hint" style="text-align:left">Brez dodajanja na začetni zaslon lahko iPhone po tednu dni brez uporabe izbriše shranjene zapiske.</p>';
+  dlg('Namesti na iPhone', w, [{ t: 'V redu' }]);
+}
+function iosCard() {
+  const show = IOS && !STANDALONE && !S.iosTipOff;
+  $$('[data-ios]').forEach(e => {
+    e.hidden = !show; if (!show) return;
+    e.innerHTML = '<b>Namesti na iPhone</b><p style="margin:4px 0 8px;font-size:13.5px">Odpri meni <b>Deli</b> v Safariju in izberi <b>»Dodaj na začetni zaslon«</b>. Tako deluje kot prava aplikacija in zapiski se ne izbrišejo.</p><div class="prow"><button class="sbtn acc" data-i="how">Pokaži kako</button><button class="sbtn" data-i="x">Ne pokaži več</button></div>';
+    e.onclick = ev => { const k = ev.target.closest('[data-i]'); if (!k) return; if (k.dataset.i === 'how') iosHowDlg(); else { S.iosTipOff = true; saveS(); iosCard(); } };
+  });
+}
+iosCard();
+if (IOS) { const c = $('#home-scr'); if (c) c.hidden = true; }   // iPhone ne dovoli snemanja zvoka drugih aplikacij
 if (window.Android) { const n = $('.scrn'), t = $('.scrs'); if (n) n.textContent = 'Zvok telefona'; if (t) t.textContent = 'video, predavanje'; }
 updProf(); promoRender();
 
@@ -4287,9 +4311,15 @@ async function narrNext() {
 }
 function narrCancel(id) { const k = NARR.q.findIndex(x => x.id === id); if (k >= 0) NARR.q.splice(k, 1); if (NARR.gen && NARR.gen.id === id) NARR.gen.ctl.abort(); narrUi(); }
 
+/* iOS: predvajanje se mora začeti sinhrono ob dotiku. Tiha datoteka odklene element, da se kasneje (po branju iz baze) lahko predvaja */
+let NARR_SIL = null;
+function narrUnlock(a) {
+  if (a.__unl) return; a.__unl = true;
+  try { NARR_SIL = NARR_SIL || URL.createObjectURL(wavBlob(new Pcm(8000, new Int16Array(800)))); a.src = NARR_SIL; const p = a.play(); if (p && p.catch) p.catch(() => { }); } catch (e) { }
+}
 /* ---------- poslušanje že pripravljenega dela med pripravo ---------- */
 function narrPartPlay() {
-  const g = NARR.gen; if (!g || !g.snap) return; const a = narrAu();
+  const g = NARR.gen; if (!g || !g.snap) return; const a = narrAu(); narrUnlock(a);
   if (NARR.partOn && NARR.playId === 'part:' + g.id) { if (!a.paused) { a.pause(); return; } }
   const s = g.snap(), pos = NARR.partPos || 0;
   if (!s.i16.length) { toast('Še ni dovolj pripravljenega.'); return; }
@@ -4319,7 +4349,7 @@ function narrAu() {
 function narrReset() { const a = NARR.au; if (a) { a.pause(); a.removeAttribute('src'); try { a.load(); } catch (e) { } } if (NARR.url) URL.revokeObjectURL(NARR.url); NARR.url = null; NARR.playId = null; NARR.partOn = false; }
 function narrPause() { if (NARR.au && !NARR.au.paused) NARR.au.pause(); }
 async function narrPlay() {
-  const id = N.note.id, a = narrAu();
+  const id = N.note.id, a = narrAu(); narrUnlock(a);
   if (NARR.playId !== id) {
     narrReset(); const ab = await DB.kv('narr:' + id), m = NARR.cur && NARR.cur.id === id && NARR.cur.meta;
     if (!ab || !m) { toast('Zvočne verzije ni mogoče naložiti.'); return; }

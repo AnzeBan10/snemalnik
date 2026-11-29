@@ -39,6 +39,7 @@ function helpDlg() {
   w.innerHTML = `
   <h3>Snemanje</h3><p>Zavihek <b>Posnetki</b> → rdeči gumb. Nad uro izbereš, kaj snemaš: <b>Mikrofon</b> (govor v prostoru), <b>Zvok računalnika</b> (Zoom, seminar, video) ali <b>Oboje</b>.</p>
   <h3>Zvok računalnika (Chrome ali Edge)</h3><ol><li>Izberi »Zvok računalnika« in pritisni rdeči gumb.</li><li>V oknu izberi zavihek ali <b>cel zaslon</b>. Za Zoom izberi cel zaslon.</li><li>Vklopi <b>»Deli zvok«</b> in potrdi.</li></ol><p>Med snemanjem se prikaže majhno okno »Snemam zvok zaslona«, da veš, da deluje.</p>
+  <h3>iPhone in iPad</h3><p>Aplikacija deluje kot spletna aplikacija: v Safariju tapni Deli → <b>Dodaj na začetni zaslon</b> in jo odpiraj z ikone. Snemanje zvoka drugih aplikacij iPhone ne dovoli. Med snemanjem naj bo aplikacija odprta in zaslon prižgan, sicer iPhone snemanje ustavi.</p>
   <h3>Zvok telefona</h3><p>Posname videe in spletna predavanja v drugih aplikacijah. Zvoka klicev (Zoom, WhatsApp) Android ne dovoli. Zoom zato snemaj na računalniku.</p>
   <h3>Zapiski</h3><p>Odpri posnetek → Več → <b>Naredi zapiske (AI)</b>. Zapiske lahko narediš tudi iz fotografij strani ali ročno. Iz zapiskov nastanejo kartice za učenje, izvoziš jih v Word.</p>
   <h3>AI učitelj</h3><p>Postavljaj vprašanja, izberi zapisek kot vir, vklopi <b>Splet</b> za aktualne odgovore ali tapni mikrofon in govori. Potrebuješ brezplačen Gemini ključ (Nastavitve → Umetna inteligenca).</p>
@@ -65,5 +66,20 @@ $('#home-rec').onclick = () => { S.recSrc = 'mic'; saveS(); go('#rec'); };
 $('#home-scr').onclick = homeScreen;
 $('#home-ai').onclick = () => go('#ai');
 $('#home-help').onclick = helpDlg;
+function iosHowDlg() {
+  const w = document.createElement('div');
+  w.innerHTML = '<ol class="steps"><li>Aplikacijo odpri v <b>Safariju</b> (ne v Chromu ali drugi aplikaciji).</li><li>Tapni gumb <b>Deli</b> (kvadrat s puščico navzgor, spodaj ali zgoraj).</li><li>Pomakni se navzdol in izberi <b>»Dodaj na začetni zaslon«</b>, nato <b>Dodaj</b>.</li><li>Odpiraj jo vedno <b>z ikone na začetnem zaslonu</b>. Zapiski v Safariju in v aplikaciji z ikone se namreč shranjujejo ločeno.</li></ol><p class="hint" style="text-align:left">Brez dodajanja na začetni zaslon lahko iPhone po tednu dni brez uporabe izbriše shranjene zapiske.</p>';
+  dlg('Namesti na iPhone', w, [{ t: 'V redu' }]);
+}
+function iosCard() {
+  const show = IOS && !STANDALONE && !S.iosTipOff;
+  $$('[data-ios]').forEach(e => {
+    e.hidden = !show; if (!show) return;
+    e.innerHTML = '<b>Namesti na iPhone</b><p style="margin:4px 0 8px;font-size:13.5px">Odpri meni <b>Deli</b> v Safariju in izberi <b>»Dodaj na začetni zaslon«</b>. Tako deluje kot prava aplikacija in zapiski se ne izbrišejo.</p><div class="prow"><button class="sbtn acc" data-i="how">Pokaži kako</button><button class="sbtn" data-i="x">Ne pokaži več</button></div>';
+    e.onclick = ev => { const k = ev.target.closest('[data-i]'); if (!k) return; if (k.dataset.i === 'how') iosHowDlg(); else { S.iosTipOff = true; saveS(); iosCard(); } };
+  });
+}
+iosCard();
+if (IOS) { const c = $('#home-scr'); if (c) c.hidden = true; }   // iPhone ne dovoli snemanja zvoka drugih aplikacij
 if (window.Android) { const n = $('.scrn'), t = $('.scrs'); if (n) n.textContent = 'Zvok telefona'; if (t) t.textContent = 'video, predavanje'; }
 updProf(); promoRender();

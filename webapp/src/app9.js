@@ -180,9 +180,15 @@ async function narrNext() {
 }
 function narrCancel(id) { const k = NARR.q.findIndex(x => x.id === id); if (k >= 0) NARR.q.splice(k, 1); if (NARR.gen && NARR.gen.id === id) NARR.gen.ctl.abort(); narrUi(); }
 
+/* iOS: predvajanje se mora začeti sinhrono ob dotiku. Tiha datoteka odklene element, da se kasneje (po branju iz baze) lahko predvaja */
+let NARR_SIL = null;
+function narrUnlock(a) {
+  if (a.__unl) return; a.__unl = true;
+  try { NARR_SIL = NARR_SIL || URL.createObjectURL(wavBlob(new Pcm(8000, new Int16Array(800)))); a.src = NARR_SIL; const p = a.play(); if (p && p.catch) p.catch(() => { }); } catch (e) { }
+}
 /* ---------- poslušanje že pripravljenega dela med pripravo ---------- */
 function narrPartPlay() {
-  const g = NARR.gen; if (!g || !g.snap) return; const a = narrAu();
+  const g = NARR.gen; if (!g || !g.snap) return; const a = narrAu(); narrUnlock(a);
   if (NARR.partOn && NARR.playId === 'part:' + g.id) { if (!a.paused) { a.pause(); return; } }
   const s = g.snap(), pos = NARR.partPos || 0;
   if (!s.i16.length) { toast('Še ni dovolj pripravljenega.'); return; }
@@ -212,7 +218,7 @@ function narrAu() {
 function narrReset() { const a = NARR.au; if (a) { a.pause(); a.removeAttribute('src'); try { a.load(); } catch (e) { } } if (NARR.url) URL.revokeObjectURL(NARR.url); NARR.url = null; NARR.playId = null; NARR.partOn = false; }
 function narrPause() { if (NARR.au && !NARR.au.paused) NARR.au.pause(); }
 async function narrPlay() {
-  const id = N.note.id, a = narrAu();
+  const id = N.note.id, a = narrAu(); narrUnlock(a);
   if (NARR.playId !== id) {
     narrReset(); const ab = await DB.kv('narr:' + id), m = NARR.cur && NARR.cur.id === id && NARR.cur.meta;
     if (!ab || !m) { toast('Zvočne verzije ni mogoče naložiti.'); return; }
