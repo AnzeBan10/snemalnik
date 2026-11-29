@@ -2,6 +2,7 @@
  * Poskusi najprej Googlov glas; če ne uspe (kvota, omrežje, model), preostanek prebere glas naprave. */
 class CvErr extends Error { constructor(msg, kind) { super(msg); this.kind = kind; } }
 const CV = { ac: null, src: null, done: null, ctl: null, cool: 0, bad: new Set(), noted: 0, used: '' };
+const CVOICES = ['Kore', 'Charon', 'Sulafat'];   // Googlovi glasovi, ki jih ponudimo (Gemini TTS)
 const cvCan = () => S.voice === 'gemini' && !!S.gkey;
 const cvOn = () => cvCan() && Date.now() > CV.cool && navigator.onLine !== false;
 function cvStop() {
@@ -55,7 +56,7 @@ async function cvSpeak(text, sig) {
     try {
       const r = await fetch(GBASE + 'interactions?key=' + encodeURIComponent(S.gkey), {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
-        body: JSON.stringify({ model, input: [{ type: 'user_input', content: [{ type: 'text', text }] }], response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: 'Kore' }] } })
+        body: JSON.stringify({ model, input: [{ type: 'user_input', content: [{ type: 'text', text }] }], response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: CVOICES.includes(S.cvoice) ? S.cvoice : 'Kore' }] } })
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {

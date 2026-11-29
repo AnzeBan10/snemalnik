@@ -315,7 +315,7 @@ function chunkBounds(p, maxSec = 240) {
   }
   cuts.push([from, total]); return cuts;
 }
-async function transcribePcm(pcm, ui, parts) {
+async function transcribePcm(pcm, ui, parts, anch) {   // anch: [[t0, t1, znak0, znak1], …] za označevanje ob predvajanju
   const p = toRate(pcm, 16000), ch = chunkBounds(p), r = p.rate, s = p.samples();
   for (let k = 0; k < ch.length; k++) {
     ui.set(ch.length > 1 ? `Pretvarjam govor v besedilo … (del ${k + 1} od ${ch.length})` : 'Pretvarjam govor v besedilo …');
@@ -325,7 +325,8 @@ async function transcribePcm(pcm, ui, parts) {
     if (mx < 0.015) { continue; }
     try {
       const t = await aiCall([{ text: TR_PROMPT }, { mime: 'audio/wav', b64: await blobB64(wavBlob(seg)) }], { audio: true, fast: true, timeout: 180000, signal: ui.signal });
-      parts.push(t.trim());
+      const tt = t.trim(); if (tt && anch) { const st = parts.filter(Boolean).join('\n\n').length + (parts.some(Boolean) ? 2 : 0); anch.push([ch[k][0], ch[k][1], st, st + tt.length]); }
+      parts.push(tt);
     } catch (e) { e.partial = parts.filter(Boolean).join('\n\n'); throw e; }
     if (k < ch.length - 1) await waitFor(1200, ui.signal);
   }
@@ -376,12 +377,12 @@ async function noteFromRec(meta) {
   if (!aiProv(true)) { aiSetupDlg('Za pretvorbo govora v zapiske potrebuješ brezplačen Google (Gemini) ključ.'); return; }
   const o = await styleDlg({ title: 'Zapiski iz posnetka', audio: true, subject: meta.subject || FS.note });
   if (!o) return;
-  const ui = busy('Pripravljam …'), parts = []; let tr = meta.tr || '';
+  const ui = busy('Pripravljam …'), parts = [], anch = []; let tr = meta.tr || '';
   try {
     if (!tr) {
       const ab = await DB.pcm(meta.id); if (!ab) throw new Error('Posnetka ni mogoče naložiti.');
-      tr = await transcribePcm(new Pcm(meta.rate, new Int16Array(ab)), ui, parts);
-      if (tr.trim()) { meta.tr = tr; await DB.put(meta); }
+      tr = await transcribePcm(new Pcm(meta.rate, new Int16Array(ab)), ui, parts, anch);
+      if (tr.trim()) { meta.tr = tr; meta.trA = anch; await DB.put(meta); }
     } else ui.set('Uporabljam že shranjen prepis …');
     if (!tr.trim()) throw new AIError('V posnetku nisem zaznala govora.', 'empty');
     ui.set('Pišem zapiske …');

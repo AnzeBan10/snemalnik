@@ -84,6 +84,7 @@ async function renderAi(scroll) {
   const has = A.msgs.length > 0;
   empty.hidden = has; box.hidden = !has; if (!has) box.innerHTML = '';
   $('#ai-key').hidden = !!aiProv();
+  aiRecent();
   if (has) {
     box.innerHTML = '';
     A.msgs.forEach((m, k) => box.append(bubble(m, k)));
@@ -257,6 +258,18 @@ function aiNew() {
   if (A.busy && A.ctl) A.ctl.abort();
   ttsCancel(); readIdx = -1; saveChat();
   A.id = uid(); A.msgs = []; A.pend = []; A.mode = 'teacher'; renderAi();
+}
+/* na začetnem zaslonu: zadnji pogovori, da se nanje vrneš z enim dotikom */
+function aiRecent() {
+  const w = $('#ai-recent'); if (!w) return;
+  const list = CH.filter(c => c.id !== A.id && c.msgs && c.msgs.length).slice(0, 4);
+  w.hidden = !list.length; w.innerHTML = ''; if (!list.length) return;
+  const h = document.createElement('div'); h.className = 'airh'; h.innerHTML = '<b>Prejšnji pogovori</b><button class="sbtn" type="button">Vsi</button>'; w.append(h);
+  $('button', h).onclick = aiHistDlg;
+  list.forEach(c => {
+    const b = document.createElement('button'); b.className = 'lrow'; b.innerHTML = '<span></span><small></small>'; const d = new Date(c.ts || Date.now());
+    $('span', b).textContent = c.title || 'Pogovor'; $('small', b).textContent = d.getDate() + '. ' + (d.getMonth() + 1) + '. · ' + c.msgs.length + ' sporočil'; b.onclick = () => aiOpen(c.id); w.append(b);
+  });
 }
 function aiHistDlg() {
   saveChat();
@@ -443,6 +456,7 @@ $('#ai-att').onclick = () => menu([
   { t: 'Slika iz galerije', fn: async () => { const f = await pickFile('image/*', true); if (f.length) aiAttach(f); } },
   { t: 'Datoteka (PDF, besedilo, zvok)', fn: aiPickFile }
 ]);
+$('#ai-hist').onclick = aiHistDlg;
 $('#ai-more').onclick = () => menu([
   { t: 'Nov pogovor', fn: aiNew },
   { t: 'Zgodovina pogovorov', fn: aiHistDlg },

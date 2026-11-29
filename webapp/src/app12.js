@@ -95,6 +95,61 @@ function aiHowTo() {
     '<li>Vrni se v aplikacijo. Ključ se vnese sam, sicer tapni <b>Prilepi ključ</b>.</li></ol>' +
     '<p class="hint" style="text-align:left;padding:2px 0 8px">Je brezplačno in brez kartice. Plačevanja (Billing) ne vklapljaj. Če piše, da je omejitev dosežena, počakaj do jutri.</p>' +
     '<button class="sbtn wide" data-a="video">▶ Poglej video navodila</button>';
-  d.querySelector('[data-a=video]').onclick = () => openExternal(VIDEO_URL);
+  d.querySelector('[data-a=video]').onclick = videoDlg;
   return d;
+}
+/* video navodilo se predvaja v aplikaciji (v APK je shranjen, zato deluje tudi brez interneta) */
+async function videoDlg() {
+  const w = document.createElement('div'), v = document.createElement('video'); let blob = '';
+  v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.setAttribute('playsinline', ''); v.style.cssText = 'display:block;margin:0 auto;max-width:100%;max-height:64vh;border-radius:12px;background:#000';
+  const msg = document.createElement('p'); msg.className = 'hint'; msg.style.cssText = 'text-align:left;padding:8px 0 0'; msg.textContent = 'Video nima zvoka: sledi korakom na sliki.';
+  w.append(v, msg);
+  const stop = () => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { } if (blob) { try { URL.revokeObjectURL(blob); } catch (e) { } blob = ''; } };
+  dlg('Video: kako dobiš AI ključ', w, [{ t: 'Zapri', fn: stop }, { t: 'Odpri v brskalniku', fn: () => { stop(); openExternal(VIDEO_URL); } }], { onCancel: stop });
+  v.onloadedmetadata = () => { if (v.currentTime < 0.1) v.currentTime = 1.6; };   // namesto praznega začetka se pokaže naslovna slika
+  v.onerror = () => { msg.textContent = 'Videa ni mogoče predvajati (potrebuje internet). Tapni »Odpri v brskalniku«.'; };
+  const url = 'video/gemini-kljuc.mp4';
+  try {
+    if (window.Android) { const r = await fetch(url); if (!r.ok) throw new Error('video'); blob = URL.createObjectURL(await r.blob()); v.src = blob; }   // blob: premikanje po videu deluje tudi v aplikaciji
+    else v.src = url;
+    v.load();
+  } catch (e) { v.onerror && v.onerror(); }
+}
+
+/* ---------- glas za branje: izbira med glasovi, vsak se da poslušati ---------- */
+const VOICES = [
+  { id: 'auto', k: 'auto', t: 'Artur', s: 'v aplikaciji, brez interneta in brez omejitve' },
+  { id: 'Kore', k: 'gemini', t: 'Kore', s: 'Google: odločen in jasen' },
+  { id: 'Charon', k: 'gemini', t: 'Charon', s: 'Google: informativen in miren' },
+  { id: 'Sulafat', k: 'gemini', t: 'Sulafat', s: 'Google: topel' },
+  { id: 'device', k: 'device', t: 'Glas telefona ali računalnika', s: 'kakovost je odvisna od naprave' }
+];
+const voiceCur = () => S.voice === 'gemini' ? (CVOICES.includes(S.cvoice) ? S.cvoice : 'Kore') : S.voice === 'device' ? 'device' : 'auto';
+const voiceName = () => (VOICES.find(v => v.id === voiceCur()) || VOICES[0]).t;
+function voiceSet(v) {
+  if (v.k === 'gemini') { if (!S.gkey) { toast('Googlovi glasovi potrebujejo brezplačen Gemini ključ (Nastavitve → Umetna inteligenca).', 4500); return false; } S.voice = 'gemini'; S.cvoice = v.id; }
+  else S.voice = v.k;
+  saveS(); return true;
+}
+function voiceDlg() {
+  const w = document.createElement('div'); w.className = 'voxd';
+  const list = document.createElement('div'), hint = document.createElement('p'); hint.className = 'hint'; hint.style.cssText = 'text-align:left;padding:8px 0 0';
+  hint.textContent = 'Googlovi glasovi so lepši, a dnevno omejeni; ko je omejitev dosežena, bere Artur. Zvočna verzija zapiskov se vedno naredi z glasom Artur.';
+  w.append(list, hint);
+  const draw = () => {
+    list.innerHTML = ''; const cur = voiceCur();
+    VOICES.forEach(v => {
+      const r = document.createElement('div'); r.className = 'vox' + (v.id === cur ? ' on' : ''); r.dataset.v = v.id;
+      r.innerHTML = '<button class="vpick" type="button"><i></i><span><b></b><small></small></span></button><button class="sbtn vplay" type="button">▶ Poslušaj</button>';
+      $('b', r).textContent = v.t; $('small', r).textContent = v.s;
+      $('.vpick', r).onclick = () => { if (voiceSet(v)) { ttsCancel(); draw(); } };
+      $('.vplay', r).onclick = async () => {
+        if (!voiceSet(v)) return; draw(); ttsCancel(); try { CV.cool = 0; CV.bad.clear(); } catch (e) { }
+        ttsSay('Pozdravljeni! Jaz sem vaš učitelj. S tem glasom ti berem zapiske.');
+      };
+      list.append(r);
+    });
+  };
+  draw();
+  dlg('Glas za branje', w, [{ t: 'Zapri', fn: () => { try { ttsCancel(); } catch (e) { } } }], { onCancel: () => { try { ttsCancel(); } catch (e) { } } });
 }

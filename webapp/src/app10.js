@@ -39,8 +39,8 @@ async function addMat(src) {
     let text = '', imgs = null, thumbs = [], tr = '';
     if (imgsIn) { const pr = await imgPrepMany(imgsIn, ui); imgs = pr.map(p => p.b64); thumbs = pr.map(p => p.thumb); }
     else if (src.rec) {
-      const rec = src.rec, parts = []; tr = rec.tr || '';
-      if (!tr) { const ab = await DB.pcm(rec.id); if (!ab) throw new Error('Posnetka ni mogoče naložiti.'); tr = await transcribePcm(new Pcm(rec.rate, new Int16Array(ab)), ui, parts); if (tr.trim()) { rec.tr = tr; await DB.put(rec); } }
+      const rec = src.rec, parts = [], anch = []; tr = rec.tr || '';
+      if (!tr) { const ab = await DB.pcm(rec.id); if (!ab) throw new Error('Posnetka ni mogoče naložiti.'); tr = await transcribePcm(new Pcm(rec.rate, new Int16Array(ab)), ui, parts, anch); if (tr.trim()) { rec.tr = tr; rec.trA = anch; await DB.put(rec); } }
       else ui.set('Uporabljam že shranjen prepis …');
       if (!tr.trim()) throw new AIError('V posnetku nisem zaznala govora.', 'empty');
       text = tr;

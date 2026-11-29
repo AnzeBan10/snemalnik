@@ -1,3 +1,5 @@
-Bolj razumljivo in tekoče branje (okrajšave, številke, tabele, seznami)
-Navodila in video, kako dobiš brezplačen Gemini ključ
-Obvestilo o novi različici in razdelek Namesti in deli (povezave, QR kode)
+Zagonski zaslon se pokaže takoj ob zagonu
+Prepis posnetka sledi zvoku: rumeno je označeno, kje si
+Izbira glasu za branje: Artur in trije Googlovi glasovi, vsak se da poslušati
+Video navodilo za Gemini ključ je vgrajen v aplikacijo
+Prejšnji pogovori z AI učiteljem so na vidnem mestu (ikona ure zgoraj)

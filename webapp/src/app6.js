@@ -49,6 +49,9 @@ function helpDlg() {
   <h3>Delo v ozadju</h3><p>Ko AI piše zapiske, tapni <b>Skrij</b>: medtem lahko snemaš ali delaš kaj drugega. Trak na vrhu pokaže napredek, na koncu pa <b>Odpri</b>.</p>
   <h3>Rumena beseda</h3><p>Ko aplikacija bere zapiske ali zvočno verzijo, se beseda, ki jo bere, obarva rumeno in besedilo se pomika za njo. V zvočni verziji tapneš besedo in zvok skoči nanjo.</p>
   <h3>Branje na glas</h3><p>Aplikacija ima vgrajen slovenski glas, ki dela brez interneta in ni omejen. Nič ni treba nameščati. Ob prvi uporabi se pripravi nekaj sekund. Izbereš lahko tudi Googlov glas ali glas naprave: Nastavitve → Umetna inteligenca.</p>
+  <h3>Prepis posnetka</h3><p>Če je posnetek prepisan, se v predvajalniku pod valovanjem pokaže besedilo in <b>rumeno označi, kje v posnetku si</b>. Tapni besedo in zvok skoči nanjo. Prepis najdeš tudi v zapisku (Prepis → Poslušaj posnetek).</p>
+  <h3>Prejšnji pogovori z AI</h3><p>V zavihku AI tapni <b>ikono ure</b> zgoraj: seznam prejšnjih pogovorov, odpri, nadaljuj ali izbriši. Na začetnem zaslonu AI so zadnji pogovori tudi navedeni.</p>
+  <h3>Glas za branje</h3><p>Nastavitve → <b>Glas za branje</b>: izbereš med glasovi Artur (brez interneta), Kore, Charon in Sulafat (Google) ali glasom naprave. Vsakega lahko pred izbiro poslušaš.</p>
   <h3>Gemini ključ (AI)</h3><p>Ko aplikacija prvič potrebuje AI, ti korak za korakom pokaže, kako dobiš brezplačen ključ. Tam je tudi <b>video navodilo</b>.</p>
   <h3>Posodobitve in prijatelji</h3><p>Aplikacija ob zagonu sama opozori na novo različico. Ročno: Nastavitve → <b>Preveri posodobitve</b>. Nastavitve → <b>Namesti in deli</b> pokaže povezave in QR kode za Android, iPhone in računalnik.</p>
   <h3>Profil</h3><p>Ikona osebe zgoraj: z njo prenesi zapiske, kartice, pogovore in Gemini ključ na vse svoje naprave. Posnetki zvoka ostanejo v napravi.</p>

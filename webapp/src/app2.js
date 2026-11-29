@@ -263,7 +263,7 @@ function renderRec() {
 /* ================= PREDVAJALNIK ================= */
 async function enterPlay(id) {
   if (!await loadTrack(id)) { toast('Posnetka ni mogoče odpreti.'); go('#list', true); return; }
-  $('#pl-name').textContent = P.meta.name; updPlay(); inv();
+  $('#pl-name').textContent = P.meta.name; updPlay(); try { ptBuild(); } catch (e) { } inv();
 }
 function updPlay() {
   $('#pl-spd-v').textContent = 'x' + P.speed.toFixed(1);
@@ -355,6 +355,7 @@ function renderPlay() {
   $('#pl-time').textContent = fmt(t, true);
   drawWave($('#pl-wave'), { pcm: P.pcm, t, pps: PPS, bm: P.meta.bookmarks, loop: P.loop });
   drawMini($('#pl-mini'), { pcm: P.pcm, pos: t, bm: P.meta.bookmarks });
+  try { ptTick(t); } catch (e) { }
 }
 
 /* ================= UREJANJE ================= */
@@ -449,7 +450,7 @@ function edSave() {
 async function saveEdit(asNew) {
   const pcm = E.pcm;
   const meta = asNew ? { id: uid(), name: E.meta.name + ' (urejeno)', created: Date.now() } : { ...E.meta };
-  Object.assign(meta, { dur: pcm.dur, rate: pcm.rate, size: pcm.len * 2, bookmarks: E.bm.slice() }); delete meta.tr;
+  Object.assign(meta, { dur: pcm.dur, rate: pcm.rate, size: pcm.len * 2, bookmarks: E.bm.slice() }); delete meta.tr; delete meta.trA;
   try { await DB.put(meta, pcm.buf.slice(0, pcm.len).buffer); } catch (e) { toast('Shranjevanje ni uspelo (premalo prostora?).', 5000); return; }
   E.changed = false; E.discard = true; if (aOwner === 'P' || aOwner === 'E') { clearAudio(); P.id = null; }
   toast(asNew ? 'Shranjeno kot nov posnetek.' : 'Posnetek je prepisan.'); go('#play/' + meta.id, true);

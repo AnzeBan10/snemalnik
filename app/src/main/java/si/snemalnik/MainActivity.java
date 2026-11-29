@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
         super.onCreate(state);
 
         Window w = getWindow();
-        w.setBackgroundDrawable(new ColorDrawable(BG));
+        // ozadje okna (zagonski zaslon iz teme) ostane vidno, dokler se stran ne naloži
         w.setStatusBarColor(BG);
         w.setNavigationBarColor(BG);
         w.getDecorView().setSystemUiVisibility(
@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         if (Build.VERSION.SDK_INT >= 26) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);   // dolgo delo se ne upočasni, ko zaslon ugasne
-        web.setBackgroundColor(BG);
+        web.setBackgroundColor(0);   // prozorno: skozi se vidi zagonski zaslon, dokler stran ni narisana
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -83,6 +83,13 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(bridge, "Android");
 
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                // stran je naložena in ima svoj zagonski zaslon: od zdaj naprej navadno ozadje
+                MainActivity.this.getWindow().setBackgroundDrawable(new ColorDrawable(BG));
+                web.setBackgroundColor(BG);
+            }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
@@ -104,6 +111,15 @@ public class MainActivity extends Activity {
                             HashMap<String, String> h = new HashMap<String, String>();
                             h.put("Cache-Control", "no-store");
                             return new WebResourceResponse("application/octet-stream", null, 200, "OK", h, in);
+                        } catch (Exception e) {
+                            // pade na 404 spodaj
+                        }
+                    }
+                    if (p != null && p.startsWith("/video/") && p.indexOf("..") < 0) {
+                        // video navodilo (Gemini ključ): datoteka iz assets/video, deluje brez interneta
+                        try {
+                            InputStream in = getAssets().open(p.substring(1));
+                            return new WebResourceResponse("video/mp4", null, 200, "OK", new HashMap<String, String>(), in);
                         } catch (Exception e) {
                             // pade na 404 spodaj
                         }

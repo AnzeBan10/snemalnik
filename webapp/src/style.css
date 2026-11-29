@@ -484,9 +484,10 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 .jb.err{border-color:#f3c4c2;background:#fff5f5}
 .jb.err .ja{color:#c0392b}
 /* začetni zaslon */
-#splash{position:fixed;inset:0;z-index:100;background:#fafafa;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:spOut .4s ease 7s forwards}
+#splash{position:fixed;inset:0;z-index:100;background:#fafafa;animation:spOut .4s ease 7s forwards}
 #splash.out{opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s .35s}
-.sp-in{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 24px;animation:spIn .6s ease both}
+.sp-in{position:absolute;left:0;right:0;top:calc(50% - 52px);display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 24px}
+.sp-in>:not(.sp-logo){animation:spIn .6s ease both}   /* logo je takoj viden na istem mestu kot v zagonskem oknu aplikacije */
 .sp-logo{width:104px;height:104px;border-radius:26px;box-shadow:0 10px 30px rgba(15,118,110,.35)}
 #splash h1{margin:22px 0 4px;font-size:26px;color:#0f766e;letter-spacing:.2px}
 #splash p{margin:0;color:#8e8e93;font-size:15px}
@@ -496,7 +497,7 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 @keyframes spBar{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
 @keyframes spIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes spOut{to{opacity:0;visibility:hidden}}
-@media (prefers-reduced-motion:reduce){.sp-bar i{animation-duration:3s}.sp-in{animation:none}}
+@media (prefers-reduced-motion:reduce){.sp-bar i{animation-duration:3s}.sp-in>*{animation:none}}
 
 /* namesti in deli */
 .inst{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
@@ -505,3 +506,13 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 .insti .txt{font-size:12px;padding:6px 8px;margin-bottom:6px;text-overflow:ellipsis}
 .instb{display:flex;gap:6px;flex-wrap:wrap}.instb .sbtn{padding:6px 10px;font-size:13px}
 @media(max-width:380px){.inst{flex-direction:column}.instq{flex-basis:auto}}
+#ai-recent{margin:8px 0 12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:4px 14px}
+#ai-recent .lrow:last-child{border-bottom:0}
+.airh{display:flex;justify-content:space-between;align-items:center;padding:8px 0 2px}.airh b{font-size:15px}
+.vox{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.vox:last-child{border-bottom:0}
+.vpick{flex:1;min-width:0;display:flex;gap:12px;align-items:center;text-align:left;border:0;background:none;padding:4px 0;color:var(--ink)}
+.vpick i{width:22px;height:22px;border-radius:50%;border:2px solid #c7c7cc;flex:none;box-sizing:border-box}.vox.on .vpick i{border-color:var(--acc);background:radial-gradient(var(--acc) 42%,transparent 47%)}
+.vpick b{display:block;font-size:16px}.vpick small{display:block;color:var(--mute);font-size:13px;line-height:1.3}.vplay{flex:none;white-space:nowrap}
+.pltr{flex:1;min-height:70px;overflow-y:auto;margin:8px 14px 4px;padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:14px;font-size:17px;line-height:1.65;-webkit-user-select:text;user-select:text;-webkit-overflow-scrolling:touch}
+.pltr[hidden]{display:none}
+.pltr p{margin:0 0 .8em}.pltr .rw{border-radius:4px;transition:background .12s}

@@ -67,6 +67,9 @@ function renderNote() {
       body.append(ta); if (!n[key]) setTimeout(() => ta.focus(), 100);
     } else if (key === 'md') body.innerHTML = '<div class="md">' + (n.md ? mdHtml(n.md) : '<p class="mute">Zapisek je prazen. Tapni »Uredi« ali ✨ AI.</p>') + '</div>';
     else body.innerHTML = '<div class="md">' + n.transcript.split(/\n{2,}/).map(p => '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>').join('') + '</div>';
+    if (key === 'transcript' && !N.edit && n.recId) {   // prepis je povezan s posnetkom: poslušaj ga, rumeno je označeno, kje si
+      DB.meta(n.recId).then(m => { if (!m || N.view !== 'tr' || N.note !== n) return; const b = document.createElement('button'); b.className = 'sbtn wide'; b.style.margin = '0 0 10px'; b.textContent = '▶ Poslušaj posnetek (označeno, kje si)'; b.onclick = () => go('#play/' + n.recId); body.prepend(b); }).catch(() => { });
+    }
   } else if (N.view === 'cards') renderCardsList(body);
   else { const w = document.createElement('div'); w.className = 'imgs'; n.imgs.forEach(u => { const im = document.createElement('img'); im.src = u; w.append(im); }); body.append(w); }
   if (N.view === 'notes' && !N.edit && n.md) { try { narrMount(body); } catch (e) { } }
@@ -235,10 +238,12 @@ function settingsDlg() {
   listDlg('Nastavitve', [
     { t: 'Snemanje in mikrofon', s: S.micName ? 'Mikrofon: ' + S.micName : 'Kakovost, izbira mikrofona', fn: recSettings },
     { t: 'Umetna inteligenca (AI)', s: S.gkey ? 'Gemini ključ je nastavljen' : 'Ključ še ni nastavljen', fn: aiSettings },
+    { t: 'Glas za branje', s: voiceName(), fn: voiceDlg },
     { t: 'Predmeti', s: S.subjects.length ? S.subjects.join(', ') : 'Razvrščanje posnetkov in zapiskov', fn: subjectsDlg },
     { t: 'Profil in sinhronizacija', s: syOn() ? SY.st.email + ' · ' + syStatus() : 'Isti zapiski in Gemini ključ na vseh napravah', fn: accountDlg },
     { t: 'Varnostna kopija zapiskov', s: 'Izvoz in uvoz', fn: backupDlg },
     { t: 'Pomoč: kaj kje je', s: 'kratka navodila', fn: helpDlg },
+    { t: 'Video: kako dobiš AI ključ', s: 'navodilo v 1 minuti', fn: videoDlg },
     { t: 'Namesti in deli', s: 'povezave in QR kode za prijatelje', fn: installDlg },
     { t: 'Preveri posodobitve', s: 'različica ' + APP_VER, fn: updMenu },
     { t: 'O aplikaciji in zasebnosti', fn: aboutDlg }
@@ -353,6 +358,7 @@ function aiSettings() {
   <label class="l">Izbira modela</label><select class="txt" id="ai-pref"><option value="">Samodejno (priporočeno)</option><option value="fast">Hitri (Flash-Lite)</option><option value="pro">Najpametnejši (Pro; pogosto ni brezplačen)</option></select>
   <label class="l">Gemini model po meri (pusti prazno za samodejno izbiro)</label><input class="txt" id="ai-m" placeholder="gemini-flash-latest">
   <label class="l">Glas za branje na glas</label><select class="txt" id="ai-voice"><option value="auto">Slovenski glas v aplikaciji (priporočeno, brez interneta)</option><option value="gemini">Googlov glas Gemini (lepši, a dnevno omejen)</option><option value="device">Glas naprave</option></select>
+  <button class="sbtn wide" id="ai-voice-pick" style="margin-top:8px">Izberi glas in ga poslušaj (3 Googlovi + Artur)</button>
   <button class="sbtn wide" id="ai-vtest" style="margin-top:8px">Preizkusi slovenski glas</button><div id="ai-vres" class="hint" style="text-align:left;padding:6px 0"></div>
   <label class="chk"><input type="checkbox" id="ai-nauto"><span>Samodejno naredi zvočno verzijo novih zapiskov</span></label>
   <label class="chk"><input type="checkbox" id="ai-nai"><span>AI besedilo za poslušanje naredi bolj tekoče</span></label>`;
@@ -367,6 +373,7 @@ function aiSettings() {
     if (/^AIza/.test(k)) { $('#ai-g', w).value = k; toast('Ključ prilepljen. Tapni »Preizkusi ključ«.'); }
     else toast('V odložišču ni ključa. Najprej ga kopiraj v Google AI Studio.', 4000);
   };
+  $('#ai-voice-pick', w).onclick = () => { apply(); closeDlg(); voiceDlg(); };
   $('#ai-vtest', w).onclick = async () => { apply(); const res = $('#ai-vres', w); if (S.voice === 'gemini' && !S.gkey) { res.textContent = 'Za Googlov glas najprej vnesi Gemini ključ.'; return; } res.textContent = 'Preizkušam …'; res.textContent = await voiceTest(); };
   $('#ai-test', w).onclick = async () => {
     apply(); const res = $('#ai-res', w);
