@@ -96,7 +96,7 @@ function narrSynth(segs, g, ck) {
           if (got === total) finish();
         } else if (m.t === 'err') { PV.h = null; rej(new Error(m.msg)); }
       };
-      PV.w.postMessage({ t: 'say', id, sents: segs.slice(k0).map(s => s.t), mode: 'rms' });
+      PV.w.postMessage({ t: 'say', id, sents: segs.slice(k0).map(s => s.t), mode: 'rms', pitch: S.vpitch || 1 });
     }).catch(rej);
   });
 }

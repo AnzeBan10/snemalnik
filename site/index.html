@@ -532,6 +532,7 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 .pltr{flex:1;min-height:70px;overflow-y:auto;margin:8px 14px 4px;padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:14px;font-size:17px;line-height:1.65;-webkit-user-select:text;user-select:text;-webkit-overflow-scrolling:touch}
 .pltr[hidden]{display:none}
 .pltr p{margin:0 0 .8em}.pltr .rw{border-radius:4px;transition:background .12s}
+.voxh{font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--acc);padding:12px 0 2px}.voxh:first-child{padding-top:2px}
 
 </style>
 </head>
@@ -557,13 +558,13 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
     <p>Snemaj, piši zapiske, uči se.</p>
     <div class="sp-bar"><i></i></div>
   </div>
-  <small>Različica 4.1</small>
+  <small>Različica 4.2</small>
 </div>
 <div id="app">
 
   <!-- ===== SEZNAM ===== -->
   <section class="screen on" id="s-list">
-    <header class="bar"><h1>Posnetki</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="list-search" data-ic="search" aria-label="Išči"></button><button class="tbtn" id="list-more">Več</button></header>
+    <header class="bar"><h1>Posnetki</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="list-search" data-ic="search" aria-label="Išči"></button><button class="ibtn" id="list-set" data-ic="gear" aria-label="Nastavitve" title="Nastavitve"></button><button class="ibtn" id="list-more" data-ic="dots" aria-label="Več možnosti" title="Več možnosti"></button></header>
     <input class="txt q" id="list-q" placeholder="Išči posnetke …" hidden>
     <div class="chips" id="list-chips" hidden></div>
     <div class="warn" id="list-warn" hidden></div>
@@ -576,7 +577,7 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 
   <!-- ===== ZAPISKI (seznam) ===== -->
   <section class="screen" id="s-notes">
-    <header class="bar"><h1>Zapiski</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="notes-search" data-ic="search" aria-label="Išči"></button><button class="tbtn" id="notes-more">Več</button></header>
+    <header class="bar"><h1>Zapiski</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="notes-search" data-ic="search" aria-label="Išči"></button><button class="ibtn" id="notes-set" data-ic="gear" aria-label="Nastavitve" title="Nastavitve"></button><button class="ibtn" id="notes-more" data-ic="dots" aria-label="Več možnosti" title="Več možnosti"></button></header>
     <input class="txt q" id="notes-q" placeholder="Išči zapiske …" hidden>
     <div class="chips" id="notes-chips" hidden></div>
     <div class="promo" data-ios hidden></div>
@@ -587,7 +588,7 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 
   <!-- ===== ZAPISEK ===== -->
   <section class="screen" id="s-note">
-    <header class="bar"><button class="ibtn" id="nt-back" data-ic="back" aria-label="Nazaj"></button><h1 id="nt-title"></h1><button class="tbtn" id="nt-edit">Uredi</button><button class="tbtn" id="nt-more">Več</button></header>
+    <header class="bar"><button class="ibtn" id="nt-back" data-ic="back" aria-label="Nazaj"></button><h1 id="nt-title"></h1><button class="tbtn" id="nt-edit">Uredi</button><button class="ibtn" id="nt-more" data-ic="dots" aria-label="Več možnosti" title="Več možnosti"></button></header>
     <div class="seg" id="nt-seg"></div>
     <div class="mdtools" id="nt-tools" hidden><button data-k="h1">H1</button><button data-k="h2">H2</button><button data-k="ul">•</button><button data-k="ol">1.</button><button data-k="b"><b>B</b></button><button data-k="i"><i>I</i></button><button data-k="q">❝</button><button data-k="t">Tabela</button></div>
     <div id="nt-body"></div>
@@ -595,6 +596,7 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
       <button class="nb" id="nt-ai"><span data-ic="spark"></span><span>AI</span></button>
       <button class="nb" id="nt-word"><span data-ic="down"></span><span>Word</span></button>
       <button class="nb" id="nt-tts"></button>
+      <button class="nb" id="nt-voice"><span data-ic="voice"></span><span>Bralec</span></button>
       <button class="nb" id="nt-share"><span data-ic="share"></span><span>Deli</span></button>
     </div>
   </section>
@@ -609,7 +611,7 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 
   <!-- ===== SNEMANJE ===== -->
   <section class="screen" id="s-rec">
-    <header class="bar"><button class="ibtn" id="rec-back" data-ic="back" aria-label="Nazaj"></button><h1 id="rec-name">Posnetek</h1><button class="tbtn" id="rec-more">Več</button></header>
+    <header class="bar"><button class="ibtn" id="rec-back" data-ic="back" aria-label="Nazaj"></button><h1 id="rec-name">Posnetek</h1><button class="ibtn" id="rec-more" data-ic="dots" aria-label="Več možnosti" title="Več možnosti"></button></header>
     <div class="time" id="rec-time">00:00.00</div>
     <div class="time2" id="rec-hint"></div>
     <div class="srcrow" id="rec-src"><div class="srcq">Kaj želiš posneti?</div>
@@ -630,7 +632,7 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 
   <!-- ===== PREDVAJALNIK ===== -->
   <section class="screen" id="s-play">
-    <header class="bar"><button class="ibtn" id="pl-back" data-ic="back" aria-label="Nazaj"></button><h1 id="pl-name"></h1><button class="tbtn" id="pl-edit">Uredi</button><button class="tbtn" id="pl-more">Več</button></header>
+    <header class="bar"><button class="ibtn" id="pl-back" data-ic="back" aria-label="Nazaj"></button><h1 id="pl-name"></h1><button class="tbtn" id="pl-edit">Uredi</button><button class="ibtn" id="pl-more" data-ic="dots" aria-label="Več možnosti" title="Več možnosti"></button></header>
     <div class="time" id="pl-time">00:00.00</div>
     <div class="time2" id="pl-total"></div>
     <canvas class="wave" id="pl-wave"></canvas>
@@ -679,7 +681,7 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 
   <!-- ===== AI UČITELJ ===== -->
   <section class="screen" id="s-ai">
-    <header class="bar"><h1>AI učitelj</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="ai-hist" data-ic="history" aria-label="Prejšnji pogovori" title="Prejšnji pogovori"></button><button class="tbtn" id="ai-more">Več</button></header>
+    <header class="bar"><h1>AI učitelj</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="ai-hist" data-ic="history" aria-label="Prejšnji pogovori" title="Prejšnji pogovori"></button><button class="ibtn" id="ai-set" data-ic="gear" aria-label="Nastavitve" title="Nastavitve"></button><button class="ibtn" id="ai-more" data-ic="dots" aria-label="Več možnosti" title="Več možnosti"></button></header>
     <div id="ai-body">
       <div id="ai-empty">
         <div class="aihero"><div class="aiic" data-ic="spark"></div><h2>Vprašaj karkoli</h2><p>Razlaga snovi, kviz iz tvojih zapiskov, branje fotografij in več. V knjižni slovenščini.</p></div>
@@ -841,6 +843,9 @@ const ICON = {
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5"/><path d="M12 17h.01"/>',
   send: '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
   history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/>',
+  dots: '<g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></g>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  voice: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M17.5 8.5a4 4 0 0 1 0 5M20.5 6a8 8 0 0 1 0 10"/>',
   spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
   cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   cards: '<rect x="3" y="7" width="14" height="12" rx="2"/><path d="M7 4h14v12"/>',
@@ -869,7 +874,7 @@ function paintIcons(root = document) { $$('[data-ic]', root).forEach(e => { e.in
 const S = {
   rate: 24000, wake: true, ovMode: 'cut', sort: 'new',
   micId: '', micName: '', micNat: 0, micMode: 'auto', ns: true, agc: true, bg: true,
-  recSrc: 'mic', promoOff: false, scrTipOff: false, iosTipOff: false, gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, voice: 'auto', cvoice: 'Kore', narrAuto: true, narrAi: true, subjects: [], style: 'study'
+  recSrc: 'mic', promoOff: false, scrTipOff: false, iosTipOff: false, gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, voice: 'auto', cvoice: 'Kore', vpitch: 1, narrAuto: true, narrAi: true, subjects: [], style: 'study'
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('snem_s') || '{}')); } catch (e) { }
 const saveS = () => { try { localStorage.setItem('snem_s', JSON.stringify(S)); } catch (e) { } try { syTouch(); } catch (e) { } };
@@ -4314,12 +4319,12 @@ function helpDlg() {
   <h3>Branje na glas</h3><p>Aplikacija ima vgrajen slovenski glas, ki dela brez interneta in ni omejen. Nič ni treba nameščati. Ob prvi uporabi se pripravi nekaj sekund. Izbereš lahko tudi Googlov glas ali glas naprave: Nastavitve → Umetna inteligenca.</p>
   <h3>Prepis posnetka</h3><p>Če je posnetek prepisan, se v predvajalniku pod valovanjem pokaže besedilo in <b>rumeno označi, kje v posnetku si</b>. Tapni besedo in zvok skoči nanjo. Prepis najdeš tudi v zapisku (Prepis → Poslušaj posnetek).</p>
   <h3>Prejšnji pogovori z AI</h3><p>V zavihku AI tapni <b>ikono ure</b> zgoraj: seznam prejšnjih pogovorov, odpri, nadaljuj ali izbriši. Na začetnem zaslonu AI so zadnji pogovori tudi navedeni.</p>
-  <h3>Glas za branje</h3><p>Nastavitve → <b>Glas za branje</b>: izbereš med glasovi Artur (brez interneta), Kore, Charon in Sulafat (Google) ali glasom naprave. Vsakega lahko pred izbiro poslušaš.</p>
+  <h3>Glas za branje</h3><p>V zapisku tapni <b>Bralec</b> (ali zobnik → Glas za branje): Artur, Svetli in Globoki delujejo vedno, brez interneta; Kore, Charon in Sulafat so Googlovi (potrebujejo internet). Vsakega lahko pred izbiro poslušaš.</p>
   <h3>Gemini ključ (AI)</h3><p>Ko aplikacija prvič potrebuje AI, ti korak za korakom pokaže, kako dobiš brezplačen ključ. Tam je tudi <b>video navodilo</b>.</p>
   <h3>Posodobitve in prijatelji</h3><p>Aplikacija ob zagonu sama opozori na novo različico. Ročno: Nastavitve → <b>Preveri posodobitve</b>. Nastavitve → <b>Namesti in deli</b> pokaže povezave in QR kode za Android, iPhone in računalnik.</p>
   <h3>Profil</h3><p>Ikona osebe zgoraj: z njo prenesi zapiske, kartice, pogovore in Gemini ključ na vse svoje naprave. Posnetki zvoka ostanejo v napravi.</p>
   <h3>Bližnjice (računalnik)</h3><p><kbd>R</kbd> snemanje · <kbd>N</kbd> nov zapisek · <kbd>Preslednica</kbd> predvajaj ali snemaj · <kbd>Esc</kbd> nazaj</p>`;
-  w.insertAdjacentHTML('beforeend', '<p class="hint" style="text-align:left;padding:8px 0 0">SnemalniZapiski, različica 4.1</p>');
+  w.insertAdjacentHTML('beforeend', '<p class="hint" style="text-align:left;padding:8px 0 0">SnemalniZapiski, različica 4.2</p>');
   dlg('Pomoč: kaj kje je', w, [{ t: 'Zapri' }]);
 }
 
@@ -4585,7 +4590,7 @@ function pvSay(text, fallback) {
         if (m.t === 'pcm') { q.push({ k: m.k, f: m.f, rate: m.rate }); pump(); }
         else if (m.t === 'err') fall(m.msg);
       };
-      PV.w.postMessage({ t: 'say', id, sents });
+      PV.w.postMessage({ t: 'say', id, sents, pitch: S.vpitch || 1 });
     }).catch(e => { if (!dead()) fall(e && e.message); });
   });
 }
@@ -4603,7 +4608,7 @@ async function voiceTest() {
         if (m.t === 'err') { PV.h = null; res('Ni uspelo: ' + m.msg); }
         else if (m.t === 'pcm') { PV.h = null; const ms = Date.now() - t1; cvAudioCtx().then(ac => cvPlay(ac, { rate: m.rate, f: m.f })).catch(() => { }); res('Slovenski glas v aplikaciji deluje ✓ (priprava ' + ((t1 - t0) / 1000).toFixed(1) + ' s, prvi stavek ' + (ms / 1000).toFixed(1) + ' s)'); }
       };
-      PV.w.postMessage({ t: 'say', id, sents: ['Pozdravljeni! Jaz sem vaš učitelj. Znam brati slovensko.'] });
+      PV.w.postMessage({ t: 'say', id, sents: ['Pozdravljeni! Jaz sem vaš učitelj. Znam brati slovensko.'], pitch: S.vpitch || 1 });
     });
   } catch (e) { return 'Ni uspelo: ' + ((e && e.message) || 'napaka') + '. Berem z glasom naprave.'; }
 }
@@ -4708,7 +4713,7 @@ function narrSynth(segs, g, ck) {
           if (got === total) finish();
         } else if (m.t === 'err') { PV.h = null; rej(new Error(m.msg)); }
       };
-      PV.w.postMessage({ t: 'say', id, sents: segs.slice(k0).map(s => s.t), mode: 'rms' });
+      PV.w.postMessage({ t: 'say', id, sents: segs.slice(k0).map(s => s.t), mode: 'rms', pitch: S.vpitch || 1 });
     }).catch(rej);
   });
 }
@@ -5146,7 +5151,7 @@ function hlDevUnit(text, base) {   // vrne upravljavca za en kos besedila, ki ga
 }
 
 /* ================= POSODOBITVE, POVEZAVE IN QR KODE ================= */
-const APP_VER = '4.1';
+const APP_VER = '4.2';
 const UPD_URL = 'https://anzeban10.github.io/snemalnik/version.json';
 const UPD_KEY = 'snem_upd';   // ločeno od nastavitev (se ne sinhronizira med napravami)
 const updGet = () => { try { return JSON.parse(localStorage.getItem(UPD_KEY) || '{}'); } catch (e) { return {}; } };
@@ -5264,28 +5269,35 @@ async function videoDlg() {
 }
 
 /* ---------- glas za branje: izbira med glasovi, vsak se da poslušati ---------- */
+/* Artur, Svetli in Globoki so vgrajeni v aplikacijo (delujejo vedno, brez interneta); Googlovi glasovi so v oblaku */
 const VOICES = [
-  { id: 'auto', k: 'auto', t: 'Artur', s: 'v aplikaciji, brez interneta in brez omejitve' },
-  { id: 'Kore', k: 'gemini', t: 'Kore', s: 'Google: odločen in jasen' },
-  { id: 'Charon', k: 'gemini', t: 'Charon', s: 'Google: informativen in miren' },
-  { id: 'Sulafat', k: 'gemini', t: 'Sulafat', s: 'Google: topel' },
+  { h: 'Brez interneta (delujejo vedno)' },
+  { id: 'auto', k: 'auto', p: 1, t: 'Artur', s: 'izvirni glas' },
+  { id: 'hi', k: 'auto', p: 1.22, t: 'Svetli', s: 'višji, svetlejši ton' },
+  { id: 'lo', k: 'auto', p: 0.84, t: 'Globoki', s: 'nižji, globlji ton' },
+  { h: 'Z internetom (Google, dnevno omejeni)' },
+  { id: 'Kore', k: 'gemini', t: 'Kore', s: 'odločen in jasen' },
+  { id: 'Charon', k: 'gemini', t: 'Charon', s: 'informativen in miren' },
+  { id: 'Sulafat', k: 'gemini', t: 'Sulafat', s: 'topel' },
+  { h: 'Naprava' },
   { id: 'device', k: 'device', t: 'Glas telefona ali računalnika', s: 'kakovost je odvisna od naprave' }
 ];
-const voiceCur = () => S.voice === 'gemini' ? (CVOICES.includes(S.cvoice) ? S.cvoice : 'Kore') : S.voice === 'device' ? 'device' : 'auto';
-const voiceName = () => (VOICES.find(v => v.id === voiceCur()) || VOICES[0]).t;
+const voiceCur = () => S.voice === 'gemini' ? (CVOICES.includes(S.cvoice) ? S.cvoice : 'Kore') : S.voice === 'device' ? 'device' : ((S.vpitch || 1) > 1.05 ? 'hi' : (S.vpitch || 1) < 0.95 ? 'lo' : 'auto');
+const voiceName = () => (VOICES.find(v => v.id === voiceCur()) || VOICES[1]).t;
 function voiceSet(v) {
   if (v.k === 'gemini') { if (!S.gkey) { toast('Googlovi glasovi potrebujejo brezplačen Gemini ključ (Nastavitve → Umetna inteligenca).', 4500); return false; } S.voice = 'gemini'; S.cvoice = v.id; }
-  else S.voice = v.k;
+  else { S.voice = v.k; if (v.k === 'auto') S.vpitch = v.p; }
   saveS(); return true;
 }
 function voiceDlg() {
   const w = document.createElement('div'); w.className = 'voxd';
   const list = document.createElement('div'), hint = document.createElement('p'); hint.className = 'hint'; hint.style.cssText = 'text-align:left;padding:8px 0 0';
-  hint.textContent = 'Googlovi glasovi so lepši, a dnevno omejeni; ko je omejitev dosežena, bere Artur. Zvočna verzija zapiskov se vedno naredi z glasom Artur.';
+  hint.textContent = 'Artur, Svetli in Globoki so v aplikaciji: delujejo brez interneta in brez omejitve, tudi zvočna verzija zapiskov. Že narejene zvočne verzije ostanejo v starem glasu. Googlovi glasovi so lepši, a potrebujejo internet in so dnevno omejeni; ko je omejitev dosežena, bere Artur.';
   w.append(list, hint);
   const draw = () => {
     list.innerHTML = ''; const cur = voiceCur();
     VOICES.forEach(v => {
+      if (v.h) { const h = document.createElement('div'); h.className = 'voxh'; h.textContent = v.h; list.append(h); return; }
       const r = document.createElement('div'); r.className = 'vox' + (v.id === cur ? ' on' : ''); r.dataset.v = v.id;
       r.innerHTML = '<button class="vpick" type="button"><i></i><span><b></b><small></small></span></button><button class="sbtn vplay" type="button">▶ Poslušaj</button>';
       $('b', r).textContent = v.t; $('small', r).textContent = v.s;
@@ -5300,6 +5312,9 @@ function voiceDlg() {
   draw();
   dlg('Glas za branje', w, [{ t: 'Zapri', fn: () => { try { ttsCancel(); } catch (e) { } } }], { onCancel: () => { try { ttsCancel(); } catch (e) { } } });
 }
+/* nastavitve (zobnik) in bralec v zapisku */
+['list', 'notes', 'ai'].forEach(k => { const b = $('#' + k + '-set'); if (b) b.onclick = () => settingsDlg(); });
+$('#nt-voice').onclick = () => voiceDlg();
 
 /* ================= Prepis ob predvajanju posnetka: rumeno je označeno, kje v posnetku si =================
  * Besedilo (prepis) nima časov, zato čase besed ocenimo iz zvoka: govor se razporedi po dolžini besed brez premorov,

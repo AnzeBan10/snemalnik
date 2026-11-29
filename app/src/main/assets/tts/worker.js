@@ -62,17 +62,27 @@ async function phonemize(sents) {
   return lines.map(l => { try { return JSON.parse(l).phoneme_ids || []; } catch (e) { return []; } });
 }
 
-async function synth(ids, mode) {
+/* višina glasu: fonemi se raztegnejo za faktor r, nato se zvok z istim faktorjem pospeši (višji ton, enaka hitrost) ali upočasni (nižji ton) */
+function pitchShift(f, r) {
+  const n = f.length, m = Math.floor(n / r), o = new Float32Array(m);
+  for (let i = 0; i < m; i++) {
+    const x = i * r, k = Math.floor(x), t = x - k, a = f[Math.max(0, k - 1)], b = f[k], c = f[Math.min(n - 1, k + 1)], d = f[Math.min(n - 1, k + 2)];
+    o[i] = b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));   // kubična (Catmull-Rom)
+  }
+  return o;
+}
+async function synth(ids, mode, pitch) {
   const inf = cfg.inference || {};
   const feeds = {
     input: new ORT.Tensor('int64', BigInt64Array.from(ids, v => BigInt(v)), [1, ids.length]),
     input_lengths: new ORT.Tensor('int64', BigInt64Array.from([BigInt(ids.length)]), [1]),
-    scales: new ORT.Tensor('float32', Float32Array.from([inf.noise_scale ?? 0.667, inf.length_scale ?? 1, inf.noise_w ?? 0.8]), [3])
+    scales: new ORT.Tensor('float32', Float32Array.from([inf.noise_scale ?? 0.667, (inf.length_scale ?? 1) * (pitch || 1), inf.noise_w ?? 0.8]), [3])
   };
   if (cfg.speaker_id_map && Object.keys(cfg.speaker_id_map).length) feeds.sid = new ORT.Tensor('int64', BigInt64Array.from([0n]), [1]);
   const out = await sess.run(feeds);
   const o = out.output || out[Object.keys(out)[0]];
-  const f = new Float32Array(o.data);   // kopija
+  let f = new Float32Array(o.data);   // kopija
+  if (pitch && Math.abs(pitch - 1) > 0.01) f = pitchShift(f, pitch);
   let mx = 0.01, ss = 0, nn = 0; for (let i = 0; i < f.length; i++) { const a = Math.abs(f[i]); if (a > mx) mx = a; if (a > 0.02) { ss += a * a; nn++; } }
   let g = 0.92 / mx;   // kot Piper: glasnost na vrh
   if (mode === 'rms' && nn > 200) g = Math.min(0.13 / Math.sqrt(ss / nn), 0.95 / mx);   // zvočna verzija: enaka glasnost vseh delov
@@ -80,7 +90,7 @@ async function synth(ids, mode) {
   return f;
 }
 
-async function say(id, sents, mode) {
+async function say(id, sents, mode, pitch) {
   cur = id; allow = 3;
   try {
     await init();
@@ -91,7 +101,7 @@ async function say(id, sents, mode) {
       if (k >= ids.length) { const part = await phonemize(sents.slice(k, k + 30)); for (let j = 0; j < Math.min(30, sents.length - k); j++) ids.push(part[j] || []); }
       if (cur !== id) return;
       let f = null;
-      if (ids[k] && ids[k].length > 2) { f = await synth(ids[k], mode); }
+      if (ids[k] && ids[k].length > 2) { f = await synth(ids[k], mode, pitch); }
       if (cur !== id) return;
       post({ t: 'pcm', id, k, rate: (cfg.audio && cfg.audio.sample_rate) || 22050, f }, f ? [f.buffer] : []);
       await sleep(0);
@@ -103,7 +113,7 @@ async function say(id, sents, mode) {
 self.onmessage = e => {
   const m = e.data || {};
   if (m.t === 'init') init().catch(err => post({ t: 'err', id: 0, msg: String((err && err.message) || err) }));
-  else if (m.t === 'say') say(m.id, m.sents, m.mode);
+  else if (m.t === 'say') say(m.id, m.sents, m.mode, Math.max(0.7, Math.min(1.4, +m.pitch || 1)));
   else if (m.t === 'allow') { if (m.id === cur) allow = Math.max(allow, m.n); }
   else if (m.t === 'stop') { cur = 0; }
 };

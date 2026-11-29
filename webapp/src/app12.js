@@ -117,28 +117,35 @@ async function videoDlg() {
 }
 
 /* ---------- glas za branje: izbira med glasovi, vsak se da poslušati ---------- */
+/* Artur, Svetli in Globoki so vgrajeni v aplikacijo (delujejo vedno, brez interneta); Googlovi glasovi so v oblaku */
 const VOICES = [
-  { id: 'auto', k: 'auto', t: 'Artur', s: 'v aplikaciji, brez interneta in brez omejitve' },
-  { id: 'Kore', k: 'gemini', t: 'Kore', s: 'Google: odločen in jasen' },
-  { id: 'Charon', k: 'gemini', t: 'Charon', s: 'Google: informativen in miren' },
-  { id: 'Sulafat', k: 'gemini', t: 'Sulafat', s: 'Google: topel' },
+  { h: 'Brez interneta (delujejo vedno)' },
+  { id: 'auto', k: 'auto', p: 1, t: 'Artur', s: 'izvirni glas' },
+  { id: 'hi', k: 'auto', p: 1.22, t: 'Svetli', s: 'višji, svetlejši ton' },
+  { id: 'lo', k: 'auto', p: 0.84, t: 'Globoki', s: 'nižji, globlji ton' },
+  { h: 'Z internetom (Google, dnevno omejeni)' },
+  { id: 'Kore', k: 'gemini', t: 'Kore', s: 'odločen in jasen' },
+  { id: 'Charon', k: 'gemini', t: 'Charon', s: 'informativen in miren' },
+  { id: 'Sulafat', k: 'gemini', t: 'Sulafat', s: 'topel' },
+  { h: 'Naprava' },
   { id: 'device', k: 'device', t: 'Glas telefona ali računalnika', s: 'kakovost je odvisna od naprave' }
 ];
-const voiceCur = () => S.voice === 'gemini' ? (CVOICES.includes(S.cvoice) ? S.cvoice : 'Kore') : S.voice === 'device' ? 'device' : 'auto';
-const voiceName = () => (VOICES.find(v => v.id === voiceCur()) || VOICES[0]).t;
+const voiceCur = () => S.voice === 'gemini' ? (CVOICES.includes(S.cvoice) ? S.cvoice : 'Kore') : S.voice === 'device' ? 'device' : ((S.vpitch || 1) > 1.05 ? 'hi' : (S.vpitch || 1) < 0.95 ? 'lo' : 'auto');
+const voiceName = () => (VOICES.find(v => v.id === voiceCur()) || VOICES[1]).t;
 function voiceSet(v) {
   if (v.k === 'gemini') { if (!S.gkey) { toast('Googlovi glasovi potrebujejo brezplačen Gemini ključ (Nastavitve → Umetna inteligenca).', 4500); return false; } S.voice = 'gemini'; S.cvoice = v.id; }
-  else S.voice = v.k;
+  else { S.voice = v.k; if (v.k === 'auto') S.vpitch = v.p; }
   saveS(); return true;
 }
 function voiceDlg() {
   const w = document.createElement('div'); w.className = 'voxd';
   const list = document.createElement('div'), hint = document.createElement('p'); hint.className = 'hint'; hint.style.cssText = 'text-align:left;padding:8px 0 0';
-  hint.textContent = 'Googlovi glasovi so lepši, a dnevno omejeni; ko je omejitev dosežena, bere Artur. Zvočna verzija zapiskov se vedno naredi z glasom Artur.';
+  hint.textContent = 'Artur, Svetli in Globoki so v aplikaciji: delujejo brez interneta in brez omejitve, tudi zvočna verzija zapiskov. Že narejene zvočne verzije ostanejo v starem glasu. Googlovi glasovi so lepši, a potrebujejo internet in so dnevno omejeni; ko je omejitev dosežena, bere Artur.';
   w.append(list, hint);
   const draw = () => {
     list.innerHTML = ''; const cur = voiceCur();
     VOICES.forEach(v => {
+      if (v.h) { const h = document.createElement('div'); h.className = 'voxh'; h.textContent = v.h; list.append(h); return; }
       const r = document.createElement('div'); r.className = 'vox' + (v.id === cur ? ' on' : ''); r.dataset.v = v.id;
       r.innerHTML = '<button class="vpick" type="button"><i></i><span><b></b><small></small></span></button><button class="sbtn vplay" type="button">▶ Poslušaj</button>';
       $('b', r).textContent = v.t; $('small', r).textContent = v.s;
@@ -153,3 +160,6 @@ function voiceDlg() {
   draw();
   dlg('Glas za branje', w, [{ t: 'Zapri', fn: () => { try { ttsCancel(); } catch (e) { } } }], { onCancel: () => { try { ttsCancel(); } catch (e) { } } });
 }
+/* nastavitve (zobnik) in bralec v zapisku */
+['list', 'notes', 'ai'].forEach(k => { const b = $('#' + k + '-set'); if (b) b.onclick = () => settingsDlg(); });
+$('#nt-voice').onclick = () => voiceDlg();

@@ -516,3 +516,4 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 .pltr{flex:1;min-height:70px;overflow-y:auto;margin:8px 14px 4px;padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:14px;font-size:17px;line-height:1.65;-webkit-user-select:text;user-select:text;-webkit-overflow-scrolling:touch}
 .pltr[hidden]{display:none}
 .pltr p{margin:0 0 .8em}.pltr .rw{border-radius:4px;transition:background .12s}
+.voxh{font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--acc);padding:12px 0 2px}.voxh:first-child{padding-top:2px}

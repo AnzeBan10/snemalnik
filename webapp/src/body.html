@@ -11,7 +11,7 @@
 
   <!-- ===== SEZNAM ===== -->
   <section class="screen on" id="s-list">
-    <header class="bar"><h1>Posnetki</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="list-search" data-ic="search" aria-label="Išči"></button><button class="tbtn" id="list-more">Več</button></header>
+    <header class="bar"><h1>Posnetki</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="list-search" data-ic="search" aria-label="Išči"></button><button class="ibtn" id="list-set" data-ic="gear" aria-label="Nastavitve" title="Nastavitve"></button><button class="ibtn" id="list-more" data-ic="dots" aria-label="Več možnosti" title="Več možnosti"></button></header>
     <input class="txt q" id="list-q" placeholder="Išči posnetke …" hidden>
     <div class="chips" id="list-chips" hidden></div>
     <div class="warn" id="list-warn" hidden></div>
@@ -24,7 +24,7 @@
 
   <!-- ===== ZAPISKI (seznam) ===== -->
   <section class="screen" id="s-notes">
-    <header class="bar"><h1>Zapiski</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="notes-search" data-ic="search" aria-label="Išči"></button><button class="tbtn" id="notes-more">Več</button></header>
+    <header class="bar"><h1>Zapiski</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="notes-search" data-ic="search" aria-label="Išči"></button><button class="ibtn" id="notes-set" data-ic="gear" aria-label="Nastavitve" title="Nastavitve"></button><button class="ibtn" id="notes-more" data-ic="dots" aria-label="Več možnosti" title="Več možnosti"></button></header>
     <input class="txt q" id="notes-q" placeholder="Išči zapiske …" hidden>
     <div class="chips" id="notes-chips" hidden></div>
     <div class="promo" data-ios hidden></div>
@@ -35,7 +35,7 @@
 
   <!-- ===== ZAPISEK ===== -->
   <section class="screen" id="s-note">
-    <header class="bar"><button class="ibtn" id="nt-back" data-ic="back" aria-label="Nazaj"></button><h1 id="nt-title"></h1><button class="tbtn" id="nt-edit">Uredi</button><button class="tbtn" id="nt-more">Več</button></header>
+    <header class="bar"><button class="ibtn" id="nt-back" data-ic="back" aria-label="Nazaj"></button><h1 id="nt-title"></h1><button class="tbtn" id="nt-edit">Uredi</button><button class="ibtn" id="nt-more" data-ic="dots" aria-label="Več možnosti" title="Več možnosti"></button></header>
     <div class="seg" id="nt-seg"></div>
     <div class="mdtools" id="nt-tools" hidden><button data-k="h1">H1</button><button data-k="h2">H2</button><button data-k="ul">•</button><button data-k="ol">1.</button><button data-k="b"><b>B</b></button><button data-k="i"><i>I</i></button><button data-k="q">❝</button><button data-k="t">Tabela</button></div>
     <div id="nt-body"></div>
@@ -43,6 +43,7 @@
       <button class="nb" id="nt-ai"><span data-ic="spark"></span><span>AI</span></button>
       <button class="nb" id="nt-word"><span data-ic="down"></span><span>Word</span></button>
       <button class="nb" id="nt-tts"></button>
+      <button class="nb" id="nt-voice"><span data-ic="voice"></span><span>Bralec</span></button>
       <button class="nb" id="nt-share"><span data-ic="share"></span><span>Deli</span></button>
     </div>
   </section>
@@ -57,7 +58,7 @@
 
   <!-- ===== SNEMANJE ===== -->
   <section class="screen" id="s-rec">
-    <header class="bar"><button class="ibtn" id="rec-back" data-ic="back" aria-label="Nazaj"></button><h1 id="rec-name">Posnetek</h1><button class="tbtn" id="rec-more">Več</button></header>
+    <header class="bar"><button class="ibtn" id="rec-back" data-ic="back" aria-label="Nazaj"></button><h1 id="rec-name">Posnetek</h1><button class="ibtn" id="rec-more" data-ic="dots" aria-label="Več možnosti" title="Več možnosti"></button></header>
     <div class="time" id="rec-time">00:00.00</div>
     <div class="time2" id="rec-hint"></div>
     <div class="srcrow" id="rec-src"><div class="srcq">Kaj želiš posneti?</div>
@@ -78,7 +79,7 @@
 
   <!-- ===== PREDVAJALNIK ===== -->
   <section class="screen" id="s-play">
-    <header class="bar"><button class="ibtn" id="pl-back" data-ic="back" aria-label="Nazaj"></button><h1 id="pl-name"></h1><button class="tbtn" id="pl-edit">Uredi</button><button class="tbtn" id="pl-more">Več</button></header>
+    <header class="bar"><button class="ibtn" id="pl-back" data-ic="back" aria-label="Nazaj"></button><h1 id="pl-name"></h1><button class="tbtn" id="pl-edit">Uredi</button><button class="ibtn" id="pl-more" data-ic="dots" aria-label="Več možnosti" title="Več možnosti"></button></header>
     <div class="time" id="pl-time">00:00.00</div>
     <div class="time2" id="pl-total"></div>
     <canvas class="wave" id="pl-wave"></canvas>
@@ -127,7 +128,7 @@
 
   <!-- ===== AI UČITELJ ===== -->
   <section class="screen" id="s-ai">
-    <header class="bar"><h1>AI učitelj</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="ai-hist" data-ic="history" aria-label="Prejšnji pogovori" title="Prejšnji pogovori"></button><button class="tbtn" id="ai-more">Več</button></header>
+    <header class="bar"><h1>AI učitelj</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="ai-hist" data-ic="history" aria-label="Prejšnji pogovori" title="Prejšnji pogovori"></button><button class="ibtn" id="ai-set" data-ic="gear" aria-label="Nastavitve" title="Nastavitve"></button><button class="ibtn" id="ai-more" data-ic="dots" aria-label="Več možnosti" title="Več možnosti"></button></header>
     <div id="ai-body">
       <div id="ai-empty">
         <div class="aihero"><div class="aiic" data-ic="spark"></div><h2>Vprašaj karkoli</h2><p>Razlaga snovi, kviz iz tvojih zapiskov, branje fotografij in več. V knjižni slovenščini.</p></div>
