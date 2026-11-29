@@ -525,3 +525,9 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 @media (prefers-reduced-motion:reduce){#jobdot::before{animation:none}}
 .jb .jm{display:flex;align-items:center;color:var(--mute);padding:6px 6px}
 .jb .jm svg{width:20px;height:20px}
+/* preklop vloge AI: učitelj / asistent */
+.airole{flex:none;display:flex;gap:4px;margin:8px 14px 4px;padding:3px;background:#eef0f0;border-radius:12px}
+.airole button{flex:1;border:0;background:none;border-radius:10px;padding:7px 6px;font-size:15px;font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.airole button small{font-size:11px;font-weight:500;opacity:.85}
+.airole button.on{background:#fff;color:var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+html.wide .airole{margin:10px 28px 4px}

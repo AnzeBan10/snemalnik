@@ -355,9 +355,11 @@ async function transcribePcm(pcm, ui, parts, anch) {   // anch: [[t0, t1, znak0,
 }
 
 /* ================= pisanje zapiskov ================= */
-const AI_SYS = 'Si pomočnik za učenje. Piši v knjižni slovenščini (razen če je vir v drugem jeziku in uporabnik ne zahteva drugače). Pazi na slovenske črke (č, š, ž) in pravilne končnice. Vsebino povzemaj zvesto viru: ničesar ne izmišljaj in ne dodajaj dejstev, ki jih v viru ni. Nejasna mesta označi z [nejasno]. Izhod je izključno Markdown, brez ograd ``` in brez uvodnih ali zaključnih pripomb. Dovoljeni elementi: ena vrstica z # naslovom na začetku, ## in ### podnaslovi, odstavki, alineje (- ), oštevilčeni seznami (1. ), **krepko** za ključne pojme, *poševno*, citati (> ) za pomembna pravila ali opozorila ter preproste tabele (| a | b | z ločilno vrstico |---|---|) za primerjave.';
+const AI_SYS = 'Si pomočnik za pisanje zapiskov (učenje, delo, sestanki). Piši v knjižni slovenščini (razen če je vir v drugem jeziku in uporabnik ne zahteva drugače). Pazi na slovenske črke (č, š, ž) in pravilne končnice. Vsebino povzemaj zvesto viru: ničesar ne izmišljaj in ne dodajaj dejstev, ki jih v viru ni. Nejasna mesta označi z [nejasno]. Izhod je izključno Markdown, brez ograd ``` in brez uvodnih ali zaključnih pripomb. Dovoljeni elementi: ena vrstica z # naslovom na začetku, ## in ### podnaslovi, odstavki, alineje (- ), oštevilčeni seznami (1. ), **krepko** za ključne pojme, *poševno*, citati (> ) za pomembna pravila ali opozorila ter preproste tabele (| a | b | z ločilno vrstico |---|---|) za primerjave.';
 const STYLES = {
   study: ['Lepi učni zapiski', 'Naredi pregledne, lepe učne zapiske: kratek naslov (#), pod njim razdelek ## Povzetek (2–3 stavki), nato razdelke z jasnimi podnaslovi, alineje, ključne pojme krepko in, kjer pomaga, tabele. Na koncu dodaj ## Ključni pojmi (pojem – kratka razlaga) in ## Vprašanja za ponavljanje (5–8 vprašanj).'],
+  meeting: ['Zapisnik sestanka', 'Naredi zapisnik: naslov (#), ## Povzetek (2–3 stavki), ## Sklepi (alineje), ## Naloge (tabela s stolpci Kaj | Kdo | Do kdaj; če podatka ni, napiši –), ## Odprta vprašanja. Brez učnih vprašanj.'],
+  summary: ['Splošen povzetek', 'Naredi pregleden povzetek za odraslega bralca: naslov (#), ## Bistvo (2–3 stavki), nato razdelke s podnaslovi in alinejami ter ## Kaj storiti naprej, če iz vsebine izhajajo konkretna dejanja. Brez učnih vprašanj in brez razlag, kot da bi bralec študiral.'],
   short: ['Kratki (samo bistvo)', 'Naredi zelo kratke zapiske: naslov (#) in samo najpomembnejše točke v alinejah (največ ena stran). Brez uvodov.'],
   detail: ['Podrobni', 'Naredi podrobne zapiske, ki ohranijo vse pomembne podrobnosti, primere, imena, letnice in številke. Strukturiraj s podnaslovi in alinejami. Začni z naslovom (#).'],
   exam: ['Za izpit', 'Naredi zapiske za pripravo na izpit: naslov (#), poudari definicije, formule, pravila, primerjave (v tabelah) in pogoste pasti. Na koncu dodaj ## Vprašanja in odgovori (8–12 parov, vsak v svoji alineji: **V:** … **O:** …).'],
@@ -368,11 +370,11 @@ function styleDlg(o) {
     const w = document.createElement('div'), who = 'Google (Gemini)';
     const info = o.audio ? 'Posnetek se pošlje Googlu (Gemini) za pretvorbo v besedilo, besedilo pa ' + who + ' za pisanje zapiskov.' : o.kind === 'text' ? 'Besedilo se pošlje: ' + who + '.' : 'Slike se pošljejo: ' + who + '.';
     w.innerHTML = `<label class="l">Slog zapiskov</label><select class="txt" id="sd-style">${Object.entries(STYLES).map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`).join('')}</select>
-      <label class="l">Predmet</label><select class="txt" id="sd-sub"><option value="">Brez predmeta</option>${S.subjects.map(s => `<option>${esc(s)}</option>`).join('')}</select>
+      <label class="l">Predmet ali tema</label><select class="txt" id="sd-sub"><option value="">Brez predmeta</option>${S.subjects.map(s => `<option>${esc(s)}</option>`).join('')}</select>
       <label class="l">Dodatno navodilo (neobvezno)</label><input class="txt" id="sd-extra" placeholder="npr. poudari letnice">
       <p class="hint" style="text-align:left;padding:10px 0 0">${esc(info)} Ne pošiljaj občutljivih podatkov.</p>`;
     dlg(o.title, w, [{ t: 'Prekliči', fn: () => res(null) }, { t: 'Začni', fn: () => { const v = { style: $('#sd-style', w).value, subject: $('#sd-sub', w).value, extra: $('#sd-extra', w).value.trim() }; S.style = v.style; saveS(); res(v); } }], { onCancel: () => res(null) });
-    $('#sd-style', w).value = S.style || 'study'; $('#sd-sub', w).value = S.subjects.includes(o.subject) ? o.subject : '';
+    $('#sd-style', w).value = S.style || (S.airole === 'general' ? 'summary' : 'study'); $('#sd-sub', w).value = S.subjects.includes(o.subject) ? o.subject : '';
   });
 }
 async function aiNotes(o) {

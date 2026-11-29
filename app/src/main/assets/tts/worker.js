@@ -108,9 +108,9 @@ function pitchTrack(x, sr) {
   return { T: T2, V, hop: hop * D };
 }
 /* TD-PSOLA: višino spremeni za razmerje q, barva in trajanje ostaneta */
-function psola(x, sr, q) {
+function psola(x, sr, q, pt0) {
   const n = x.length; if (n < 3000) return x;
-  const pt = pitchTrack(x, sr), T = pt.T, V = pt.V, hopF = pt.hop, H = Math.round(sr * 0.01), nf = T.length;
+  const pt = pt0 || pitchTrack(x, sr), T = pt.T, V = pt.V, hopF = pt.hop, H = Math.round(sr * 0.01), nf = T.length;
   const fr = t => Math.min(nf - 1, Math.max(0, Math.round(t / hopF)));
   const pos = [], per = [], vo = [];
   let pol = 1, t = 0;
@@ -130,28 +130,32 @@ function psola(x, sr, q) {
   }
   const M = pos.length;
   for (let i = 0; i < M; i++) if (vo[i] && i > 0 && i < M - 1 && vo[i - 1] && vo[i + 1]) per[i] = Math.max(sr / 450, Math.min(sr / 60, 0.5 * (pos[i + 1] - pos[i - 1])));
-  const out = new Float32Array(n);
+  const out = new Float32Array(n), ws = new Float32Array(n);
   let s = pos[0], k = 0;
   while (s < n) {
     while (k + 1 < M && Math.abs(pos[k + 1] - s) <= Math.abs(pos[k] - s)) k++;
     const P = per[k], len = Math.round(P), sp = pos[k], si0 = Math.round(s);
     for (let j = -len; j <= len; j++) {
       const a = sp + j, o = si0 + j; if (a < 0 || a >= n || o < 0 || o >= n) continue;
-      const w = 0.5 + 0.5 * Math.cos(Math.PI * j / (len + 1)); out[o] += x[a] * w;
+      const w = 0.5 + 0.5 * Math.cos(Math.PI * j / (len + 1)); out[o] += x[a] * w; ws[o] += w;
     }
     s += vo[k] ? P / q : P;
   }
+  for (let i = 0; i < n; i++) out[i] /= Math.sqrt(Math.max(ws[i], 0.25));   // izmerjeno na pravem govoru: jakost zvenečih delov raste približno s korenom razmerja
   return out;
 }
 /* pr = razmerje višine (osnovnega tona), fr = razmerje barve (formantov); trajanje se ohrani, če je sinteza prej upočasnjena za fr */
-function voiceShift(f, sr, pr, fr) {
+function voiceShift(f, sr, pr, fr, pt) {
   const q = pr / fr;
-  if (Math.abs(q - 1) > 0.03) f = psola(f, sr, q);
+  if (Math.abs(q - 1) > 0.03) f = psola(f, sr, q, pt);
   if (Math.abs(fr - 1) > 0.01) f = pitchShift(f, fr);
   return f;
 }
 /* === VOICE:end === */
-async function synth(ids, mode, pitch, form) {
+/* Arturjev ton (mediane zadnjih stavkov): glas je vedno isti, zato se po nekaj stavkih ustali; po njem se izračuna, za koliko je treba ton dvigniti, da pristanemo na ciljni višini */
+const F0H = [];
+const medOf = a => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
+async function synth(ids, mode, pitch, form, hz) {
   const fr = form || pitch || 1;
   const inf = cfg.inference || {};
   const feeds = {
@@ -163,7 +167,14 @@ async function synth(ids, mode, pitch, form) {
   const out = await sess.run(feeds);
   const o = out.output || out[Object.keys(out)[0]];
   let f = new Float32Array(o.data);   // kopija
-  if (pitch && (Math.abs(pitch - 1) > 0.01 || Math.abs(fr - 1) > 0.01)) f = voiceShift(f, (cfg.audio && cfg.audio.sample_rate) || 22050, pitch, fr);
+  const sr = (cfg.audio && cfg.audio.sample_rate) || 22050;
+  let pr = pitch || 1, pt = null;
+  if (hz > 0) {   // ciljna višina v Hz (ženski glas): razmerje izračunamo iz izmerjenega tona
+    pt = pitchTrack(f, sr); const v = []; for (let i = 0; i < pt.T.length; i++) if (pt.V[i]) v.push(sr / pt.T[i]);
+    if (v.length >= 10) { F0H.push(medOf(v)); if (F0H.length > 30) F0H.shift(); }
+    if (F0H.length) pr = Math.max(1, Math.min(2.6, hz / medOf(F0H)));
+  }
+  if (Math.abs(pr - 1) > 0.01 || Math.abs(fr - 1) > 0.01) f = voiceShift(f, sr, pr, fr, pt);
   let mx = 0.01, ss = 0, nn = 0; for (let i = 0; i < f.length; i++) { const a = Math.abs(f[i]); if (a > mx) mx = a; if (a > 0.02) { ss += a * a; nn++; } }
   let g = 0.92 / mx;   // kot Piper: glasnost na vrh
   if (mode === 'rms' && nn > 200) g = Math.min(0.13 / Math.sqrt(ss / nn), 0.95 / mx);   // zvočna verzija: enaka glasnost vseh delov
@@ -171,7 +182,7 @@ async function synth(ids, mode, pitch, form) {
   return f;
 }
 
-async function say(id, sents, mode, pitch, form) {
+async function say(id, sents, mode, pitch, form, hz) {
   cur = id; allow = 3;
   try {
     await init();
@@ -182,7 +193,7 @@ async function say(id, sents, mode, pitch, form) {
       if (k >= ids.length) { const part = await phonemize(sents.slice(k, k + 30)); for (let j = 0; j < Math.min(30, sents.length - k); j++) ids.push(part[j] || []); }
       if (cur !== id) return;
       let f = null;
-      if (ids[k] && ids[k].length > 2) { f = await synth(ids[k], mode, pitch, form); }
+      if (ids[k] && ids[k].length > 2) { f = await synth(ids[k], mode, pitch, form, hz); }
       if (cur !== id) return;
       post({ t: 'pcm', id, k, rate: (cfg.audio && cfg.audio.sample_rate) || 22050, f }, f ? [f.buffer] : []);
       await sleep(0);
@@ -194,7 +205,7 @@ async function say(id, sents, mode, pitch, form) {
 self.onmessage = e => {
   const m = e.data || {};
   if (m.t === 'init') init().catch(err => post({ t: 'err', id: 0, msg: String((err && err.message) || err) }));
-  else if (m.t === 'say') { const cl = v => Math.max(0.6, Math.min(2, +v || 1)); say(m.id, m.sents, m.mode, cl(m.pitch), m.form ? cl(m.form) : 0); }
+  else if (m.t === 'say') { const cl = v => Math.max(0.6, Math.min(2.6, +v || 1)); say(m.id, m.sents, m.mode, cl(m.pitch), m.form ? cl(m.form) : 0, +m.hz > 0 ? Math.max(120, Math.min(320, +m.hz)) : 0); }
   else if (m.t === 'allow') { if (m.id === cur) allow = Math.max(allow, m.n); }
   else if (m.t === 'stop') { cur = 0; }
 };

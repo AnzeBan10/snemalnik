@@ -121,8 +121,8 @@ async function videoDlg() {
 const VOICES = [
   { h: 'Brez interneta (delujejo vedno)' },
   { id: 'auto', k: 'auto', p: 1, f: 1, t: 'Artur', s: 'moški, izvirni glas' },
-  { id: 'maja', k: 'auto', p: 1.55, f: 1.12, t: 'Maja', s: 'ženski, nežen in miren' },
-  { id: 'nika', k: 'auto', p: 1.8, f: 1.2, t: 'Nika', s: 'ženski, svetlejši in mlajši' },
+  { id: 'maja', k: 'auto', p: 1.55, f: 1.15, hz: 190, t: 'Maja', s: 'ženski, nežen in miren' },
+  { id: 'nika', k: 'auto', p: 1.8, f: 1.2, hz: 225, t: 'Nika', s: 'ženski, svetlejši in mlajši' },
   { id: 'lo', k: 'auto', p: 0.8, f: 0.92, t: 'Globoki', s: 'moški, nižji in globlji' },
   { h: 'Z internetom (Google, dnevno omejeni)' },
   { id: 'Kore', k: 'gemini', t: 'Kore', s: 'odločen in jasen' },
@@ -132,7 +132,8 @@ const VOICES = [
   { id: 'device', k: 'device', t: 'Glas telefona ali računalnika', s: 'kakovost je odvisna od naprave' }
 ];
 /* starejša različica je shranila samo višino (1.22): to je zdaj Maja */
-if (!S.vform && S.vpitch && Math.abs(S.vpitch - 1) > 0.02) { const v = VOICES.find(x => x.id === (S.vpitch > 1 ? 'maja' : 'lo')); S.vpitch = v.p; S.vform = v.f; saveS(); }
+if (!S.vform && S.vpitch && Math.abs(S.vpitch - 1) > 0.02) { const v = VOICES.find(x => x.id === (S.vpitch > 1 ? 'maja' : 'lo')); S.vpitch = v.p; S.vform = v.f; S.vhz = v.hz || 0; saveS(); }
+{ const mv = VOICES.find(x => x.hz && Math.abs(x.p - (S.vpitch || 1)) < 0.03); if (mv && (S.vhz !== mv.hz || S.vform !== mv.f)) { S.vform = mv.f; S.vhz = mv.hz; saveS(); } }   /* glasova iz 4.3: dobita ciljno višino */
 const voiceCur = () => {
   if (S.voice === 'gemini') return CVOICES.includes(S.cvoice) ? S.cvoice : 'Kore';
   if (S.voice === 'device') return 'device';
@@ -142,7 +143,7 @@ const voiceCur = () => {
 const voiceName = () => (VOICES.find(v => v.id === voiceCur()) || VOICES[1]).t;
 function voiceSet(v) {
   if (v.k === 'gemini') { if (!S.gkey) { toast('Googlovi glasovi potrebujejo brezplačen Gemini ključ (Nastavitve → Umetna inteligenca).', 4500); return false; } S.voice = 'gemini'; S.cvoice = v.id; }
-  else { S.voice = v.k; if (v.k === 'auto') { S.vpitch = v.p; S.vform = v.f; } }
+  else { S.voice = v.k; if (v.k === 'auto') { S.vpitch = v.p; S.vform = v.f; S.vhz = v.hz || 0; } }
   saveS(); return true;
 }
 function voiceDlg() {

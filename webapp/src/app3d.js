@@ -1,17 +1,31 @@
 /* ================= AI zavihek: pogovor z AI učiteljem ================= */
 const CHAT_SYS = 'Si prijazen in potrpežljiv učitelj in mentor za učenje. Odgovarjaj v knjižni slovenščini s pravilnimi slovenskimi črkami (č, š, ž) in končnicami, razen če uporabnik piše v drugem jeziku. Bodi natančen in zvest podanemu viru; ničesar ne izmišljaj, če nečesa ne veš, to pošteno povej. Razlagaj jasno in kratko, po potrebi s primeri. Za oblikovanje uporabljaj Markdown: alineje (- ), oštevilčene sezname, **krepko** za ključne pojme in preproste tabele. Če je priložena slika, najprej natančno preberi besedilo na njej in ga ne popačuj. Če uporabnik želi preverjanje znanja ali kviz, postavi samo eno vprašanje naenkrat, počakaj na odgovor, ga oceni, razloži pravilni odgovor in šele nato nadaljuj. Če te uporabnik sprašuje na glas, odgovarjaj z navadnimi, lahko izgovorljivimi stavki.';
 /* načini pogovora (kot »Gems« v aplikaciji Gemini) */
-const MODES = {
-  teacher: ['Učitelj', '', 'razlaga in vodi'],
-  simple: ['Preprosta razlaga', 'Razlagaj zelo preprosto, kot bi razlagala desetletnemu otroku: kratki stavki, primerjave iz vsakdanjega življenja; strokovne izraze vedno razloži.', 'kot za otroka'],
-  quiz: ['Izpraševalec', 'Si izpraševalec. Postavi samo eno vprašanje naenkrat (iz vira ali teme, ki jo izbere uporabnik), počakaj na odgovor, ga oceni (pravilno, delno, napačno), kratko razloži pravilni odgovor in nato postavi naslednje vprašanje. Postopoma povečuj težavnost.', 'te sprašuje'],
-  short: ['Samo bistvo', 'Odgovarjaj zelo kratko: največ 5 alinej ali 4 stavki. Brez uvodov in ponavljanja.', 'zelo kratko'],
-  translate: ['Prevajalec', 'Si prevajalec. Slovensko besedilo prevedi v angleščino, besedilo v drugem jeziku pa v slovenščino, razen če uporabnik navede drugače. Vrni samo prevod, brez razlag.', 'SL ↔ EN'],
-  proof: ['Lektor', 'Si lektor. Popravi slovnične, pravopisne in slogovne napake v uporabnikovem besedilu. Najprej prikaži popravljeno besedilo, nato kratek seznam najpomembnejših popravkov s kratko razlago pravila.', 'popravi besedilo'],
-  plan: ['Načrt učenja', 'Si mentor za načrtovanje učenja. Če manjka podatek (rok, čas na dan, predznanje), ga vprašaj, sicer pripravi konkreten načrt po dnevih s cilji, časom in kratkimi ponovitvami.', 'načrt po dnevih'],
-  math: ['Matematika in naloge', 'Naloge rešuj korak za korakom, vsak korak jasno razloži, na koncu navedi rezultat in ga preveri. Formule piši v preprostem besedilu (npr. x^2, a/b).', 'korak za korakom']
+const MODES = {   /* [ime, navodilo, podnapis, vloge: t = učitelj, g = asistent] */
+  teacher: ['Učitelj', '', 'razlaga in vodi', 't'],
+  simple: ['Preprosta razlaga', 'Razlagaj zelo preprosto, kot bi razlagala desetletnemu otroku: kratki stavki, primerjave iz vsakdanjega življenja; strokovne izraze vedno razloži.', 'kot za otroka', 'tg'],
+  quiz: ['Izpraševalec', 'Si izpraševalec. Postavi samo eno vprašanje naenkrat (iz vira ali teme, ki jo izbere uporabnik), počakaj na odgovor, ga oceni (pravilno, delno, napačno), kratko razloži pravilni odgovor in nato postavi naslednje vprašanje. Postopoma povečuj težavnost.', 'te sprašuje', 't'],
+  short: ['Samo bistvo', 'Odgovarjaj zelo kratko: največ 5 alinej ali 4 stavki. Brez uvodov in ponavljanja.', 'zelo kratko', 'tg'],
+  translate: ['Prevajalec', 'Si prevajalec. Slovensko besedilo prevedi v angleščino, besedilo v drugem jeziku pa v slovenščino, razen če uporabnik navede drugače. Vrni samo prevod, brez razlag.', 'SL ↔ EN', 'tg'],
+  proof: ['Lektor', 'Si lektor. Popravi slovnične, pravopisne in slogovne napake v uporabnikovem besedilu. Najprej prikaži popravljeno besedilo, nato kratek seznam najpomembnejših popravkov s kratko razlago pravila.', 'popravi besedilo', 'tg'],
+  plan: ['Načrt učenja', 'Si mentor za načrtovanje učenja. Če manjka podatek (rok, čas na dan, predznanje), ga vprašaj, sicer pripravi konkreten načrt po dnevih s cilji, časom in kratkimi ponovitvami.', 'načrt po dnevih', 't'],
+  math: ['Matematika in naloge', 'Naloge rešuj korak za korakom, vsak korak jasno razloži, na koncu navedi rezultat in ga preveri. Formule piši v preprostem besedilu (npr. x^2, a/b).', 'korak za korakom', 'tg'],
+  general: ['Splošno', '', 'karkoli', 'g'],
+  email: ['Pisma in sporočila', 'Pomagaš pri pisanju. Po navodilu napiši ali popravi e-pošto, sporočilo ali pismo v primernem tonu (uradno, prijazno, kratko). Najprej takoj ponudi končno besedilo, nato po potrebi krajšo ali bolj uradno različico. Če manjka ključen podatek (komu, namen), ga vprašaj.', 'napiši ali odgovori', 'g'],
+  meet: ['Sestanki in naloge', 'Iz podanega besedila ali zapiskov naredi zapisnik: kratek povzetek, sklepi, naloge v tabeli (Kaj | Kdo | Do kdaj; če podatka ni, napiši –) in odprta vprašanja.', 'zapisnik in naloge', 'g'],
+  decide: ['Odločitve in načrti', 'Pomagaš pri odločitvah in načrtih: razjasni cilj, naštej možnosti s prednostmi in slabostmi, priporoči eno in jo utemelji; pri načrtu daj konkretne korake z roki.', 'primerjaj in načrtuj', 'g']
 };
-const A = { live: '', sraf: 0, id: '', msgs: [], src: { k: 'none', id: '' }, mode: 'teacher', pend: [], busy: false, ctl: null, waitKey: false, tried: '', lastAbort: false };
+/* vlogi: učitelj (za učence in študente) in asistent (splošni AI za odrasle, ne uči in ne preverja znanja) */
+const ASSIST_SYS = 'Si zanesljiv, neposreden in vljuden splošni AI asistent za odrasle. Odgovarjaj v knjižni slovenščini s pravilnimi slovenskimi črkami (č, š, ž) in končnicami, razen če uporabnik piše v drugem jeziku. Najprej odgovori ali opravi nalogo, šele nato po potrebi dodaj kratko razlago. Ne vzgajaj, ne uči in ne preverjaj znanja ter ne postavljaj kvizov, razen če uporabnik to izrecno zahteva. Piši konkretno in kratko; kjer pomaga, uporabi sezname in tabele. Če manjka ključen podatek, ga vprašaj z eno kratko vprašalno povedjo. Ničesar ne izmišljaj; če nečesa ne veš ali tega ni v virih, to pošteno povej. Pri zdravstvenih, pravnih in finančnih vprašanjih podaj splošne informacije in omeni, da to ne nadomesti strokovnjaka. Za oblikovanje uporabljaj Markdown: alineje (- ), oštevilčene sezname, **krepko** za ključno in preproste tabele. Če je priložena slika, najprej natančno preberi besedilo na njej in ga ne popačuj. Če te uporabnik sprašuje na glas, odgovarjaj z navadnimi, lahko izgovorljivimi stavki.';
+const ROLES = {
+  teacher: { k: 't', name: 'Učitelj', title: 'AI učitelj', sys: CHAT_SYS, def: 'teacher', h: ['Vprašaj karkoli', 'Razlaga snovi, kviz iz tvojih zapiskov, branje fotografij in več. V knjižni slovenščini.'], ph: 'Vprašaj karkoli …',
+    sugg: ['Razloži mi snov preprosto', 'Naredi mi načrt učenja za teden dni', 'Pojasni to s primerom iz vsakdanjega življenja', 'Kakšne naloge bi lahko bile na izpitu?'] },
+  general: { k: 'g', name: 'Asistent', title: 'AI asistent', sys: ASSIST_SYS, def: 'general', h: ['Kako ti lahko pomagam?', 'Splošni AI za vse: vprašanja, pisanje besedil, povzetki, ideje, načrti in odločitve. Odgovarja neposredno, brez šolskega tona.'], ph: 'Vprašaj ali naroči karkoli …',
+    sugg: ['Povzemi to besedilo v nekaj alinej', 'Napiši vljuden odgovor na to sporočilo', 'Pomagaj mi se odločiti med dvema možnostma', 'Predlagaj ideje za večerjo iz tega, kar imam doma'] }
+};
+const roleOk = r => ROLES[r] ? r : 'teacher';
+const modeOk = (m, r) => (MODES[m] && MODES[m][3].includes(ROLES[roleOk(r)].k)) ? m : ROLES[roleOk(r)].def;
+const A = { live: '', sraf: 0, id: '', msgs: [], src: { k: 'none', id: '' }, mode: ROLES[roleOk(S.airole)].def, role: roleOk(S.airole), pend: [], busy: false, ctl: null, waitKey: false, tried: '', lastAbort: false };
 let CH = [], readIdx = -1;
 function loadChats() {
   try { CH = JSON.parse(localStorage.getItem('snem_chats') || '[]'); if (!Array.isArray(CH)) CH = []; } catch (e) { CH = []; }
@@ -25,13 +39,13 @@ function loadChats() {
   if (CH[0]) aiLoad(CH[0]);
 }
 function aiLoad(c) {
-  A.id = c.id; A.msgs = c.msgs.filter(m => m && m.t).map(m => Object.assign({}, m)); A.src = c.src || { k: 'none', id: '' }; A.mode = MODES[c.mode] ? c.mode : 'teacher'; A.pend = [];
+  A.id = c.id; A.msgs = c.msgs.filter(m => m && m.t).map(m => Object.assign({}, m)); A.src = c.src || { k: 'none', id: '' }; A.role = roleOk(c.role); A.mode = modeOk(c.mode, A.role); A.pend = [];
 }
 const chatTitle = () => { const m = A.msgs.find(x => x.r === 'u'); return ((m && (m.raw || m.t)) || 'Pogovor').replace(/\s+/g, ' ').slice(0, 48); };
 function saveChat() {
   try {
     CH = CH.filter(c => c.id !== A.id);
-    if (A.msgs.length) CH.unshift({ id: A.id, title: chatTitle(), ts: Date.now(), src: A.src, mode: A.mode, msgs: A.msgs.slice(-40).map(m => { const o = { r: m.r, t: m.t }; if (m.n && m.n.length) o.n = m.n; if (m.s && m.s.length) o.s = m.s; return o; }) });
+    if (A.msgs.length) CH.unshift({ id: A.id, title: chatTitle(), ts: Date.now(), src: A.src, mode: A.mode, role: A.role, msgs: A.msgs.slice(-40).map(m => { const o = { r: m.r, t: m.t }; if (m.n && m.n.length) o.n = m.n; if (m.s && m.s.length) o.s = m.s; return o; }) });
     CH = CH.slice(0, 20);
     let js = JSON.stringify(CH);
     while (js.length > 3200000 && CH.length > 1) { CH.pop(); js = JSON.stringify(CH); }
@@ -40,7 +54,6 @@ function saveChat() {
   } catch (e) { }
 }
 loadChats();
-const SUGG = ['Razloži mi snov preprosto', 'Naredi mi načrt učenja za teden dni', 'Pojasni to s primerom iz vsakdanjega življenja', 'Kakšne naloge bi lahko bile na izpitu?'];
 const QUIZ_PROMPT = 'Preveri moje znanje: postavi mi vprašanja iz vira enega za drugim (samo eno naenkrat), počakaj na moj odgovor, ga oceni in razloži pravilni odgovor, nato postavi naslednje vprašanje.';
 
 async function srcInfo() {
@@ -67,7 +80,7 @@ function bubble(m, k) {
     $('[data-a=read]', d).onclick = () => aiRead(k);
     $('[data-a=copy]', d).onclick = () => copyText(m.t, 'Kopirano.');
     $('[data-a=note]', d).onclick = async () => { const n = newNote({ title: titleOf(m.t) || 'Odgovor AI', subject: FS.note, md: m.t }); await DB.putNote(n); toast('Shranjeno v Zapiske.'); };
-    $('[data-a=share]', d).onclick = () => shareText(mdPlain(m.t), 'AI učitelj');
+    $('[data-a=share]', d).onclick = () => shareText(mdPlain(m.t), (ROLES[A.role] || ROLES.teacher).title);
     const rg = $('[data-a=regen]', d); if (rg) rg.onclick = aiRegen;
   } else {
     d.textContent = m.t;
@@ -121,10 +134,26 @@ function streamUi() {
   });
 }
 function updChips() {
-  $('#ai-modeb').textContent = 'Način: ' + (MODES[A.mode] || MODES.teacher)[0];
-  $('#ai-modeb').classList.toggle('on', A.mode !== 'teacher');
+  const r = ROLES[A.role] || ROLES.teacher;
+  $('#ai-modeb').textContent = 'Način: ' + (MODES[A.mode] || MODES[r.def])[0];
+  $('#ai-modeb').classList.toggle('on', A.mode !== r.def);
   $('#ai-webb').textContent = 'Splet: ' + (S.aiWeb ? 'vklopljen' : 'izklopljen'); $('#ai-webb').classList.toggle('on', !!S.aiWeb);
   $('#ai-spkb').textContent = 'Beri sam: ' + (S.aiSpeak ? 'da' : 'ne'); $('#ai-spkb').classList.toggle('on', !!S.aiSpeak);
+  aiRoleUi();
+}
+/* besedila zaslona glede na vlogo (učitelj ali asistent) */
+function aiRoleUi() {
+  const r = ROLES[A.role] || ROLES.teacher, h = $('#s-ai h1'); if (h) h.textContent = r.title;
+  $$('#ai-role button').forEach(b => { const on = b.dataset.r === A.role; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  const hh = $('#ai-hero-h'), hp = $('#ai-hero-p'); if (hh) { hh.textContent = r.h[0]; hp.textContent = r.h[1]; }
+  $$('#ai-sugg button').forEach((b, k) => { b.textContent = r.sugg[k] || ''; });
+  $('#ai-ta').placeholder = r.ph;
+  const q = $('#ai-act-quiz'); if (q) q.style.display = A.role === 'teacher' ? '' : 'none';
+}
+function aiRole(r) {
+  r = roleOk(r); if (r === A.role) return;
+  if (A.busy) { toast('Počakaj, da AI konča odgovor.', 2500); return; }
+  A.role = r; A.mode = ROLES[r].def; S.airole = r; saveS(); saveChat(); updChips(); { const bd = $('#ai-body'); if (bd && !A.msgs.length) bd.scrollTop = 0; } toast(ROLES[r].name + (r === 'teacher' ? ': razlaga in preverjanje znanja' : ': splošni AI brez šolskega tona'), 2500);
 }
 function updRead() { $$('#ai-msgs [data-a=read]').forEach(b => { b.textContent = +b.dataset.k === readIdx ? 'Ustavi' : 'Beri'; }); }
 function aiGrow() { const t = $('#ai-ta'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 130) + 'px'; }
@@ -193,8 +222,8 @@ async function aiSend(text, opt = {}) {
   A.msgs.push(um); A.busy = true; A.lastAbort = false; A.ctl = new AbortController(); saveChat(); renderAi(true);
   let ans = null;
   try {
-    const si = await srcInfo(), mode = MODES[A.mode] || MODES.teacher;
-    const sys = CHAT_SYS + (mode[1] ? '\n\nNAČIN POGOVORA (' + mode[0] + '): ' + mode[1] : '') + (si.text ? '\n\nVIR (uporabnikovi zapiski; opiraj se nanj):\n' + si.text : '');
+    const si = await srcInfo(), rl = ROLES[A.role] || ROLES.teacher, mode = MODES[A.mode] || MODES[rl.def];
+    const sys = rl.sys + (mode[1] ? '\n\nNAČIN POGOVORA (' + mode[0] + '): ' + mode[1] : '') + (si.text ? '\n\nVIR (uporabnikovi zapiski; opiraj se nanj):\n' + si.text : '');
     let withImg = 0, bytes = 0; const contents = [];
     for (let k = A.msgs.length - 1; k >= 0 && contents.length < 24; k--) {
       const m = A.msgs[k]; if (m.r === 'e') continue;
@@ -252,12 +281,12 @@ function aiSrcDlg() {
   });
 }
 function aiModeDlg() {
-  listDlg('Način pogovora', Object.entries(MODES).map(([k, v]) => ({ t: v[0], s: A.mode === k ? '✓' : v[2], fn: () => { A.mode = k; saveChat(); updChips(); toast('Način: ' + v[0]); } })), 'Prekliči');
+  listDlg('Način pogovora', Object.entries(MODES).filter(([k, v]) => v[3].includes((ROLES[A.role] || ROLES.teacher).k)).map(([k, v]) => ({ t: v[0], s: A.mode === k ? '✓' : v[2], fn: () => { A.mode = k; saveChat(); updChips(); toast('Način: ' + v[0]); } })), 'Prekliči');
 }
 function aiNew() {
   if (A.busy && A.ctl) A.ctl.abort();
   ttsCancel(); readIdx = -1; saveChat();
-  A.id = uid(); A.msgs = []; A.pend = []; A.mode = 'teacher'; renderAi();
+  A.id = uid(); A.msgs = []; A.pend = []; A.role = roleOk(S.airole); A.mode = ROLES[A.role].def; renderAi();
 }
 /* na začetnem zaslonu: zadnji pogovori, da se nanje vrneš z enim dotikom */
 function aiRecent() {
@@ -299,6 +328,7 @@ function aiOpen(id) {
 }
 async function aiPickFile() { const f = await pickFile('application/pdf,text/plain,text/markdown,text/csv,audio/*,image/*,.pdf,.txt,.md,.csv,.mp3,.wav,.m4a,.ogg,.aac,.flac', true); if (f.length) aiAttachFiles(f); }
 function aiQuiz() {
+  if (A.role !== 'teacher' && !A.busy) aiRole('teacher');
   if (A.src.k === 'none') { toast('Najprej izberi zapisek, iz katerega naj te vprašam.', 3500); aiSrcDlg(); return; }
   aiSend(QUIZ_PROMPT);
 }
@@ -469,7 +499,8 @@ $('#ai-more').onclick = () => menu([
 ]);
 $('#ai-key-b').onclick = aiSetupOpen;
 $('#ai-key-login').onclick = accountDlg;
-$$('#ai-sugg button').forEach((b, k) => { b.textContent = SUGG[k]; b.onclick = () => aiSend(SUGG[k]); });
+$$('#ai-sugg button').forEach(b => { b.onclick = () => aiSend(b.textContent); });
+$$('#ai-role button').forEach(b => { b.onclick = () => aiRole(b.dataset.r); });
 $('#ai-act-cam').onclick = () => { if (!aiProv()) { aiSetupDlg('Za pretvorbo fotografij v zapiske potrebuješ brezplačen Google (Gemini) ključ.'); return; } camOpen(noteFromImages); };
 $('#ai-act-rec').onclick = () => { if (!aiProv()) { aiSetupDlg('Za pretvorbo govora v zapiske potrebuješ brezplačen Google (Gemini) ključ.'); return; } pickRecForNote(); };
 $('#ai-act-src').onclick = aiSrcDlg;

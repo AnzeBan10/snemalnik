@@ -129,9 +129,10 @@
   <!-- ===== AI UČITELJ ===== -->
   <section class="screen" id="s-ai">
     <header class="bar"><h1>AI učitelj</h1><button class="ibtn prof" data-prof data-ic="user" aria-label="Prijava / profil"></button><button class="ibtn" id="ai-hist" data-ic="history" aria-label="Prejšnji pogovori" title="Prejšnji pogovori"></button><button class="ibtn" id="ai-set" data-ic="gear" aria-label="Nastavitve" title="Nastavitve"></button><button class="ibtn" id="ai-more" data-ic="dots" aria-label="Več možnosti" title="Več možnosti"></button></header>
+    <div class="airole" id="ai-role" role="group" aria-label="Vloga AI"><button type="button" data-r="teacher">Učitelj<small>za učenje</small></button><button type="button" data-r="general">Asistent<small>splošni AI</small></button></div>
     <div id="ai-body">
       <div id="ai-empty">
-        <div class="aihero"><div class="aiic" data-ic="spark"></div><h2>Vprašaj karkoli</h2><p>Razlaga snovi, kviz iz tvojih zapiskov, branje fotografij in več. V knjižni slovenščini.</p></div>
+        <div class="aihero"><div class="aiic" data-ic="spark"></div><h2 id="ai-hero-h">Vprašaj karkoli</h2><p id="ai-hero-p">Razlaga snovi, kviz iz tvojih zapiskov, branje fotografij in več. V knjižni slovenščini.</p></div>
         <div class="aikey" id="ai-key" hidden><b>Vklopi brezplačni AI</b><span>Enkrat, v 2 minutah: tapni gumb, se prijavi z Google računom in kopiraj ključ. Aplikacija ga zazna sama.</span><button class="sbtn big acc" id="ai-key-b">Odpri Google AI Studio</button><button class="sbtn" id="ai-key-login">Že imaš profil? Prijavi se</button></div>
         <div id="ai-recent" hidden></div>
         <div class="aiacts">
@@ -178,7 +179,7 @@
         <button class="hcard hot" id="home-rec"><span data-ic="mic"></span><b>Snemaj mikrofon</b><small>predavanje, sestanek, pogovor</small></button>
         <button class="hcard hot" id="home-scr"><span data-ic="screen"></span><b>Snemaj zvok računalnika</b><small>Zoom, seminar, spletni video</small></button>
         <button class="hcard" id="home-note"><span data-ic="note"></span><b>Nov zapisek</b><small>piši ročno ali iz fotografije</small></button>
-        <button class="hcard" id="home-ai"><span data-ic="spark"></span><b>AI učitelj</b><small>vprašanja, razlage, kvizi</small></button>
+        <button class="hcard" id="home-ai"><span data-ic="spark"></span><b>AI pomočnik</b><small>učitelj ali splošni asistent</small></button>
         <button class="hcard" id="home-imp"><span data-ic="down"></span><b>Uvozi zvočno datoteko</b><small>mp3, wav, m4a …</small></button>
         <button class="hcard" id="home-help"><span data-ic="help"></span><b>Pomoč: kaj kje je</b><small>kratka navodila</small></button>
       </div>
