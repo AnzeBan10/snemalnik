@@ -117,12 +117,13 @@ async function videoDlg() {
 }
 
 /* ---------- glas za branje: izbira med glasovi, vsak se da poslušati ---------- */
-/* Artur, Svetli in Globoki so vgrajeni v aplikacijo (delujejo vedno, brez interneta); Googlovi glasovi so v oblaku */
+/* Artur, Maja, Nika in Globoki so vgrajeni v aplikacijo (delujejo vedno, brez interneta); Googlovi glasovi so v oblaku */
 const VOICES = [
   { h: 'Brez interneta (delujejo vedno)' },
-  { id: 'auto', k: 'auto', p: 1, t: 'Artur', s: 'izvirni glas' },
-  { id: 'hi', k: 'auto', p: 1.22, t: 'Svetli', s: 'višji, svetlejši ton' },
-  { id: 'lo', k: 'auto', p: 0.84, t: 'Globoki', s: 'nižji, globlji ton' },
+  { id: 'auto', k: 'auto', p: 1, f: 1, t: 'Artur', s: 'moški, izvirni glas' },
+  { id: 'maja', k: 'auto', p: 1.55, f: 1.12, t: 'Maja', s: 'ženski, nežen in miren' },
+  { id: 'nika', k: 'auto', p: 1.8, f: 1.2, t: 'Nika', s: 'ženski, svetlejši in mlajši' },
+  { id: 'lo', k: 'auto', p: 0.8, f: 0.92, t: 'Globoki', s: 'moški, nižji in globlji' },
   { h: 'Z internetom (Google, dnevno omejeni)' },
   { id: 'Kore', k: 'gemini', t: 'Kore', s: 'odločen in jasen' },
   { id: 'Charon', k: 'gemini', t: 'Charon', s: 'informativen in miren' },
@@ -130,17 +131,24 @@ const VOICES = [
   { h: 'Naprava' },
   { id: 'device', k: 'device', t: 'Glas telefona ali računalnika', s: 'kakovost je odvisna od naprave' }
 ];
-const voiceCur = () => S.voice === 'gemini' ? (CVOICES.includes(S.cvoice) ? S.cvoice : 'Kore') : S.voice === 'device' ? 'device' : ((S.vpitch || 1) > 1.05 ? 'hi' : (S.vpitch || 1) < 0.95 ? 'lo' : 'auto');
+/* starejša različica je shranila samo višino (1.22): to je zdaj Maja */
+if (!S.vform && S.vpitch && Math.abs(S.vpitch - 1) > 0.02) { const v = VOICES.find(x => x.id === (S.vpitch > 1 ? 'maja' : 'lo')); S.vpitch = v.p; S.vform = v.f; saveS(); }
+const voiceCur = () => {
+  if (S.voice === 'gemini') return CVOICES.includes(S.cvoice) ? S.cvoice : 'Kore';
+  if (S.voice === 'device') return 'device';
+  const v = VOICES.find(x => x.k === 'auto' && Math.abs(x.p - (S.vpitch || 1)) < 0.03);
+  return v ? v.id : 'auto';
+};
 const voiceName = () => (VOICES.find(v => v.id === voiceCur()) || VOICES[1]).t;
 function voiceSet(v) {
   if (v.k === 'gemini') { if (!S.gkey) { toast('Googlovi glasovi potrebujejo brezplačen Gemini ključ (Nastavitve → Umetna inteligenca).', 4500); return false; } S.voice = 'gemini'; S.cvoice = v.id; }
-  else { S.voice = v.k; if (v.k === 'auto') S.vpitch = v.p; }
+  else { S.voice = v.k; if (v.k === 'auto') { S.vpitch = v.p; S.vform = v.f; } }
   saveS(); return true;
 }
 function voiceDlg() {
   const w = document.createElement('div'); w.className = 'voxd';
   const list = document.createElement('div'), hint = document.createElement('p'); hint.className = 'hint'; hint.style.cssText = 'text-align:left;padding:8px 0 0';
-  hint.textContent = 'Artur, Svetli in Globoki so v aplikaciji: delujejo brez interneta in brez omejitve, tudi zvočna verzija zapiskov. Že narejene zvočne verzije ostanejo v starem glasu. Googlovi glasovi so lepši, a potrebujejo internet in so dnevno omejeni; ko je omejitev dosežena, bere Artur.';
+  hint.textContent = 'Artur, Maja, Nika in Globoki so v aplikaciji: delujejo brez interneta in brez omejitve, tudi zvočna verzija zapiskov. Vsi so narejeni iz istega slovenskega glasu, zato enako zavijajo pri pikah in vejicah. Že narejene zvočne verzije ostanejo v starem glasu. Googlovi glasovi potrebujejo internet in so dnevno omejeni; ko je omejitev dosežena, bere Artur.';
   w.append(list, hint);
   const draw = () => {
     list.innerHTML = ''; const cur = voiceCur();

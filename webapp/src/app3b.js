@@ -262,12 +262,19 @@ function busy(msg) {
   };
   return { signal: ac.signal, bg: () => !job.shown(), set: t => { job.msg = t; m.textContent = t; if (!job.shown()) jobBar(); }, close: end, end };
 }
+/* trak se po 6 s sam skrči v majhno utripajočo piko (dotik nanjo ga spet odpre; piko lahko premakneš z vlečenjem) */
+let JOBMIN = false, JOBTM = 0, JOBAUTO = 6000;
 function jobBar() {
   const el = $('#jobs'); if (!el) return; el.innerHTML = '';
-  JOBS.forEach(j => {
-    if (j.shown()) return;
-    const d = document.createElement('div'); d.className = 'jb'; d.innerHTML = '<div class="spin"></div><span class="jt"></span><button>Odpri</button>';
-    $('.jt', d).textContent = j.msg; d.onclick = () => j.show(); el.append(d);
+  const run = JOBS.filter(j => !j.shown());
+  if (!run.length || JOBMIN) { clearTimeout(JOBTM); JOBTM = 0; }
+  if (!run.length) JOBMIN = false;
+  else if (!JOBMIN && !JOBTM) JOBTM = setTimeout(() => { JOBTM = 0; JOBMIN = true; jobBar(); }, JOBAUTO);
+  if (!JOBMIN) run.forEach(j => {
+    const d = document.createElement('div'); d.className = 'jb'; d.innerHTML = '<div class="spin"></div><span class="jt"></span><button class="jo">Odpri</button><button class="jm" aria-label="Skrij v piko" title="Skrij v piko">' + ic('minus') + '</button>';
+    $('.jt', d).textContent = j.msg; d.onclick = () => j.show();
+    $('.jm', d).onclick = e => { e.stopPropagation(); JOBMIN = true; jobBar(); };
+    el.append(d);
   });
   NOTICES.forEach(n => {
     const d = document.createElement('div'); d.className = 'jb ' + n.kind; d.innerHTML = '<span class="jt"></span>' + (n.label ? '<button class="ja"></button>' : '') + '<button class="jx" aria-label="Zapri">×</button>';
@@ -277,7 +284,21 @@ function jobBar() {
     $('.jx', d).onclick = rm; el.append(d);
   });
   el.hidden = !el.children.length;
+  const dot = $('#jobdot'); if (dot) dot.hidden = !(run.length && JOBMIN);
 }
+(() => {
+  const d = $('#jobdot'); if (!d) return; let sx = null, sy = 0, ox = 0, oy = 0, mv = false;
+  const place = (x, y) => { x = Math.max(4, Math.min(innerWidth - 40, x)); y = Math.max(4, Math.min(innerHeight - 40, y)); d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.right = 'auto'; };
+  try { const p = JSON.parse(localStorage.getItem('jobdot') || 'null'); if (p) place(p.x, p.y); } catch (e) { }
+  d.addEventListener('pointerdown', e => { const r = d.getBoundingClientRect(); sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top; mv = false; try { d.setPointerCapture(e.pointerId); } catch (x) { } });
+  d.addEventListener('pointermove', e => { if (sx == null) return; if (!mv && Math.hypot(e.clientX - sx, e.clientY - sy) < 8) return; mv = true; place(ox + e.clientX - sx, oy + e.clientY - sy); });
+  d.addEventListener('pointerup', () => {
+    if (sx == null) return; sx = null;
+    if (mv) { try { const r = d.getBoundingClientRect(); localStorage.setItem('jobdot', JSON.stringify({ x: r.left, y: r.top })); } catch (e) { } }
+    else { JOBMIN = false; jobBar(); }
+  });
+  d.addEventListener('pointercancel', () => { sx = null; });
+})();
 function noticeAdd(msg, label, fn, kind = 'ok') { NOTICES.push({ msg, label, fn, kind }); while (NOTICES.length > 3) NOTICES.shift(); jobBar(); }
 /* konec dela: če je bilo okno skrito, samo sporočilo v traku (brez preskoka na drug zaslon), sicer odpri rezultat */
 function jobSay(bg, msg, hash, nav = true, ms) {

@@ -29,24 +29,31 @@ async def main():
         await pg.evaluate("window.__lens = []; const _p = cvPlay; cvPlay = function (ac, pcm) { window.__lens.push(pcm.f.length); return _p(ac, pcm); }; S.voice = 'auto'; 0")
         lens = {}
         for pv in (1, 1.22, 0.84):
-            await pg.evaluate("v => { S.vpitch = v; window.__lens = []; }", pv)
+            await pg.evaluate("v => { S.vpitch = v; S.vform = 0; window.__lens = []; }", pv)
             r = await pg.evaluate("ttsSay('Pozdravljeni vsi skupaj.')")
             lens[pv] = sum(await pg.evaluate("window.__lens")); ok('reads with pitch %s' % pv, r == 'done' and lens[pv] > 1000, (r, lens))
         ok('higher voice has shorter dummy output (1/r)', abs(lens[1] / lens[1.22] - 1.22) < 0.03, lens)
         ok('lower voice has longer dummy output (1/r)', abs(lens[1] / lens[0.84] - 0.84) < 0.03, lens)
+        for nm, pv, fv in (('maja', 1.55, 1.12), ('nika', 1.8, 1.2)):
+            await pg.evaluate("([v, f]) => { S.vpitch = v; S.vform = f; window.__lens = []; }", [pv, fv])
+            r = await pg.evaluate("ttsSay('Pozdravljeni vsi skupaj.')")
+            L = sum(await pg.evaluate("window.__lens"))
+            ok('worker runs voice %s end to end (length ~ 1/form)' % nm, r == 'done' and L > 1000 and abs(lens[1] / L - fv) < 0.04, (r, L, lens))
         # izbira glasu
         await pg.evaluate("voiceDlg()"); await pg.wait_for_timeout(200)
         rows = await pg.evaluate("[...document.querySelectorAll('#dlg .vox')].map(r => r.dataset.v)")
-        ok('offline voices first: Artur, Svetli, Globoki', rows[:3] == ['auto', 'hi', 'lo'] and rows[3:] == ['Kore', 'Charon', 'Sulafat', 'device'], rows)
+        ok('offline voices first: Artur, Maja, Nika, Globoki', rows[:4] == ['auto', 'maja', 'nika', 'lo'] and rows[4:] == ['Kore', 'Charon', 'Sulafat', 'device'], rows)
         heads = await pg.evaluate("[...document.querySelectorAll('#dlg .voxh')].map(h => h.textContent)")
         ok('section headings', len(heads) == 3 and 'Brez interneta' in heads[0], heads)
         await pg.screenshot(path='vp/voice_dlg2.png')
-        await pg.evaluate("document.querySelector('#dlg .vox[data-v=hi] .vpick').click()")
-        ok('choose Svetli: pitch saved, still offline voice', await pg.evaluate("S.voice === 'auto' && S.vpitch > 1.2 && voiceCur() === 'hi' && voiceName() === 'Svetli'"))
+        await pg.evaluate("document.querySelector('#dlg .vox[data-v=maja] .vpick').click()")
+        ok('choose Maja: pitch+form saved, still offline voice', await pg.evaluate("S.voice === 'auto' && S.vpitch > 1.5 && S.vform > 1.1 && voiceCur() === 'maja' && voiceName() === 'Maja'"))
         await pg.evaluate("document.querySelector('#dlg .vox[data-v=lo] .vpick').click()")
         ok('choose Globoki', await pg.evaluate("S.voice === 'auto' && S.vpitch < 0.9 && voiceCur() === 'lo'"))
+        await pg.evaluate("document.querySelector('#dlg .vox[data-v=nika] .vpick').click()")
+        ok('choose Nika', await pg.evaluate("voiceCur() === 'nika' && S.vpitch > 1.7 && S.vform > 1.15"))
         await pg.evaluate("document.querySelector('#dlg .vox[data-v=auto] .vpick').click()")
-        ok('back to Artur', await pg.evaluate("S.vpitch === 1 && voiceCur() === 'auto'"))
+        ok('back to Artur', await pg.evaluate("S.vpitch === 1 && S.vform === 1 && voiceCur() === 'auto'"))
         await pg.evaluate("closeDlg()")
         # zobnik in Bralec
         for k, hsh in (('list', '#list'), ('notes', '#notes'), ('ai', '#ai')):

@@ -70,7 +70,7 @@ function paintIcons(root = document) { $$('[data-ic]', root).forEach(e => { e.in
 const S = {
   rate: 24000, wake: true, ovMode: 'cut', sort: 'new',
   micId: '', micName: '', micNat: 0, micMode: 'auto', ns: true, agc: true, bg: true,
-  recSrc: 'mic', promoOff: false, scrTipOff: false, iosTipOff: false, gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, voice: 'auto', cvoice: 'Kore', vpitch: 1, narrAuto: true, narrAi: true, subjects: [], style: 'study'
+  recSrc: 'mic', promoOff: false, scrTipOff: false, iosTipOff: false, gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, voice: 'auto', cvoice: 'Kore', vpitch: 1, vform: 0, narrAuto: true, narrAi: true, subjects: [], style: 'study'
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('snem_s') || '{}')); } catch (e) { }
 const saveS = () => { try { localStorage.setItem('snem_s', JSON.stringify(S)); } catch (e) { } try { syTouch(); } catch (e) { } };

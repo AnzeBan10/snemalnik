@@ -14,7 +14,7 @@ async def main():
         await pg.evaluate("window.__b = []; window.__f = window.fetch; window.fetch = async (u, o) => { if (String(u).includes('interactions')) { window.__b.push(JSON.parse(o.body)); return new Response('{}', { status: 500 }); } return Promise.reject(new Error('offline')); }; ttsSay = (t) => { window.__said = t; return Promise.resolve('done'); }; 0")
         await pg.evaluate("voiceDlg()"); await pg.wait_for_timeout(200)
         rows = await pg.evaluate("[...document.querySelectorAll('#dlg .vox')].map(r => r.dataset.v)")
-        ok('7 voices listed', rows == ['auto', 'hi', 'lo', 'Kore', 'Charon', 'Sulafat', 'device'], rows)
+        ok('8 voices listed', rows == ['auto', 'maja', 'nika', 'lo', 'Kore', 'Charon', 'Sulafat', 'device'], rows)
         await pg.screenshot(path='vp/voice_dlg.png')
         ok('default is Artur', await pg.evaluate("voiceCur()") == 'auto')
         await pg.evaluate("document.querySelector('#dlg .vox[data-v=Charon] .vpick').click()")

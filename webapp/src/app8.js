@@ -79,7 +79,7 @@ function pvSay(text, fallback) {
         if (m.t === 'pcm') { q.push({ k: m.k, f: m.f, rate: m.rate }); pump(); }
         else if (m.t === 'err') fall(m.msg);
       };
-      PV.w.postMessage({ t: 'say', id, sents, pitch: S.vpitch || 1 });
+      PV.w.postMessage({ t: 'say', id, sents, pitch: S.vpitch || 1, form: S.vform || 0 });
     }).catch(e => { if (!dead()) fall(e && e.message); });
   });
 }
@@ -97,7 +97,7 @@ async function voiceTest() {
         if (m.t === 'err') { PV.h = null; res('Ni uspelo: ' + m.msg); }
         else if (m.t === 'pcm') { PV.h = null; const ms = Date.now() - t1; cvAudioCtx().then(ac => cvPlay(ac, { rate: m.rate, f: m.f })).catch(() => { }); res('Slovenski glas v aplikaciji deluje ✓ (priprava ' + ((t1 - t0) / 1000).toFixed(1) + ' s, prvi stavek ' + (ms / 1000).toFixed(1) + ' s)'); }
       };
-      PV.w.postMessage({ t: 'say', id, sents: ['Pozdravljeni! Jaz sem vaš učitelj. Znam brati slovensko.'], pitch: S.vpitch || 1 });
+      PV.w.postMessage({ t: 'say', id, sents: ['Pozdravljeni! Jaz sem vaš učitelj. Znam brati slovensko.'], pitch: S.vpitch || 1, form: S.vform || 0 });
     });
   } catch (e) { return 'Ni uspelo: ' + ((e && e.message) || 'napaka') + '. Berem z glasom naprave.'; }
 }

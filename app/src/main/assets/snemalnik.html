@@ -527,6 +527,14 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 .pltr[hidden]{display:none}
 .pltr p{margin:0 0 .8em}.pltr .rw{border-radius:4px;transition:background .12s}
 .voxh{font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--acc);padding:12px 0 2px}.voxh:first-child{padding-top:2px}
+/* utripajoča pika: delo teče v ozadju */
+#jobdot{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 66px);z-index:46;width:40px;height:40px;border:0;border-radius:50%;background:none;padding:0;touch-action:none;-webkit-tap-highlight-color:transparent}
+#jobdot[hidden]{display:none}
+#jobdot::before{content:"";position:absolute;left:12px;top:12px;width:16px;height:16px;border-radius:50%;background:var(--acc);border:2px solid #fff;box-sizing:border-box;animation:jdot 1.5s ease-in-out infinite}
+@keyframes jdot{0%{box-shadow:0 0 0 0 rgba(15,118,110,.55);opacity:1}50%{opacity:.45}70%{box-shadow:0 0 0 11px rgba(15,118,110,0)}100%{box-shadow:0 0 0 0 rgba(15,118,110,0);opacity:1}}
+@media (prefers-reduced-motion:reduce){#jobdot::before{animation:none}}
+.jb .jm{display:flex;align-items:center;color:var(--mute);padding:6px 6px}
+.jb .jm svg{width:20px;height:20px}
 
 </style>
 </head>
@@ -552,7 +560,7 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
     <p>Snemaj, piši zapiske, uči se.</p>
     <div class="sp-bar"><i></i></div>
   </div>
-  <small>Različica 4.2</small>
+  <small>Različica 4.3</small>
 </div>
 <div id="app">
 
@@ -781,6 +789,7 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 </div>
 
 <div id="jobs" hidden></div>
+<button id="jobdot" type="button" hidden aria-label="Delo teče v ozadju. Tapni za podrobnosti" title="Delo teče v ozadju"></button>
 <div class="ov" id="ov" hidden><div class="dlg" id="dlg"></div></div>
 <div id="menuov" hidden></div>
 <div id="menu" hidden></div>
@@ -868,7 +877,7 @@ function paintIcons(root = document) { $$('[data-ic]', root).forEach(e => { e.in
 const S = {
   rate: 24000, wake: true, ovMode: 'cut', sort: 'new',
   micId: '', micName: '', micNat: 0, micMode: 'auto', ns: true, agc: true, bg: true,
-  recSrc: 'mic', promoOff: false, scrTipOff: false, iosTipOff: false, gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, voice: 'auto', cvoice: 'Kore', vpitch: 1, narrAuto: true, narrAi: true, subjects: [], style: 'study'
+  recSrc: 'mic', promoOff: false, scrTipOff: false, iosTipOff: false, gkey: '', gmodel: '', gpref: '', aiSpeak: false, aiWeb: false, voice: 'auto', cvoice: 'Kore', vpitch: 1, vform: 0, narrAuto: true, narrAi: true, subjects: [], style: 'study'
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('snem_s') || '{}')); } catch (e) { }
 const saveS = () => { try { localStorage.setItem('snem_s', JSON.stringify(S)); } catch (e) { } try { syTouch(); } catch (e) { } };
@@ -2589,12 +2598,19 @@ function busy(msg) {
   };
   return { signal: ac.signal, bg: () => !job.shown(), set: t => { job.msg = t; m.textContent = t; if (!job.shown()) jobBar(); }, close: end, end };
 }
+/* trak se po 6 s sam skrči v majhno utripajočo piko (dotik nanjo ga spet odpre; piko lahko premakneš z vlečenjem) */
+let JOBMIN = false, JOBTM = 0, JOBAUTO = 6000;
 function jobBar() {
   const el = $('#jobs'); if (!el) return; el.innerHTML = '';
-  JOBS.forEach(j => {
-    if (j.shown()) return;
-    const d = document.createElement('div'); d.className = 'jb'; d.innerHTML = '<div class="spin"></div><span class="jt"></span><button>Odpri</button>';
-    $('.jt', d).textContent = j.msg; d.onclick = () => j.show(); el.append(d);
+  const run = JOBS.filter(j => !j.shown());
+  if (!run.length || JOBMIN) { clearTimeout(JOBTM); JOBTM = 0; }
+  if (!run.length) JOBMIN = false;
+  else if (!JOBMIN && !JOBTM) JOBTM = setTimeout(() => { JOBTM = 0; JOBMIN = true; jobBar(); }, JOBAUTO);
+  if (!JOBMIN) run.forEach(j => {
+    const d = document.createElement('div'); d.className = 'jb'; d.innerHTML = '<div class="spin"></div><span class="jt"></span><button class="jo">Odpri</button><button class="jm" aria-label="Skrij v piko" title="Skrij v piko">' + ic('minus') + '</button>';
+    $('.jt', d).textContent = j.msg; d.onclick = () => j.show();
+    $('.jm', d).onclick = e => { e.stopPropagation(); JOBMIN = true; jobBar(); };
+    el.append(d);
   });
   NOTICES.forEach(n => {
     const d = document.createElement('div'); d.className = 'jb ' + n.kind; d.innerHTML = '<span class="jt"></span>' + (n.label ? '<button class="ja"></button>' : '') + '<button class="jx" aria-label="Zapri">×</button>';
@@ -2604,7 +2620,21 @@ function jobBar() {
     $('.jx', d).onclick = rm; el.append(d);
   });
   el.hidden = !el.children.length;
+  const dot = $('#jobdot'); if (dot) dot.hidden = !(run.length && JOBMIN);
 }
+(() => {
+  const d = $('#jobdot'); if (!d) return; let sx = null, sy = 0, ox = 0, oy = 0, mv = false;
+  const place = (x, y) => { x = Math.max(4, Math.min(innerWidth - 40, x)); y = Math.max(4, Math.min(innerHeight - 40, y)); d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.right = 'auto'; };
+  try { const p = JSON.parse(localStorage.getItem('jobdot') || 'null'); if (p) place(p.x, p.y); } catch (e) { }
+  d.addEventListener('pointerdown', e => { const r = d.getBoundingClientRect(); sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top; mv = false; try { d.setPointerCapture(e.pointerId); } catch (x) { } });
+  d.addEventListener('pointermove', e => { if (sx == null) return; if (!mv && Math.hypot(e.clientX - sx, e.clientY - sy) < 8) return; mv = true; place(ox + e.clientX - sx, oy + e.clientY - sy); });
+  d.addEventListener('pointerup', () => {
+    if (sx == null) return; sx = null;
+    if (mv) { try { const r = d.getBoundingClientRect(); localStorage.setItem('jobdot', JSON.stringify({ x: r.left, y: r.top })); } catch (e) { } }
+    else { JOBMIN = false; jobBar(); }
+  });
+  d.addEventListener('pointercancel', () => { sx = null; });
+})();
 function noticeAdd(msg, label, fn, kind = 'ok') { NOTICES.push({ msg, label, fn, kind }); while (NOTICES.length > 3) NOTICES.shift(); jobBar(); }
 /* konec dela: če je bilo okno skrito, samo sporočilo v traku (brez preskoka na drug zaslon), sicer odpri rezultat */
 function jobSay(bg, msg, hash, nav = true, ms) {
@@ -4313,12 +4343,12 @@ function helpDlg() {
   <h3>Branje na glas</h3><p>Aplikacija ima vgrajen slovenski glas, ki dela brez interneta in ni omejen. Nič ni treba nameščati. Ob prvi uporabi se pripravi nekaj sekund. Izbereš lahko tudi Googlov glas ali glas naprave: Nastavitve → Umetna inteligenca.</p>
   <h3>Prepis posnetka</h3><p>Če je posnetek prepisan, se v predvajalniku pod valovanjem pokaže besedilo in <b>rumeno označi, kje v posnetku si</b>. Tapni besedo in zvok skoči nanjo. Prepis najdeš tudi v zapisku (Prepis → Poslušaj posnetek).</p>
   <h3>Prejšnji pogovori z AI</h3><p>V zavihku AI tapni <b>ikono ure</b> zgoraj: seznam prejšnjih pogovorov, odpri, nadaljuj ali izbriši. Na začetnem zaslonu AI so zadnji pogovori tudi navedeni.</p>
-  <h3>Glas za branje</h3><p>V zapisku tapni <b>Bralec</b> (ali zobnik → Glas za branje): Artur, Svetli in Globoki delujejo vedno, brez interneta; Kore, Charon in Sulafat so Googlovi (potrebujejo internet). Vsakega lahko pred izbiro poslušaš.</p>
+  <h3>Glas za branje</h3><p>V zapisku tapni <b>Bralec</b> (ali zobnik → Glas za branje): Artur, Maja (ženski), Nika (ženski) in Globoki delujejo vedno, brez interneta; Kore, Charon in Sulafat so Googlovi (potrebujejo internet). Vsakega lahko pred izbiro poslušaš.</p>
   <h3>Gemini ključ (AI)</h3><p>Ko aplikacija prvič potrebuje AI, ti korak za korakom pokaže, kako dobiš brezplačen ključ. Tam je tudi <b>video navodilo</b>.</p>
   <h3>Posodobitve in prijatelji</h3><p>Aplikacija ob zagonu sama opozori na novo različico. Ročno: Nastavitve → <b>Preveri posodobitve</b>. Nastavitve → <b>Namesti in deli</b> pokaže povezave in QR kode za Android, iPhone in računalnik.</p>
   <h3>Profil</h3><p>Ikona osebe zgoraj: z njo prenesi zapiske, kartice, pogovore in Gemini ključ na vse svoje naprave. Posnetki zvoka ostanejo v napravi.</p>
   <h3>Bližnjice (računalnik)</h3><p><kbd>R</kbd> snemanje · <kbd>N</kbd> nov zapisek · <kbd>Preslednica</kbd> predvajaj ali snemaj · <kbd>Esc</kbd> nazaj</p>`;
-  w.insertAdjacentHTML('beforeend', '<p class="hint" style="text-align:left;padding:8px 0 0">SnemalniZapiski, različica 4.2</p>');
+  w.insertAdjacentHTML('beforeend', '<p class="hint" style="text-align:left;padding:8px 0 0">SnemalniZapiski, različica 4.3</p>');
   dlg('Pomoč: kaj kje je', w, [{ t: 'Zapri' }]);
 }
 
@@ -4584,7 +4614,7 @@ function pvSay(text, fallback) {
         if (m.t === 'pcm') { q.push({ k: m.k, f: m.f, rate: m.rate }); pump(); }
         else if (m.t === 'err') fall(m.msg);
       };
-      PV.w.postMessage({ t: 'say', id, sents, pitch: S.vpitch || 1 });
+      PV.w.postMessage({ t: 'say', id, sents, pitch: S.vpitch || 1, form: S.vform || 0 });
     }).catch(e => { if (!dead()) fall(e && e.message); });
   });
 }
@@ -4602,7 +4632,7 @@ async function voiceTest() {
         if (m.t === 'err') { PV.h = null; res('Ni uspelo: ' + m.msg); }
         else if (m.t === 'pcm') { PV.h = null; const ms = Date.now() - t1; cvAudioCtx().then(ac => cvPlay(ac, { rate: m.rate, f: m.f })).catch(() => { }); res('Slovenski glas v aplikaciji deluje ✓ (priprava ' + ((t1 - t0) / 1000).toFixed(1) + ' s, prvi stavek ' + (ms / 1000).toFixed(1) + ' s)'); }
       };
-      PV.w.postMessage({ t: 'say', id, sents: ['Pozdravljeni! Jaz sem vaš učitelj. Znam brati slovensko.'], pitch: S.vpitch || 1 });
+      PV.w.postMessage({ t: 'say', id, sents: ['Pozdravljeni! Jaz sem vaš učitelj. Znam brati slovensko.'], pitch: S.vpitch || 1, form: S.vform || 0 });
     });
   } catch (e) { return 'Ni uspelo: ' + ((e && e.message) || 'napaka') + '. Berem z glasom naprave.'; }
 }
@@ -4707,7 +4737,7 @@ function narrSynth(segs, g, ck) {
           if (got === total) finish();
         } else if (m.t === 'err') { PV.h = null; rej(new Error(m.msg)); }
       };
-      PV.w.postMessage({ t: 'say', id, sents: segs.slice(k0).map(s => s.t), mode: 'rms', pitch: S.vpitch || 1 });
+      PV.w.postMessage({ t: 'say', id, sents: segs.slice(k0).map(s => s.t), mode: 'rms', pitch: S.vpitch || 1, form: S.vform || 0 });
     }).catch(rej);
   });
 }
@@ -5145,7 +5175,7 @@ function hlDevUnit(text, base) {   // vrne upravljavca za en kos besedila, ki ga
 }
 
 /* ================= POSODOBITVE, POVEZAVE IN QR KODE ================= */
-const APP_VER = '4.2';
+const APP_VER = '4.3';
 const UPD_URL = 'https://anzeban10.github.io/snemalnik/version.json';
 const UPD_KEY = 'snem_upd';   // ločeno od nastavitev (se ne sinhronizira med napravami)
 const updGet = () => { try { return JSON.parse(localStorage.getItem(UPD_KEY) || '{}'); } catch (e) { return {}; } };
@@ -5263,12 +5293,13 @@ async function videoDlg() {
 }
 
 /* ---------- glas za branje: izbira med glasovi, vsak se da poslušati ---------- */
-/* Artur, Svetli in Globoki so vgrajeni v aplikacijo (delujejo vedno, brez interneta); Googlovi glasovi so v oblaku */
+/* Artur, Maja, Nika in Globoki so vgrajeni v aplikacijo (delujejo vedno, brez interneta); Googlovi glasovi so v oblaku */
 const VOICES = [
   { h: 'Brez interneta (delujejo vedno)' },
-  { id: 'auto', k: 'auto', p: 1, t: 'Artur', s: 'izvirni glas' },
-  { id: 'hi', k: 'auto', p: 1.22, t: 'Svetli', s: 'višji, svetlejši ton' },
-  { id: 'lo', k: 'auto', p: 0.84, t: 'Globoki', s: 'nižji, globlji ton' },
+  { id: 'auto', k: 'auto', p: 1, f: 1, t: 'Artur', s: 'moški, izvirni glas' },
+  { id: 'maja', k: 'auto', p: 1.55, f: 1.12, t: 'Maja', s: 'ženski, nežen in miren' },
+  { id: 'nika', k: 'auto', p: 1.8, f: 1.2, t: 'Nika', s: 'ženski, svetlejši in mlajši' },
+  { id: 'lo', k: 'auto', p: 0.8, f: 0.92, t: 'Globoki', s: 'moški, nižji in globlji' },
   { h: 'Z internetom (Google, dnevno omejeni)' },
   { id: 'Kore', k: 'gemini', t: 'Kore', s: 'odločen in jasen' },
   { id: 'Charon', k: 'gemini', t: 'Charon', s: 'informativen in miren' },
@@ -5276,17 +5307,24 @@ const VOICES = [
   { h: 'Naprava' },
   { id: 'device', k: 'device', t: 'Glas telefona ali računalnika', s: 'kakovost je odvisna od naprave' }
 ];
-const voiceCur = () => S.voice === 'gemini' ? (CVOICES.includes(S.cvoice) ? S.cvoice : 'Kore') : S.voice === 'device' ? 'device' : ((S.vpitch || 1) > 1.05 ? 'hi' : (S.vpitch || 1) < 0.95 ? 'lo' : 'auto');
+/* starejša različica je shranila samo višino (1.22): to je zdaj Maja */
+if (!S.vform && S.vpitch && Math.abs(S.vpitch - 1) > 0.02) { const v = VOICES.find(x => x.id === (S.vpitch > 1 ? 'maja' : 'lo')); S.vpitch = v.p; S.vform = v.f; saveS(); }
+const voiceCur = () => {
+  if (S.voice === 'gemini') return CVOICES.includes(S.cvoice) ? S.cvoice : 'Kore';
+  if (S.voice === 'device') return 'device';
+  const v = VOICES.find(x => x.k === 'auto' && Math.abs(x.p - (S.vpitch || 1)) < 0.03);
+  return v ? v.id : 'auto';
+};
 const voiceName = () => (VOICES.find(v => v.id === voiceCur()) || VOICES[1]).t;
 function voiceSet(v) {
   if (v.k === 'gemini') { if (!S.gkey) { toast('Googlovi glasovi potrebujejo brezplačen Gemini ključ (Nastavitve → Umetna inteligenca).', 4500); return false; } S.voice = 'gemini'; S.cvoice = v.id; }
-  else { S.voice = v.k; if (v.k === 'auto') S.vpitch = v.p; }
+  else { S.voice = v.k; if (v.k === 'auto') { S.vpitch = v.p; S.vform = v.f; } }
   saveS(); return true;
 }
 function voiceDlg() {
   const w = document.createElement('div'); w.className = 'voxd';
   const list = document.createElement('div'), hint = document.createElement('p'); hint.className = 'hint'; hint.style.cssText = 'text-align:left;padding:8px 0 0';
-  hint.textContent = 'Artur, Svetli in Globoki so v aplikaciji: delujejo brez interneta in brez omejitve, tudi zvočna verzija zapiskov. Že narejene zvočne verzije ostanejo v starem glasu. Googlovi glasovi so lepši, a potrebujejo internet in so dnevno omejeni; ko je omejitev dosežena, bere Artur.';
+  hint.textContent = 'Artur, Maja, Nika in Globoki so v aplikaciji: delujejo brez interneta in brez omejitve, tudi zvočna verzija zapiskov. Vsi so narejeni iz istega slovenskega glasu, zato enako zavijajo pri pikah in vejicah. Že narejene zvočne verzije ostanejo v starem glasu. Googlovi glasovi potrebujejo internet in so dnevno omejeni; ko je omejitev dosežena, bere Artur.';
   w.append(list, hint);
   const draw = () => {
     list.innerHTML = ''; const cur = voiceCur();

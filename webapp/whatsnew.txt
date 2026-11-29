@@ -1,4 +1,3 @@
-Glasovi Artur, Svetli in Globoki so v aplikaciji: delujejo vedno, tudi brez interneta
-V zapisku je ikona Bralec za zamenjavo glasu
-Nastavitve imajo svoj zobnik zgoraj
-Namesto »Več« so tri pike
+Dva ženska glasova brez interneta: Maja (nežen) in Nika (svetlejši)
+Vsi vgrajeni glasovi enako zavijajo pri pikah kot Artur
+Trak z delom se po nekaj sekundah skrči v majhno utripajočo piko; dotik jo odpre, vlečenje jo premakne
