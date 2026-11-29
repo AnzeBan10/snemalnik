@@ -11,3 +11,4 @@ site/tts/*
 !site/tts/worker.js
 app/src/main/assets/tts/*
 !app/src/main/assets/tts/worker.js
+webapp/test/test/
