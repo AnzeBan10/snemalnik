@@ -43,6 +43,9 @@ def page(pwa):
 </html>
 """
 
+nam = here.parent / 'site/namesti.html'   # stran z navodili za namestitev pokaže zadnjo različico
+if nam.exists():
+    t = nam.read_text(); nam.write_text(re.sub(r'<!--VER-->.*?<!--/VER-->', '<!--VER-->' + ver + '<!--/VER-->', t))
 apk = here.parent / 'app/src/main/assets/snemalnik.html'
 apk.write_text(page(False))
 site = here.parent / 'site'
