@@ -32,7 +32,7 @@ import java.util.List;
  */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
-    private static final String[] NET_OK = {"generativelanguage.googleapis.com"};
+    private static final String[] NET_OK = {"generativelanguage.googleapis.com", "anzeban10.github.io"}; // AI in preverjanje posodobitev (version.json)
     private static final int BG = 0xFFFAFAFA;
     private static final int REQ_PERM = 1;
     private static final int REQ_FILE = 2;

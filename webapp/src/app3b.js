@@ -293,7 +293,8 @@ function aiFail(e, extra, bg) {
   show();
 }
 function aiSetupDlg(why) {
-  dlg('Vklopi brezplačni AI', `<p>${esc(why)}</p><ol class="steps"><li>Tapni »Odpri Google AI Studio« in se prijavi z Google računom.</li><li>Tapni »Create API key« in nato »Copy« ob ključu.</li><li>Vrni se v aplikacijo: ključ se vnese sam.</li></ol><p class="hint" style="text-align:left;padding:0">Traja 2 minuti, brez kartice. Ključ je shranjen samo v tej aplikaciji.</p>`, [{ t: 'Pozneje' }, { t: 'Vnesi sama', fn: aiSettings }, { t: 'Odpri Google AI Studio', fn: aiSetupOpen }]);
+  const w = document.createElement('div'); w.innerHTML = '<p>' + esc(why) + '</p>'; w.append(aiHowTo());
+  dlg('Vklopi brezplačni AI', w, [{ t: 'Pozneje' }, { t: 'Vnesi sama', fn: aiSettings }, { t: 'Odpri Google AI Studio', fn: aiSetupOpen }]);
 }
 
 /* ================= govor -> besedilo ================= */

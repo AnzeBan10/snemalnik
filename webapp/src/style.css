@@ -497,3 +497,11 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 @keyframes spIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes spOut{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.sp-bar i{animation-duration:3s}.sp-in{animation:none}}
+
+/* namesti in deli */
+.inst{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.instq{flex:0 0 112px}.instq svg{width:112px;height:112px;display:block;border:1px solid var(--line);border-radius:8px;background:#fff}
+.insti{flex:1;min-width:0;display:flex;flex-direction:column}
+.insti .txt{font-size:12px;padding:6px 8px;margin-bottom:6px;text-overflow:ellipsis}
+.instb{display:flex;gap:6px;flex-wrap:wrap}.instb .sbtn{padding:6px 10px;font-size:13px}
+@media(max-width:380px){.inst{flex-direction:column}.instq{flex-basis:auto}}

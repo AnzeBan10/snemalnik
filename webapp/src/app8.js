@@ -37,7 +37,7 @@ function pvNote() {
 }
 /* prebere besedilo s slovenskim glasom; ob napaki preostanek prebere naslednji glas */
 function pvSay(text, fallback) {
-  const sents = ttsChunks(text, 130);
+  const pieces = ttsPieces(text, 170), sents = pieces.map(x => x.t);
   if (!sents.length) return Promise.resolve('done');
   const dev = fallback || ttsSayDevice;
   if (!pvCan()) return dev(sents.join(' '));
@@ -64,8 +64,9 @@ function pvSay(text, fallback) {
           const it = q.find(x => x.k === k); if (!it) break;
           q.splice(q.indexOf(it), 1);
           if (it.f) { const ac = await cvAudioCtx(); if (dead()) return; const sk = k; await cvPlay(ac, { rate: it.rate, f: it.f }, t0 => hlAudioUnit(sents[sk], it.f, it.rate, sb[sk], ac, t0)); if (dead()) return; }
-          k++;
+          const gap = pieces[k] ? pieces[k].p : 0; k++;
           try { PV.w && PV.w.postMessage({ t: 'allow', id, n: k + 3 }); } catch (e) { }
+          if (gap > 0.1 && k < sents.length) { await new Promise(r => setTimeout(r, gap * 1000)); if (dead()) return; }
         }
       } catch (e) { if (!dead()) fall((e && e.message) || 'predvajanje ni uspelo'); }
       playing = false; if (!dead() && k < sents.length && q.find(x => x.k === k)) pump();

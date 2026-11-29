@@ -563,22 +563,104 @@ const TTS = { tok: 0, cb: null, ev: null, hinted: false };
 const ttsDevAvail = () => !!(window.Android && Android.ttsSpeak) || ('speechSynthesis' in window);
 const ttsAvail = () => ttsDevAvail() || (typeof pvCan === 'function' && pvCan()) || (typeof cvCan === 'function' && cvCan());
 window.onNativeTts = (id, st) => { if (TTS.ev) TTS.ev(String(id), String(st)); };
-/* besedilo razdelimo na kratke stavke, ker dolgih odlomkov mehanizmi ne preberejo do konca */
-function ttsChunks(text, max = 200) {
+/* besedilo razdelimo na stavke; dolge režemo ob vejicah in veznikih (ne sredi misli). p = premor za kosom v sekundah (naslov in odstavek imata daljšega) */
+function ttsPieces(text, max = 200) {
   const out = []; let cur = '';
-  const push = p => {
-    p = p.trim(); if (!p) return;
-    while (p.length > max) { let k = p.lastIndexOf(' ', max); if (k < max * 0.5) k = max; out.push(p.slice(0, k).trim()); p = p.slice(k).trim(); }
-    if (cur && (cur + ' ' + p).length > max) { out.push(cur); cur = ''; }
-    cur = cur ? cur + ' ' + p : p;
+  const emit = (t, p) => { t = t.trim(); if (t) out.push({ t, p }); };
+  const split = p => {
+    while (p.length > max) {
+      const lo = Math.floor(max * 0.4); let k = -1;
+      for (let i = max; i >= lo; i--) { if (/[,;:–—]/.test(p[i - 1]) && p[i] === ' ') { k = i; break; } }
+      if (k < 0) { const re = /\s(?=(?:in|ter|ali|ki|ker|ko|da|ampak|vendar|kjer|kadar|čeprav|saj)\s)/gi, seg = p.slice(0, max + 1); let m; while ((m = re.exec(seg))) if (m.index >= lo) k = m.index; }
+      if (k < 0) { k = p.lastIndexOf(' ', max); if (k < max * 0.5) k = max; }
+      emit(p.slice(0, k), 0.08); p = p.slice(k).trim();
+    }
+    return p;
   };
-  String(text || '').split(/\n+/).forEach(line => { (line.match(/[^.!?…:;]+[.!?…:;]*\s*/g) || [line]).forEach(push); if (cur) { out.push(cur); cur = ''; } });
-  return out.filter(x => /[\p{L}\p{N}]/u.test(x));
+  const flush = p => { if (cur) { emit(cur, p); cur = ''; } };
+  String(text || '').split(/\n+/).forEach(line => {
+    (line.match(/[^.!?…:;]+[.!?…:;]*\s*/g) || [line]).forEach(s => {
+      s = s.trim(); if (!s) return; s = split(s);
+      if (cur && (cur + ' ' + s).length > max) flush(0.18);
+      cur = cur ? cur + ' ' + s : s;
+    });
+    flush(line.length < 70 && !/[.!?…:;]\s*$/.test(line.trim()) ? 0.7 : 0.5);
+  });
+  return out.filter(x => /[\p{L}\p{N}]/u.test(x.t));
 }
-/* pobriše oznake Markdowna, da jih glas ne bere */
+const ttsChunks = (text, max = 200) => ttsPieces(text, max).map(x => x.t);
+
+/* ---- priprava besedila za branje: okrajšave, enote, številke, znaki in zgradba naj glas prebere razumljivo ---- */
+const TTS_AB = [[/npr\.?/gi, 'na primer'], [/itd\./gi, 'in tako naprej'], [/ipd\./gi, 'in podobno'], [/idr\./gi, 'in drugi'], [/mdr\./gi, 'med drugim'], [/tj\./gi, 'to je'], [/t\.\s?j\./gi, 'to je'], [/t\.\s?i\./gi, 'tako imenovani'], [/oz\./gi, 'oziroma'], [/cca\.?|ca\./gi, 'približno'], [/pribl\./gi, 'približno'], [/dr\./gi, 'doktor'], [/prof\./gi, 'profesor'], [/mag\./gi, 'magister'], [/inž\./gi, 'inženir'], [/št\./gi, 'številka'], [/str\./gi, 'stran'], [/sl\./gi, 'slika'], [/tab\./gi, 'tabela'], [/gl\./gi, 'glej'], [/op\./gi, 'opomba'], [/tč\./gi, 'točka'], [/čl\./gi, 'člen'], [/odst\./gi, 'odstavek'], [/ang\./gi, 'angleško'], [/lat\./gi, 'latinsko'], [/nem\./gi, 'nemško'], [/sv\./gi, 'sveti'], [/m\.\s?in\./gi, 'med drugim'], [/vs\./gi, 'proti'], [/pr\.\s?n\.\s?št\./gi, 'pred našim štetjem'], [/n\.\s?št\./gi, 'našega štetja']];
+const TTS_UN = {
+  km: ['kilometer', 'kilometra', 'kilometre', 'kilometrov', 'kilometra'], m: ['meter', 'metra', 'metre', 'metrov', 'metra'], cm: ['centimeter', 'centimetra', 'centimetre', 'centimetrov', 'centimetra'], mm: ['milimeter', 'milimetra', 'milimetre', 'milimetrov', 'milimetra'],
+  kg: ['kilogram', 'kilograma', 'kilograme', 'kilogramov', 'kilograma'], g: ['gram', 'grama', 'grame', 'gramov', 'grama'], mg: ['miligram', 'miligrama', 'miligrame', 'miligramov', 'miligrama'],
+  l: ['liter', 'litra', 'litre', 'litrov', 'litra'], ml: ['mililiter', 'mililitra', 'mililitre', 'mililitrov', 'mililitra'], dl: ['deciliter', 'decilitra', 'decilitre', 'decilitrov', 'decilitra'],
+  min: ['minuta', 'minuti', 'minute', 'minut', 'minute'], h: ['ura', 'uri', 'ure', 'ur', 'ure'], sek: ['sekunda', 'sekundi', 'sekunde', 'sekund', 'sekunde']
+};
+const ttsForm = (f, num) => { if (/[.,]/.test(num)) return f[4]; const n = parseInt(num, 10) % 100; return n === 1 ? f[0] : n === 2 ? f[1] : n === 3 || n === 4 ? f[2] : f[3]; };
+const TTS_MON = ['januarja', 'februarja', 'marca', 'aprila', 'maja', 'junija', 'julija', 'avgusta', 'septembra', 'oktobra', 'novembra', 'decembra'];
+const TTS_DAY = ['', 'prvega', 'drugega', 'tretjega', 'četrtega', 'petega', 'šestega', 'sedmega', 'osmega', 'devetega', 'desetega', 'enajstega', 'dvanajstega', 'trinajstega', 'štirinajstega', 'petnajstega', 'šestnajstega', 'sedemnajstega', 'osemnajstega', 'devetnajstega', 'dvajsetega', 'enaindvajsetega', 'dvaindvajsetega', 'triindvajsetega', 'štiriindvajsetega', 'petindvajsetega', 'šestindvajsetega', 'sedemindvajsetega', 'osemindvajsetega', 'devetindvajsetega', 'tridesetega', 'enaintridesetega'];
+const TTS_ACR = { DNK: 'de en ka', RNK: 'er en ka', DNA: 'de en a', RNA: 'er en a', ATP: 'a te pe', EU: 'e u', ZDA: 'zet de a', USB: 'u es be', CPU: 'ce pe u', AI: 'a i', UI: 'u i', IT: 'i te', OZN: 'o zet en', WHO: 've ha o', SMS: 'es em es', pH: 'pe ha', CO2: 'ce o dva', H2O: 'ha dva o', O2: 'o dva', N2: 'en dva' };
+const TTS_LET = { B: 'be', C: 'ce', Č: 'če', D: 'de', F: 'ef', G: 'ge', H: 'ha', J: 'je', K: 'ka', L: 'el', M: 'em', N: 'en', P: 'pe', R: 'er', S: 'es', Š: 'eš', T: 'te', V: 've', X: 'iks', Z: 'zet', Ž: 'že' };
+const TTS_GR = { α: 'alfa', β: 'beta', γ: 'gama', δ: 'delta', Δ: 'delta', θ: 'teta', λ: 'lambda', μ: 'mi', π: 'pi', σ: 'sigma', Σ: 'vsota', φ: 'fi', ω: 'omega', Ω: 'omega' };
+const TTS_SUP = { '⁰': '0', '¹': '1', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+function ttsPrep(t) {
+  t = String(t || '').replace(/\r/g, '');
+  t = t.replace(/\s?(?:→|⇒|➜|➔|➡|->)\s?/g, ', ').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{2B50}]/gu, '');   // puščice, emotikoni
+  t = t.replace(/(^|\s)V:\s/g, '$1Vprašanje: ').replace(/(^|\s)O:\s/g, '$1Odgovor: ');
+  TTS_AB.forEach(([re, to]) => { t = t.replace(new RegExp('(^|[\\s(\\[,;:])(?:' + re.source + ')(?=$|[\\s),;:.!?])', re.flags.replace('g', '') + 'g'), (m, p1) => p1 + to); });
+  t = t.replace(/\[\d+(?:[,–-]\s?\d+)*\]/g, '').replace(/\S+@\S+\.\S+/g, '');
+  t = t.replace(/[₀-₉]/g, c => String(c.charCodeAt(0) - 0x2080));   // CO₂ → CO2
+  /* enote */
+  t = t.replace(/(\d+(?:[.,]\d+)?)\s?km\/h\b/g, (m, n) => n + ' ' + ttsForm(TTS_UN.km, n) + ' na uro').replace(/(\d+(?:[.,]\d+)?)\s?m\/s\b/g, (m, n) => n + ' ' + ttsForm(TTS_UN.m, n) + ' na sekundo').replace(/\bkm\/h\b/g, 'kilometrov na uro');
+  t = t.replace(/(\d+(?:[.,]\d+)?)\s?(km|m|cm|mm)²/g, (m, n, u) => n + ' kvadratnih ' + TTS_UN[u][3]).replace(/(\d+(?:[.,]\d+)?)\s?(km|m|cm|mm)³/g, (m, n, u) => n + ' kubičnih ' + TTS_UN[u][3]);
+  t = t.replace(/([\p{L}\d])²/gu, '$1 na kvadrat').replace(/([\p{L}\d])³/gu, '$1 na tretjo').replace(/([\p{L}\d])([⁰¹⁴-⁹])/gu, (m, a, d) => a + ' na ' + TTS_SUP[d]);
+  t = t.replace(/(\d+(?:[.,]\d+)?)\s?(km|cm|mm|kg|mg|ml|dl|min|sek|m|g|l|h)(?![\p{L}\p{N}²³\/])/gu, (m, n, u) => n + ' ' + ttsForm(TTS_UN[u], n));
+  t = t.replace(/(\d+(?:[.,]\d+)?)\s?%/g, (m, a) => a + ' ' + (/[.,]/.test(a) ? 'odstotka' : a === '1' ? 'odstotek' : a === '2' ? 'odstotka' : a === '3' || a === '4' ? 'odstotki' : 'odstotkov')).replace(/(\d)\s?‰/g, '$1 promilov');
+  t = t.replace(/(\d+(?:[.,]\d+)?)\s?°\s?C\b/g, (m, n) => n + ' ' + (/[.,]/.test(n) ? 'stopinje' : ({ 1: 'stopinja', 2: 'stopinji', 3: 'stopinje', 4: 'stopinje' }[parseInt(n, 10) % 100] || 'stopinj')) + ' Celzija').replace(/°\s?C\b/g, 'stopinj Celzija').replace(/(\d)\s?°\s?F\b/g, '$1 stopinj Fahrenheita').replace(/(\d)\s?°/g, '$1 stopinj');
+  t = t.replace(/(\d+(?:[.,]\d+)?)\s?(?:€|EUR\b)/g, (m, n) => n + ' ' + (/[.,]/.test(n) ? 'evra' : ({ 1: 'evro', 2: 'evra', 3: 'evre', 4: 'evre' }[parseInt(n, 10) % 100] || 'evrov'))).replace(/\$\s?(\d+(?:[.,]\d+)?)/g, '$1 dolarjev').replace(/(\d)\s?\$/g, '$1 dolarjev');
+  /* datumi, ure, razponi */
+  t = t.replace(/(^|[^\d])(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})(?!\d)/g, (m, p, d, mo, y) => (+d >= 1 && +d <= 31 && +mo >= 1 && +mo <= 12) ? p + TTS_DAY[+d] + ' ' + TTS_MON[+mo - 1] + ' ' + y : m);
+  t = t.replace(/(^|[^\d:])([01]?\d|2[0-3]):00(?![\d:])/g, '$1$2 ur').replace(/(^|[^\d:])([01]?\d|2[0-3]):([0-5]\d)(?![\d:])/g, '$1$2 ur $3 minut');
+  t = t.replace(/(\d)\s?[–—]\s?(\d)/g, '$1 do $2').replace(/(^|[^\d-])(\d{1,4})-(\d{1,4})(?![\d-])/g, '$1$2 do $3').replace(/(^|[\s(])[−–-](?=\d)/g, '$1minus ');
+  for (let i = 0; i < 3; i++) t = t.replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2');
+  /* znaki */
+  t = t.replace(/≤/g, ' manjše ali enako ').replace(/≥/g, ' večje ali enako ').replace(/±/g, ' plus minus ').replace(/÷/g, ' deljeno z ').replace(/∞/g, ' neskončno ').replace(/√/g, ' koren iz ').replace(/≈/g, ' približno ').replace(/≠/g, ' ni enako ');
+  t = t.replace(/\s<\s/g, ' manj kot ').replace(/\s>\s/g, ' več kot ').replace(/\s=\s/g, ' je ').replace(/\s\+\s/g, ' plus ').replace(/\s[×x]\s(?=\d)/g, ' krat ').replace(/&/g, ' in ');
+  t = t.replace(/[αβγδΔθλμπσΣφωΩ]/g, c => ' ' + TTS_GR[c] + ' ');
+  /* kratice: znane in samo-soglasniške (DNK, RNK …) se črkujejo */
+  t = t.replace(/(^|[^\p{L}\p{N}])(DNK|RNK|DNA|RNA|ATP|EU|ZDA|USB|CPU|AI|UI|IT|OZN|WHO|SMS|pH|CO2|H2O|O2|N2)(?![\p{L}\p{N}])/gu, (m, p, a) => p + TTS_ACR[a]);
+  t = t.replace(/(^|[^\p{L}\p{N}])([B-DF-HJ-NP-TV-XZČŠŽ]{2,5})(?![\p{L}\p{N}])/gu, (m, p, a) => p + a.split('').map(c => TTS_LET[c]).join(' '));
+  t = t.replace(/(\p{L}{2,})\/(\p{L}{2,})/gu, (m, a, b) => /^(?:ali|in)$/i.test(a) || /^(?:ali|in)$/i.test(b) ? a + ' ' + b : a + ' ali ' + b).replace(/\//g, ' ');
+  /* ločila: opombe v oklepajih in pomišljaji naj bodo vejice (premor), narekovaji se ne berejo */
+  t = t.replace(/\s\(/g, ', ').replace(/\(/g, '').replace(/\)/g, ',').replace(/\s[–—-]\s/g, ', ').replace(/[„“”"»«‚‘]/g, '').replace(/\.{3}/g, '…');
+  t = t.replace(/,\s*,/g, ',').replace(/,\s*([.!?;:])/g, '$1').replace(/[ \t]+/g, ' ').replace(/ ([,.;:!?])/g, '$1');
+  return t.split('\n').map(l => l.trim()).filter(Boolean).map(l => /[.!?…:;]$/.test(l) ? l : l + '.').join('\n');
+}
+/* zapiski → govorjeno besedilo: seznami in tabele po vrsti, brez znakov Markdowna */
+function mdSpeak(md) {
+  const ORD = ['Prvič', 'Drugič', 'Tretjič', 'Četrtič', 'Petič', 'Šestič', 'Sedmič', 'Osmič', 'Devetič', 'Desetič'], out = [], cnt = [0, 0, 0];
+  for (const b of mdParse(md)) {
+    if (b.t !== 'li') cnt.fill(0);
+    if (b.t === 'li') {
+      let pre = ''; if (b.ord) { cnt[b.lvl]++; for (let k = b.lvl + 1; k < 3; k++) cnt[k] = 0; pre = (b.lvl === 0 ? (ORD[cnt[0] - 1] || 'Točka ' + cnt[0]) : '') + (b.lvl === 0 ? ': ' : ''); } else { cnt[b.lvl] = 0; for (let k = b.lvl + 1; k < 3; k++) cnt[k] = 0; }
+      out.push(pre + runsText(b.runs));
+    } else if (b.t === 'table') {
+      const head = b.head ? b.rows[0].map(runsText) : null;
+      b.rows.forEach((r, k) => {
+        const cells = r.map(runsText); if (head && k === 0) { out.push('Tabela: ' + head.join(', ') + '.'); return; }
+        out.push(head ? cells.map((c, i) => i === 0 || !head[i] ? c : head[i] + ': ' + c).join('. ') : cells.join(', '));
+      });
+    } else if (b.t !== 'hr') out.push(runsText(b.runs));
+  }
+  return out.filter(Boolean).join('\n');
+}
+/* pobriše oznake Markdowna in pripravi besedilo za glas */
 function ttsClean(md) {
-  let t = (typeof mdPlain === 'function' ? mdPlain(md) : String(md || ''));
-  return t.replace(/https?:\/\/\S+/g, '').replace(/[*_`#>|~]+/g, ' ').replace(/•/g, ' ').replace(/[ \t]+/g, ' ').trim();
+  let t = (typeof mdSpeak === 'function' ? mdSpeak(md) : String(md || ''));
+  t = t.replace(/https?:\/\/\S+/g, '').replace(/[*_`#>|~]+/g, ' ').replace(/•/g, ' ').replace(/[ \t]+/g, ' ').trim();
+  return ttsPrep(t);
 }
 function ttsCancel() {
   TTS.tok++; TTS.ev = null; try { hlHalt(); } catch (e) { }

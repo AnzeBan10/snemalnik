@@ -239,6 +239,8 @@ function settingsDlg() {
     { t: 'Profil in sinhronizacija', s: syOn() ? SY.st.email + ' · ' + syStatus() : 'Isti zapiski in Gemini ključ na vseh napravah', fn: accountDlg },
     { t: 'Varnostna kopija zapiskov', s: 'Izvoz in uvoz', fn: backupDlg },
     { t: 'Pomoč: kaj kje je', s: 'kratka navodila', fn: helpDlg },
+    { t: 'Namesti in deli', s: 'povezave in QR kode za prijatelje', fn: installDlg },
+    { t: 'Preveri posodobitve', s: 'različica ' + APP_VER, fn: updMenu },
     { t: 'O aplikaciji in zasebnosti', fn: aboutDlg }
   ]);
 }
@@ -342,7 +344,7 @@ async function pasteText() {
 function aiSettings() {
   const w = document.createElement('div');
   w.innerHTML = `<p><b>Brezplačen Google Gemini</b><br><span class="hint" style="padding:0">govor → besedilo, fotografije → zapiski, kartice, vprašanja o zapiskih</span></p>
-  <ol class="steps"><li>Tapni spodnji gumb in se prijavi z Google računom.</li><li>Tapni »Create API key« in kopiraj ključ (začne se z AIza…).</li><li>Vrni se sem in tapni »Prilepi ključ«.</li></ol>
+  <div id="ai-how"></div>
   <button class="sbtn wide" id="ai-open">Odpri Google AI Studio</button>
   <label class="l">Gemini ključ</label>
   <div class="row2"><input class="txt" id="ai-g" type="password" autocomplete="off" placeholder="AIza…"><button class="sbtn" id="ai-paste">Prilepi ključ</button></div>
@@ -358,6 +360,7 @@ function aiSettings() {
   const apply = () => { S.gkey = key($('#ai-g', w).value); S.gmodel = $('#ai-m', w).value.trim(); S.gpref = $('#ai-pref', w).value; S.voice = $('#ai-voice', w).value || 'auto'; S.narrAuto = $('#ai-nauto', w).checked; S.narrAi = $('#ai-nai', w).checked; saveS(); };
   dlg('Umetna inteligenca (Gemini)', w, [{ t: 'Prekliči' }, { t: 'Shrani', fn: () => { apply(); toast(S.gkey ? 'Ključ je shranjen.' : 'Ključ ni vnesen.'); } }]);
   $('#ai-g', w).value = S.gkey; $('#ai-m', w).value = S.gmodel; $('#ai-pref', w).value = S.gpref || ''; $('#ai-voice', w).value = ['device', 'gemini'].includes(S.voice) ? S.voice : 'auto'; $('#ai-nauto', w).checked = S.narrAuto !== false; $('#ai-nai', w).checked = S.narrAi !== false;
+  $('#ai-how', w).replaceWith(aiHowTo());
   $('#ai-open', w).onclick = aiSetupOpen;
   $('#ai-paste', w).onclick = async () => {
     const t = await pasteText(), k = key(t);

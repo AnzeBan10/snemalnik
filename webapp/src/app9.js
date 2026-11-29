@@ -8,19 +8,7 @@ const narrT = t => { t = Math.max(0, Math.round(t || 0)); return Math.floor(t / 
 const narrUsable = () => { try { return pvUsable(); } catch (e) { return false; } };
 
 /* ---------- besedilo ---------- */
-const NARR_AB = [[/npr\.?/gi, 'na primer'], [/itd\./gi, 'in tako naprej'], [/ipd\./gi, 'in podobno'], [/tj\./gi, 'to je'], [/t\.\s?j\./gi, 'to je'], [/t\.\s?i\./gi, 'tako imenovani'], [/oz\./gi, 'oziroma'], [/cca\.?|ca\./gi, 'približno'], [/dr\./gi, 'doktor'], [/prof\./gi, 'profesor'], [/št\./gi, 'številka'], [/str\./gi, 'stran'], [/sl\./gi, 'slika'], [/tab\./gi, 'tabela'], [/gl\./gi, 'glej'], [/m\.\s?in\./gi, 'med drugim'], [/vs\./gi, 'proti']];
-function narrNorm(t) {
-  t = String(t || '').replace(/\r/g, '');
-  NARR_AB.forEach(([re, to]) => { t = t.replace(new RegExp('(^|[\\s(\\[,;:])' + re.source + '(?=$|[\\s),;:.!?])', re.flags.replace('g', '') + 'g'), (m, p1) => p1 + to); });
-  t = t.replace(/\[\d+(?:[,–-]\s?\d+)*\]/g, '');
-  t = t.replace(/(\d+(?:,\d+)?)\s?%/g, (m, a) => a + ' ' + (/,/.test(a) ? 'odstotka' : a === '1' ? 'odstotek' : a === '2' ? 'odstotka' : a === '3' || a === '4' ? 'odstotki' : 'odstotkov'));
-  t = t.replace(/(\d)\s?°\s?C\b/g, '$1 stopinj Celzija').replace(/°\s?C\b/g, 'stopinj Celzija').replace(/(\d)\s?€/g, '$1 evrov');
-  t = t.replace(/\s(?:→|⇒|->)\s/g, ', ').replace(/(?:→|⇒)/g, ', ').replace(/\s=\s/g, ' je ').replace(/≈/g, ' približno ').replace(/≠/g, ' ni enako ').replace(/\s\+\s/g, ' plus ').replace(/\s[×x]\s(?=\d)/g, ' krat ').replace(/&/g, ' in ');
-  for (let i = 0; i < 3; i++) t = t.replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2');
-  t = t.replace(/\s\(/g, ', ').replace(/\(/g, '').replace(/\)/g, ',').replace(/,\s*,/g, ',').replace(/,\s*([.!?;:])/g, '$1');
-  t = t.replace(/[ \t]+/g, ' ').replace(/ ([,.;:!?])/g, '$1');
-  return t.split('\n').map(l => l.trim()).filter(Boolean).map(l => /[.!?…:;]$/.test(l) ? l : l + '.').join('\n');
-}
+const narrNorm = ttsPrep;   // enaka priprava besedila kot pri branju zapiskov (app1.js)
 const NARR_SHORT = 'Spodaj so zapiski v Markdownu. Napiši ZGOŠČENO različico za poslušanje, ki jo bo prebral umetni glas v slovenščini.\nPravila:\n- Največ 700 besed (približno 5 minut govora). Ohrani najpomembnejše pojme, definicije, pravila in ključna dejstva; opusti podrobnosti in daljše primere.\n- Ničesar ne izmišljaj. Ohrani vrstni red tem.\n- Brez Markdown oznak, alinej, tabel in posebnih znakov: vse naj bodo tekoče, kratke povedi (do 25 besed) z naravnimi prehodi. Odstavke loči s prazno vrstico.\n- Okrajšave in znake napiši z besedami (npr. → na primer, % → odstotkov).\n- Brez uvoda in zaključka tipa »Tukaj je besedilo«. Vrni SAMO besedilo za poslušanje.\n\n=== ZAPISKI ===\n';
 const narrWords = md => (String(md || '').match(/\S+/g) || []).length;
 const narrRtf = () => S.narrRtf > 0 ? S.narrRtf : (window.Android ? 1.2 : 0.3);   // sekund računanja na sekundo govora (izmerjeno na tej napravi)

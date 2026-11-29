@@ -514,6 +514,14 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 @keyframes spOut{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.sp-bar i{animation-duration:3s}.sp-in{animation:none}}
 
+/* namesti in deli */
+.inst{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.instq{flex:0 0 112px}.instq svg{width:112px;height:112px;display:block;border:1px solid var(--line);border-radius:8px;background:#fff}
+.insti{flex:1;min-width:0;display:flex;flex-direction:column}
+.insti .txt{font-size:12px;padding:6px 8px;margin-bottom:6px;text-overflow:ellipsis}
+.instb{display:flex;gap:6px;flex-wrap:wrap}.instb .sbtn{padding:6px 10px;font-size:13px}
+@media(max-width:380px){.inst{flex-direction:column}.instq{flex-basis:auto}}
+
 </style>
 </head>
 <body>
@@ -538,7 +546,7 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
     <p>Snemaj, piši zapiske, uči se.</p>
     <div class="sp-bar"><i></i></div>
   </div>
-  <small>Različica 3.9</small>
+  <small>Različica 4.0</small>
 </div>
 <div id="app">
 
@@ -774,6 +782,9 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 /* ================= strežnik za profile (Supabase) =================
  * Javni naslov in javni (publishable) ključ projekta; podatke varuje pravilo vrstične varnosti (RLS), zato ključ ni skrivnost. */
 const SB = { url: 'https://zrikfdrzrmujcvffincv.supabase.co', key: 'sb_publishable_SEMsr5mnP2f0OPhNCqVRXQ_C15TlXK-' };
+
+/* ustvari webapp/qrgen.py */
+const QR = {"android": {"url": "https://anzeban10.github.io/snemalnik/namesti.html#android", "n": 33, "d": "M0 0h7v1h-7zM10 0h1v1h-1zM16 0h5v1h-5zM23 0h1v1h-1zM26 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h2v1h-2zM12 1h1v1h-1zM15 1h3v1h-3zM21 1h1v1h-1zM24 1h1v1h-1zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h2v1h-2zM11 2h2v1h-2zM14 2h1v1h-1zM18 2h1v1h-1zM20 2h5v1h-5zM26 2h1v1h-1zM28 2h3v1h-3zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM15 3h1v1h-1zM17 3h1v1h-1zM24 3h1v1h-1zM26 3h1v1h-1zM28 3h3v1h-3zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM11 4h11v1h-11zM23 4h1v1h-1zM26 4h1v1h-1zM28 4h3v1h-3zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h7v1h-7zM18 5h1v1h-1zM20 5h2v1h-2zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h7v1h-7zM8 7h2v1h-2zM11 7h1v1h-1zM16 7h1v1h-1zM18 7h1v1h-1zM21 7h2v1h-2zM0 8h1v1h-1zM2 8h5v1h-5zM13 8h2v1h-2zM16 8h2v1h-2zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM26 8h5v1h-5zM0 9h1v1h-1zM11 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM19 9h2v1h-2zM23 9h1v1h-1zM26 9h2v1h-2zM29 9h2v1h-2zM32 9h1v1h-1zM0 10h1v1h-1zM5 10h3v1h-3zM12 10h5v1h-5zM20 10h1v1h-1zM22 10h1v1h-1zM25 10h2v1h-2zM28 10h1v1h-1zM30 10h2v1h-2zM1 11h2v1h-2zM8 11h1v1h-1zM10 11h4v1h-4zM16 11h1v1h-1zM18 11h1v1h-1zM21 11h1v1h-1zM26 11h1v1h-1zM28 11h4v1h-4zM1 12h1v1h-1zM3 12h4v1h-4zM11 12h2v1h-2zM14 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM22 12h1v1h-1zM25 12h1v1h-1zM27 12h3v1h-3zM0 13h1v1h-1zM4 13h2v1h-2zM8 13h1v1h-1zM10 13h2v1h-2zM15 13h1v1h-1zM19 13h2v1h-2zM23 13h1v1h-1zM26 13h1v1h-1zM29 13h1v1h-1zM31 13h2v1h-2zM2 14h1v1h-1zM4 14h4v1h-4zM9 14h1v1h-1zM14 14h2v1h-2zM20 14h1v1h-1zM22 14h1v1h-1zM25 14h2v1h-2zM28 14h1v1h-1zM30 14h2v1h-2zM1 15h4v1h-4zM8 15h3v1h-3zM12 15h1v1h-1zM14 15h2v1h-2zM19 15h1v1h-1zM21 15h1v1h-1zM23 15h4v1h-4zM28 15h3v1h-3zM0 16h1v1h-1zM4 16h3v1h-3zM8 16h8v1h-8zM17 16h1v1h-1zM24 16h2v1h-2zM27 16h2v1h-2zM32 16h1v1h-1zM1 17h2v1h-2zM4 17h1v1h-1zM9 17h2v1h-2zM18 17h3v1h-3zM22 17h2v1h-2zM26 17h2v1h-2zM29 17h2v1h-2zM32 17h1v1h-1zM0 18h2v1h-2zM5 18h3v1h-3zM9 18h1v1h-1zM13 18h1v1h-1zM15 18h4v1h-4zM20 18h2v1h-2zM24 18h1v1h-1zM27 18h2v1h-2zM30 18h2v1h-2zM0 19h1v1h-1zM5 19h1v1h-1zM7 19h2v1h-2zM11 19h1v1h-1zM13 19h1v1h-1zM16 19h1v1h-1zM18 19h4v1h-4zM23 19h3v1h-3zM27 19h5v1h-5zM0 20h1v1h-1zM3 20h5v1h-5zM9 20h1v1h-1zM11 20h3v1h-3zM17 20h1v1h-1zM22 20h2v1h-2zM25 20h1v1h-1zM27 20h3v1h-3zM31 20h2v1h-2zM0 21h1v1h-1zM2 21h1v1h-1zM8 21h2v1h-2zM11 21h2v1h-2zM14 21h2v1h-2zM18 21h2v1h-2zM21 21h3v1h-3zM26 21h2v1h-2zM29 21h1v1h-1zM32 21h1v1h-1zM0 22h1v1h-1zM3 22h2v1h-2zM6 22h4v1h-4zM11 22h1v1h-1zM15 22h1v1h-1zM17 22h2v1h-2zM21 22h1v1h-1zM28 22h1v1h-1zM31 22h1v1h-1zM0 23h1v1h-1zM2 23h1v1h-1zM4 23h1v1h-1zM9 23h1v1h-1zM12 23h2v1h-2zM15 23h2v1h-2zM18 23h1v1h-1zM20 23h3v1h-3zM25 23h1v1h-1zM27 23h4v1h-4zM32 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM5 24h2v1h-2zM8 24h2v1h-2zM13 24h3v1h-3zM17 24h3v1h-3zM24 24h5v1h-5zM32 24h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1zM12 25h1v1h-1zM14 25h1v1h-1zM16 25h9v1h-9zM28 25h1v1h-1zM30 25h1v1h-1zM32 25h1v1h-1zM0 26h7v1h-7zM9 26h1v1h-1zM11 26h1v1h-1zM13 26h5v1h-5zM21 26h4v1h-4zM26 26h1v1h-1zM28 26h1v1h-1zM30 26h2v1h-2zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM10 27h1v1h-1zM13 27h1v1h-1zM15 27h1v1h-1zM19 27h3v1h-3zM23 27h2v1h-2zM28 27h4v1h-4zM0 28h1v1h-1zM2 28h3v1h-3zM6 28h1v1h-1zM8 28h1v1h-1zM10 28h3v1h-3zM14 28h1v1h-1zM17 28h1v1h-1zM19 28h1v1h-1zM22 28h1v1h-1zM24 28h6v1h-6zM31 28h1v1h-1zM0 29h1v1h-1zM2 29h3v1h-3zM6 29h1v1h-1zM8 29h3v1h-3zM12 29h2v1h-2zM16 29h6v1h-6zM25 29h1v1h-1zM28 29h1v1h-1zM31 29h2v1h-2zM0 30h1v1h-1zM2 30h3v1h-3zM6 30h1v1h-1zM8 30h4v1h-4zM13 30h1v1h-1zM15 30h3v1h-3zM20 30h2v1h-2zM23 30h1v1h-1zM26 30h2v1h-2zM29 30h2v1h-2zM0 31h1v1h-1zM6 31h1v1h-1zM14 31h2v1h-2zM18 31h1v1h-1zM20 31h2v1h-2zM25 31h2v1h-2zM28 31h3v1h-3zM0 32h7v1h-7zM8 32h1v1h-1zM10 32h2v1h-2zM13 32h1v1h-1zM17 32h1v1h-1zM19 32h1v1h-1zM23 32h3v1h-3zM27 32h1v1h-1zM31 32h1v1h-1z"}, "ios": {"url": "https://anzeban10.github.io/snemalnik/namesti.html#ios", "n": 33, "d": "M0 0h7v1h-7zM10 0h1v1h-1zM12 0h1v1h-1zM16 0h5v1h-5zM23 0h1v1h-1zM26 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h2v1h-2zM15 1h3v1h-3zM21 1h1v1h-1zM24 1h1v1h-1zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h2v1h-2zM11 2h2v1h-2zM14 2h1v1h-1zM20 2h5v1h-5zM26 2h1v1h-1zM28 2h3v1h-3zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h3v1h-3zM15 3h1v1h-1zM17 3h1v1h-1zM24 3h1v1h-1zM26 3h1v1h-1zM28 3h3v1h-3zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h4v1h-4zM13 4h5v1h-5zM19 4h3v1h-3zM23 4h1v1h-1zM26 4h1v1h-1zM28 4h3v1h-3zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h2v1h-2zM12 5h3v1h-3zM18 5h1v1h-1zM20 5h2v1h-2zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h7v1h-7zM8 7h1v1h-1zM10 7h1v1h-1zM16 7h1v1h-1zM18 7h1v1h-1zM21 7h2v1h-2zM0 8h1v1h-1zM2 8h5v1h-5zM10 8h1v1h-1zM12 8h3v1h-3zM16 8h2v1h-2zM19 8h2v1h-2zM22 8h1v1h-1zM24 8h1v1h-1zM26 8h5v1h-5zM0 9h6v1h-6zM8 9h2v1h-2zM12 9h2v1h-2zM16 9h1v1h-1zM19 9h2v1h-2zM23 9h1v1h-1zM26 9h2v1h-2zM29 9h2v1h-2zM32 9h1v1h-1zM2 10h2v1h-2zM6 10h6v1h-6zM13 10h6v1h-6zM20 10h1v1h-1zM22 10h1v1h-1zM25 10h2v1h-2zM28 10h1v1h-1zM30 10h2v1h-2zM1 11h5v1h-5zM7 11h1v1h-1zM9 11h1v1h-1zM11 11h1v1h-1zM13 11h1v1h-1zM16 11h1v1h-1zM21 11h1v1h-1zM26 11h1v1h-1zM28 11h4v1h-4zM0 12h1v1h-1zM3 12h1v1h-1zM6 12h3v1h-3zM10 12h3v1h-3zM14 12h1v1h-1zM16 12h1v1h-1zM18 12h2v1h-2zM22 12h1v1h-1zM25 12h1v1h-1zM27 12h3v1h-3zM0 13h2v1h-2zM4 13h1v1h-1zM8 13h1v1h-1zM10 13h4v1h-4zM15 13h1v1h-1zM18 13h3v1h-3zM23 13h1v1h-1zM26 13h1v1h-1zM29 13h1v1h-1zM31 13h2v1h-2zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h2v1h-2zM10 14h3v1h-3zM15 14h2v1h-2zM20 14h1v1h-1zM22 14h1v1h-1zM25 14h2v1h-2zM28 14h1v1h-1zM30 14h2v1h-2zM4 15h2v1h-2zM8 15h2v1h-2zM13 15h3v1h-3zM19 15h1v1h-1zM21 15h1v1h-1zM23 15h4v1h-4zM28 15h3v1h-3zM0 16h2v1h-2zM6 16h1v1h-1zM8 16h4v1h-4zM13 16h3v1h-3zM17 16h1v1h-1zM24 16h2v1h-2zM27 16h2v1h-2zM32 16h1v1h-1zM2 17h1v1h-1zM4 17h2v1h-2zM7 17h1v1h-1zM9 17h1v1h-1zM12 17h2v1h-2zM18 17h3v1h-3zM22 17h2v1h-2zM26 17h2v1h-2zM29 17h2v1h-2zM32 17h1v1h-1zM0 18h3v1h-3zM4 18h4v1h-4zM13 18h1v1h-1zM15 18h2v1h-2zM18 18h1v1h-1zM20 18h2v1h-2zM24 18h1v1h-1zM27 18h2v1h-2zM30 18h2v1h-2zM0 19h6v1h-6zM7 19h3v1h-3zM14 19h1v1h-1zM16 19h1v1h-1zM18 19h4v1h-4zM23 19h3v1h-3zM27 19h5v1h-5zM3 20h1v1h-1zM5 20h4v1h-4zM10 20h5v1h-5zM18 20h1v1h-1zM22 20h2v1h-2zM25 20h1v1h-1zM27 20h3v1h-3zM31 20h2v1h-2zM0 21h1v1h-1zM2 21h2v1h-2zM7 21h1v1h-1zM9 21h1v1h-1zM15 21h2v1h-2zM18 21h2v1h-2zM21 21h3v1h-3zM26 21h2v1h-2zM29 21h1v1h-1zM32 21h1v1h-1zM0 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM11 22h1v1h-1zM13 22h2v1h-2zM17 22h2v1h-2zM21 22h1v1h-1zM28 22h1v1h-1zM31 22h1v1h-1zM0 23h1v1h-1zM2 23h1v1h-1zM5 23h1v1h-1zM8 23h4v1h-4zM16 23h1v1h-1zM18 23h1v1h-1zM20 23h3v1h-3zM25 23h1v1h-1zM27 23h4v1h-4zM32 23h1v1h-1zM0 24h1v1h-1zM3 24h1v1h-1zM6 24h3v1h-3zM11 24h1v1h-1zM13 24h1v1h-1zM17 24h3v1h-3zM24 24h5v1h-5zM31 24h1v1h-1zM8 25h1v1h-1zM11 25h2v1h-2zM14 25h1v1h-1zM16 25h9v1h-9zM28 25h1v1h-1zM30 25h1v1h-1zM32 25h1v1h-1zM0 26h7v1h-7zM9 26h4v1h-4zM14 26h4v1h-4zM21 26h4v1h-4zM26 26h1v1h-1zM28 26h1v1h-1zM30 26h2v1h-2zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h3v1h-3zM12 27h4v1h-4zM17 27h5v1h-5zM23 27h2v1h-2zM28 27h4v1h-4zM0 28h1v1h-1zM2 28h3v1h-3zM6 28h1v1h-1zM8 28h1v1h-1zM16 28h1v1h-1zM19 28h1v1h-1zM22 28h1v1h-1zM24 28h6v1h-6zM31 28h1v1h-1zM0 29h1v1h-1zM2 29h3v1h-3zM6 29h1v1h-1zM8 29h3v1h-3zM14 29h2v1h-2zM17 29h5v1h-5zM25 29h1v1h-1zM28 29h1v1h-1zM31 29h2v1h-2zM0 30h1v1h-1zM2 30h3v1h-3zM6 30h1v1h-1zM8 30h2v1h-2zM12 30h2v1h-2zM15 30h3v1h-3zM20 30h2v1h-2zM23 30h1v1h-1zM26 30h2v1h-2zM29 30h2v1h-2zM0 31h1v1h-1zM6 31h1v1h-1zM9 31h3v1h-3zM14 31h2v1h-2zM18 31h1v1h-1zM20 31h2v1h-2zM25 31h2v1h-2zM28 31h3v1h-3zM0 32h7v1h-7zM8 32h1v1h-1zM10 32h1v1h-1zM12 32h2v1h-2zM15 32h1v1h-1zM17 32h1v1h-1zM19 32h1v1h-1zM23 32h3v1h-3zM27 32h1v1h-1zM31 32h1v1h-1z"}, "pc": {"url": "https://anzeban10.github.io/snemalnik/", "n": 29, "d": "M0 0h7v1h-7zM9 0h3v1h-3zM14 0h1v1h-1zM17 0h1v1h-1zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h1v1h-1zM13 1h1v1h-1zM16 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h3v1h-3zM14 2h2v1h-2zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM13 3h5v1h-5zM19 3h2v1h-2zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h3v1h-3zM13 4h1v1h-1zM16 4h1v1h-1zM18 4h3v1h-3zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM12 5h3v1h-3zM17 5h2v1h-2zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM8 7h3v1h-3zM12 7h1v1h-1zM14 7h3v1h-3zM18 7h1v1h-1zM20 7h1v1h-1zM0 8h1v1h-1zM6 8h1v1h-1zM8 8h2v1h-2zM17 8h2v1h-2zM20 8h3v1h-3zM25 8h3v1h-3zM0 9h1v1h-1zM4 9h2v1h-2zM7 9h2v1h-2zM14 9h2v1h-2zM17 9h3v1h-3zM23 9h2v1h-2zM26 9h2v1h-2zM1 10h3v1h-3zM6 10h1v1h-1zM8 10h2v1h-2zM11 10h1v1h-1zM15 10h1v1h-1zM17 10h1v1h-1zM20 10h2v1h-2zM23 10h2v1h-2zM3 11h1v1h-1zM5 11h1v1h-1zM8 11h1v1h-1zM11 11h2v1h-2zM16 11h1v1h-1zM18 11h1v1h-1zM22 11h4v1h-4zM0 12h1v1h-1zM6 12h1v1h-1zM8 12h3v1h-3zM13 12h2v1h-2zM16 12h1v1h-1zM20 12h1v1h-1zM22 12h2v1h-2zM28 12h1v1h-1zM0 13h1v1h-1zM3 13h1v1h-1zM5 13h1v1h-1zM7 13h1v1h-1zM10 13h1v1h-1zM13 13h1v1h-1zM15 13h6v1h-6zM22 13h3v1h-3zM27 13h2v1h-2zM0 14h2v1h-2zM3 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h7v1h-7zM18 14h1v1h-1zM20 14h2v1h-2zM25 14h2v1h-2zM2 15h4v1h-4zM7 15h1v1h-1zM9 15h2v1h-2zM12 15h3v1h-3zM16 15h1v1h-1zM19 15h1v1h-1zM21 15h2v1h-2zM26 15h1v1h-1zM28 15h1v1h-1zM2 16h2v1h-2zM5 16h2v1h-2zM10 16h3v1h-3zM14 16h2v1h-2zM17 16h1v1h-1zM23 16h1v1h-1zM25 16h2v1h-2zM0 17h6v1h-6zM7 17h1v1h-1zM9 17h1v1h-1zM11 17h2v1h-2zM15 17h6v1h-6zM22 17h3v1h-3zM26 17h3v1h-3zM0 18h2v1h-2zM4 18h7v1h-7zM12 18h4v1h-4zM19 18h2v1h-2zM23 18h1v1h-1zM25 18h1v1h-1zM28 18h1v1h-1zM0 19h1v1h-1zM2 19h4v1h-4zM7 19h1v1h-1zM9 19h2v1h-2zM12 19h1v1h-1zM14 19h1v1h-1zM16 19h1v1h-1zM19 19h2v1h-2zM22 19h2v1h-2zM0 20h1v1h-1zM4 20h4v1h-4zM9 20h1v1h-1zM12 20h1v1h-1zM17 20h8v1h-8zM26 20h3v1h-3zM8 21h2v1h-2zM11 21h1v1h-1zM13 21h1v1h-1zM15 21h1v1h-1zM17 21h2v1h-2zM20 21h1v1h-1zM24 21h2v1h-2zM0 22h7v1h-7zM9 22h2v1h-2zM13 22h5v1h-5zM19 22h2v1h-2zM22 22h1v1h-1zM24 22h3v1h-3zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h1v1h-1zM12 23h2v1h-2zM16 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM28 23h1v1h-1zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM9 24h2v1h-2zM13 24h1v1h-1zM15 24h2v1h-2zM19 24h7v1h-7zM28 24h1v1h-1zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM11 25h2v1h-2zM15 25h2v1h-2zM25 25h2v1h-2zM28 25h1v1h-1zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM13 26h1v1h-1zM15 26h1v1h-1zM17 26h2v1h-2zM22 26h6v1h-6zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h2v1h-2zM12 27h4v1h-4zM19 27h1v1h-1zM22 27h5v1h-5zM28 27h1v1h-1zM0 28h7v1h-7zM8 28h1v1h-1zM10 28h5v1h-5zM17 28h1v1h-1zM24 28h1v1h-1zM26 28h1v1h-1z"}};
 
 'use strict';
 /* ================= pomožne funkcije ================= */
@@ -1340,22 +1351,104 @@ const TTS = { tok: 0, cb: null, ev: null, hinted: false };
 const ttsDevAvail = () => !!(window.Android && Android.ttsSpeak) || ('speechSynthesis' in window);
 const ttsAvail = () => ttsDevAvail() || (typeof pvCan === 'function' && pvCan()) || (typeof cvCan === 'function' && cvCan());
 window.onNativeTts = (id, st) => { if (TTS.ev) TTS.ev(String(id), String(st)); };
-/* besedilo razdelimo na kratke stavke, ker dolgih odlomkov mehanizmi ne preberejo do konca */
-function ttsChunks(text, max = 200) {
+/* besedilo razdelimo na stavke; dolge režemo ob vejicah in veznikih (ne sredi misli). p = premor za kosom v sekundah (naslov in odstavek imata daljšega) */
+function ttsPieces(text, max = 200) {
   const out = []; let cur = '';
-  const push = p => {
-    p = p.trim(); if (!p) return;
-    while (p.length > max) { let k = p.lastIndexOf(' ', max); if (k < max * 0.5) k = max; out.push(p.slice(0, k).trim()); p = p.slice(k).trim(); }
-    if (cur && (cur + ' ' + p).length > max) { out.push(cur); cur = ''; }
-    cur = cur ? cur + ' ' + p : p;
+  const emit = (t, p) => { t = t.trim(); if (t) out.push({ t, p }); };
+  const split = p => {
+    while (p.length > max) {
+      const lo = Math.floor(max * 0.4); let k = -1;
+      for (let i = max; i >= lo; i--) { if (/[,;:–—]/.test(p[i - 1]) && p[i] === ' ') { k = i; break; } }
+      if (k < 0) { const re = /\s(?=(?:in|ter|ali|ki|ker|ko|da|ampak|vendar|kjer|kadar|čeprav|saj)\s)/gi, seg = p.slice(0, max + 1); let m; while ((m = re.exec(seg))) if (m.index >= lo) k = m.index; }
+      if (k < 0) { k = p.lastIndexOf(' ', max); if (k < max * 0.5) k = max; }
+      emit(p.slice(0, k), 0.08); p = p.slice(k).trim();
+    }
+    return p;
   };
-  String(text || '').split(/\n+/).forEach(line => { (line.match(/[^.!?…:;]+[.!?…:;]*\s*/g) || [line]).forEach(push); if (cur) { out.push(cur); cur = ''; } });
-  return out.filter(x => /[\p{L}\p{N}]/u.test(x));
+  const flush = p => { if (cur) { emit(cur, p); cur = ''; } };
+  String(text || '').split(/\n+/).forEach(line => {
+    (line.match(/[^.!?…:;]+[.!?…:;]*\s*/g) || [line]).forEach(s => {
+      s = s.trim(); if (!s) return; s = split(s);
+      if (cur && (cur + ' ' + s).length > max) flush(0.18);
+      cur = cur ? cur + ' ' + s : s;
+    });
+    flush(line.length < 70 && !/[.!?…:;]\s*$/.test(line.trim()) ? 0.7 : 0.5);
+  });
+  return out.filter(x => /[\p{L}\p{N}]/u.test(x.t));
 }
-/* pobriše oznake Markdowna, da jih glas ne bere */
+const ttsChunks = (text, max = 200) => ttsPieces(text, max).map(x => x.t);
+
+/* ---- priprava besedila za branje: okrajšave, enote, številke, znaki in zgradba naj glas prebere razumljivo ---- */
+const TTS_AB = [[/npr\.?/gi, 'na primer'], [/itd\./gi, 'in tako naprej'], [/ipd\./gi, 'in podobno'], [/idr\./gi, 'in drugi'], [/mdr\./gi, 'med drugim'], [/tj\./gi, 'to je'], [/t\.\s?j\./gi, 'to je'], [/t\.\s?i\./gi, 'tako imenovani'], [/oz\./gi, 'oziroma'], [/cca\.?|ca\./gi, 'približno'], [/pribl\./gi, 'približno'], [/dr\./gi, 'doktor'], [/prof\./gi, 'profesor'], [/mag\./gi, 'magister'], [/inž\./gi, 'inženir'], [/št\./gi, 'številka'], [/str\./gi, 'stran'], [/sl\./gi, 'slika'], [/tab\./gi, 'tabela'], [/gl\./gi, 'glej'], [/op\./gi, 'opomba'], [/tč\./gi, 'točka'], [/čl\./gi, 'člen'], [/odst\./gi, 'odstavek'], [/ang\./gi, 'angleško'], [/lat\./gi, 'latinsko'], [/nem\./gi, 'nemško'], [/sv\./gi, 'sveti'], [/m\.\s?in\./gi, 'med drugim'], [/vs\./gi, 'proti'], [/pr\.\s?n\.\s?št\./gi, 'pred našim štetjem'], [/n\.\s?št\./gi, 'našega štetja']];
+const TTS_UN = {
+  km: ['kilometer', 'kilometra', 'kilometre', 'kilometrov', 'kilometra'], m: ['meter', 'metra', 'metre', 'metrov', 'metra'], cm: ['centimeter', 'centimetra', 'centimetre', 'centimetrov', 'centimetra'], mm: ['milimeter', 'milimetra', 'milimetre', 'milimetrov', 'milimetra'],
+  kg: ['kilogram', 'kilograma', 'kilograme', 'kilogramov', 'kilograma'], g: ['gram', 'grama', 'grame', 'gramov', 'grama'], mg: ['miligram', 'miligrama', 'miligrame', 'miligramov', 'miligrama'],
+  l: ['liter', 'litra', 'litre', 'litrov', 'litra'], ml: ['mililiter', 'mililitra', 'mililitre', 'mililitrov', 'mililitra'], dl: ['deciliter', 'decilitra', 'decilitre', 'decilitrov', 'decilitra'],
+  min: ['minuta', 'minuti', 'minute', 'minut', 'minute'], h: ['ura', 'uri', 'ure', 'ur', 'ure'], sek: ['sekunda', 'sekundi', 'sekunde', 'sekund', 'sekunde']
+};
+const ttsForm = (f, num) => { if (/[.,]/.test(num)) return f[4]; const n = parseInt(num, 10) % 100; return n === 1 ? f[0] : n === 2 ? f[1] : n === 3 || n === 4 ? f[2] : f[3]; };
+const TTS_MON = ['januarja', 'februarja', 'marca', 'aprila', 'maja', 'junija', 'julija', 'avgusta', 'septembra', 'oktobra', 'novembra', 'decembra'];
+const TTS_DAY = ['', 'prvega', 'drugega', 'tretjega', 'četrtega', 'petega', 'šestega', 'sedmega', 'osmega', 'devetega', 'desetega', 'enajstega', 'dvanajstega', 'trinajstega', 'štirinajstega', 'petnajstega', 'šestnajstega', 'sedemnajstega', 'osemnajstega', 'devetnajstega', 'dvajsetega', 'enaindvajsetega', 'dvaindvajsetega', 'triindvajsetega', 'štiriindvajsetega', 'petindvajsetega', 'šestindvajsetega', 'sedemindvajsetega', 'osemindvajsetega', 'devetindvajsetega', 'tridesetega', 'enaintridesetega'];
+const TTS_ACR = { DNK: 'de en ka', RNK: 'er en ka', DNA: 'de en a', RNA: 'er en a', ATP: 'a te pe', EU: 'e u', ZDA: 'zet de a', USB: 'u es be', CPU: 'ce pe u', AI: 'a i', UI: 'u i', IT: 'i te', OZN: 'o zet en', WHO: 've ha o', SMS: 'es em es', pH: 'pe ha', CO2: 'ce o dva', H2O: 'ha dva o', O2: 'o dva', N2: 'en dva' };
+const TTS_LET = { B: 'be', C: 'ce', Č: 'če', D: 'de', F: 'ef', G: 'ge', H: 'ha', J: 'je', K: 'ka', L: 'el', M: 'em', N: 'en', P: 'pe', R: 'er', S: 'es', Š: 'eš', T: 'te', V: 've', X: 'iks', Z: 'zet', Ž: 'že' };
+const TTS_GR = { α: 'alfa', β: 'beta', γ: 'gama', δ: 'delta', Δ: 'delta', θ: 'teta', λ: 'lambda', μ: 'mi', π: 'pi', σ: 'sigma', Σ: 'vsota', φ: 'fi', ω: 'omega', Ω: 'omega' };
+const TTS_SUP = { '⁰': '0', '¹': '1', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+function ttsPrep(t) {
+  t = String(t || '').replace(/\r/g, '');
+  t = t.replace(/\s?(?:→|⇒|➜|➔|➡|->)\s?/g, ', ').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{2B50}]/gu, '');   // puščice, emotikoni
+  t = t.replace(/(^|\s)V:\s/g, '$1Vprašanje: ').replace(/(^|\s)O:\s/g, '$1Odgovor: ');
+  TTS_AB.forEach(([re, to]) => { t = t.replace(new RegExp('(^|[\\s(\\[,;:])(?:' + re.source + ')(?=$|[\\s),;:.!?])', re.flags.replace('g', '') + 'g'), (m, p1) => p1 + to); });
+  t = t.replace(/\[\d+(?:[,–-]\s?\d+)*\]/g, '').replace(/\S+@\S+\.\S+/g, '');
+  t = t.replace(/[₀-₉]/g, c => String(c.charCodeAt(0) - 0x2080));   // CO₂ → CO2
+  /* enote */
+  t = t.replace(/(\d+(?:[.,]\d+)?)\s?km\/h\b/g, (m, n) => n + ' ' + ttsForm(TTS_UN.km, n) + ' na uro').replace(/(\d+(?:[.,]\d+)?)\s?m\/s\b/g, (m, n) => n + ' ' + ttsForm(TTS_UN.m, n) + ' na sekundo').replace(/\bkm\/h\b/g, 'kilometrov na uro');
+  t = t.replace(/(\d+(?:[.,]\d+)?)\s?(km|m|cm|mm)²/g, (m, n, u) => n + ' kvadratnih ' + TTS_UN[u][3]).replace(/(\d+(?:[.,]\d+)?)\s?(km|m|cm|mm)³/g, (m, n, u) => n + ' kubičnih ' + TTS_UN[u][3]);
+  t = t.replace(/([\p{L}\d])²/gu, '$1 na kvadrat').replace(/([\p{L}\d])³/gu, '$1 na tretjo').replace(/([\p{L}\d])([⁰¹⁴-⁹])/gu, (m, a, d) => a + ' na ' + TTS_SUP[d]);
+  t = t.replace(/(\d+(?:[.,]\d+)?)\s?(km|cm|mm|kg|mg|ml|dl|min|sek|m|g|l|h)(?![\p{L}\p{N}²³\/])/gu, (m, n, u) => n + ' ' + ttsForm(TTS_UN[u], n));
+  t = t.replace(/(\d+(?:[.,]\d+)?)\s?%/g, (m, a) => a + ' ' + (/[.,]/.test(a) ? 'odstotka' : a === '1' ? 'odstotek' : a === '2' ? 'odstotka' : a === '3' || a === '4' ? 'odstotki' : 'odstotkov')).replace(/(\d)\s?‰/g, '$1 promilov');
+  t = t.replace(/(\d+(?:[.,]\d+)?)\s?°\s?C\b/g, (m, n) => n + ' ' + (/[.,]/.test(n) ? 'stopinje' : ({ 1: 'stopinja', 2: 'stopinji', 3: 'stopinje', 4: 'stopinje' }[parseInt(n, 10) % 100] || 'stopinj')) + ' Celzija').replace(/°\s?C\b/g, 'stopinj Celzija').replace(/(\d)\s?°\s?F\b/g, '$1 stopinj Fahrenheita').replace(/(\d)\s?°/g, '$1 stopinj');
+  t = t.replace(/(\d+(?:[.,]\d+)?)\s?(?:€|EUR\b)/g, (m, n) => n + ' ' + (/[.,]/.test(n) ? 'evra' : ({ 1: 'evro', 2: 'evra', 3: 'evre', 4: 'evre' }[parseInt(n, 10) % 100] || 'evrov'))).replace(/\$\s?(\d+(?:[.,]\d+)?)/g, '$1 dolarjev').replace(/(\d)\s?\$/g, '$1 dolarjev');
+  /* datumi, ure, razponi */
+  t = t.replace(/(^|[^\d])(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})(?!\d)/g, (m, p, d, mo, y) => (+d >= 1 && +d <= 31 && +mo >= 1 && +mo <= 12) ? p + TTS_DAY[+d] + ' ' + TTS_MON[+mo - 1] + ' ' + y : m);
+  t = t.replace(/(^|[^\d:])([01]?\d|2[0-3]):00(?![\d:])/g, '$1$2 ur').replace(/(^|[^\d:])([01]?\d|2[0-3]):([0-5]\d)(?![\d:])/g, '$1$2 ur $3 minut');
+  t = t.replace(/(\d)\s?[–—]\s?(\d)/g, '$1 do $2').replace(/(^|[^\d-])(\d{1,4})-(\d{1,4})(?![\d-])/g, '$1$2 do $3').replace(/(^|[\s(])[−–-](?=\d)/g, '$1minus ');
+  for (let i = 0; i < 3; i++) t = t.replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2');
+  /* znaki */
+  t = t.replace(/≤/g, ' manjše ali enako ').replace(/≥/g, ' večje ali enako ').replace(/±/g, ' plus minus ').replace(/÷/g, ' deljeno z ').replace(/∞/g, ' neskončno ').replace(/√/g, ' koren iz ').replace(/≈/g, ' približno ').replace(/≠/g, ' ni enako ');
+  t = t.replace(/\s<\s/g, ' manj kot ').replace(/\s>\s/g, ' več kot ').replace(/\s=\s/g, ' je ').replace(/\s\+\s/g, ' plus ').replace(/\s[×x]\s(?=\d)/g, ' krat ').replace(/&/g, ' in ');
+  t = t.replace(/[αβγδΔθλμπσΣφωΩ]/g, c => ' ' + TTS_GR[c] + ' ');
+  /* kratice: znane in samo-soglasniške (DNK, RNK …) se črkujejo */
+  t = t.replace(/(^|[^\p{L}\p{N}])(DNK|RNK|DNA|RNA|ATP|EU|ZDA|USB|CPU|AI|UI|IT|OZN|WHO|SMS|pH|CO2|H2O|O2|N2)(?![\p{L}\p{N}])/gu, (m, p, a) => p + TTS_ACR[a]);
+  t = t.replace(/(^|[^\p{L}\p{N}])([B-DF-HJ-NP-TV-XZČŠŽ]{2,5})(?![\p{L}\p{N}])/gu, (m, p, a) => p + a.split('').map(c => TTS_LET[c]).join(' '));
+  t = t.replace(/(\p{L}{2,})\/(\p{L}{2,})/gu, (m, a, b) => /^(?:ali|in)$/i.test(a) || /^(?:ali|in)$/i.test(b) ? a + ' ' + b : a + ' ali ' + b).replace(/\//g, ' ');
+  /* ločila: opombe v oklepajih in pomišljaji naj bodo vejice (premor), narekovaji se ne berejo */
+  t = t.replace(/\s\(/g, ', ').replace(/\(/g, '').replace(/\)/g, ',').replace(/\s[–—-]\s/g, ', ').replace(/[„“”"»«‚‘]/g, '').replace(/\.{3}/g, '…');
+  t = t.replace(/,\s*,/g, ',').replace(/,\s*([.!?;:])/g, '$1').replace(/[ \t]+/g, ' ').replace(/ ([,.;:!?])/g, '$1');
+  return t.split('\n').map(l => l.trim()).filter(Boolean).map(l => /[.!?…:;]$/.test(l) ? l : l + '.').join('\n');
+}
+/* zapiski → govorjeno besedilo: seznami in tabele po vrsti, brez znakov Markdowna */
+function mdSpeak(md) {
+  const ORD = ['Prvič', 'Drugič', 'Tretjič', 'Četrtič', 'Petič', 'Šestič', 'Sedmič', 'Osmič', 'Devetič', 'Desetič'], out = [], cnt = [0, 0, 0];
+  for (const b of mdParse(md)) {
+    if (b.t !== 'li') cnt.fill(0);
+    if (b.t === 'li') {
+      let pre = ''; if (b.ord) { cnt[b.lvl]++; for (let k = b.lvl + 1; k < 3; k++) cnt[k] = 0; pre = (b.lvl === 0 ? (ORD[cnt[0] - 1] || 'Točka ' + cnt[0]) : '') + (b.lvl === 0 ? ': ' : ''); } else { cnt[b.lvl] = 0; for (let k = b.lvl + 1; k < 3; k++) cnt[k] = 0; }
+      out.push(pre + runsText(b.runs));
+    } else if (b.t === 'table') {
+      const head = b.head ? b.rows[0].map(runsText) : null;
+      b.rows.forEach((r, k) => {
+        const cells = r.map(runsText); if (head && k === 0) { out.push('Tabela: ' + head.join(', ') + '.'); return; }
+        out.push(head ? cells.map((c, i) => i === 0 || !head[i] ? c : head[i] + ': ' + c).join('. ') : cells.join(', '));
+      });
+    } else if (b.t !== 'hr') out.push(runsText(b.runs));
+  }
+  return out.filter(Boolean).join('\n');
+}
+/* pobriše oznake Markdowna in pripravi besedilo za glas */
 function ttsClean(md) {
-  let t = (typeof mdPlain === 'function' ? mdPlain(md) : String(md || ''));
-  return t.replace(/https?:\/\/\S+/g, '').replace(/[*_`#>|~]+/g, ' ').replace(/•/g, ' ').replace(/[ \t]+/g, ' ').trim();
+  let t = (typeof mdSpeak === 'function' ? mdSpeak(md) : String(md || ''));
+  t = t.replace(/https?:\/\/\S+/g, '').replace(/[*_`#>|~]+/g, ' ').replace(/•/g, ' ').replace(/[ \t]+/g, ' ').trim();
+  return ttsPrep(t);
 }
 function ttsCancel() {
   TTS.tok++; TTS.ev = null; try { hlHalt(); } catch (e) { }
@@ -2512,7 +2605,8 @@ function aiFail(e, extra, bg) {
   show();
 }
 function aiSetupDlg(why) {
-  dlg('Vklopi brezplačni AI', `<p>${esc(why)}</p><ol class="steps"><li>Tapni »Odpri Google AI Studio« in se prijavi z Google računom.</li><li>Tapni »Create API key« in nato »Copy« ob ključu.</li><li>Vrni se v aplikacijo: ključ se vnese sam.</li></ol><p class="hint" style="text-align:left;padding:0">Traja 2 minuti, brez kartice. Ključ je shranjen samo v tej aplikaciji.</p>`, [{ t: 'Pozneje' }, { t: 'Vnesi sama', fn: aiSettings }, { t: 'Odpri Google AI Studio', fn: aiSetupOpen }]);
+  const w = document.createElement('div'); w.innerHTML = '<p>' + esc(why) + '</p>'; w.append(aiHowTo());
+  dlg('Vklopi brezplačni AI', w, [{ t: 'Pozneje' }, { t: 'Vnesi sama', fn: aiSettings }, { t: 'Odpri Google AI Studio', fn: aiSetupOpen }]);
 }
 
 /* ================= govor -> besedilo ================= */
@@ -3076,6 +3170,8 @@ function settingsDlg() {
     { t: 'Profil in sinhronizacija', s: syOn() ? SY.st.email + ' · ' + syStatus() : 'Isti zapiski in Gemini ključ na vseh napravah', fn: accountDlg },
     { t: 'Varnostna kopija zapiskov', s: 'Izvoz in uvoz', fn: backupDlg },
     { t: 'Pomoč: kaj kje je', s: 'kratka navodila', fn: helpDlg },
+    { t: 'Namesti in deli', s: 'povezave in QR kode za prijatelje', fn: installDlg },
+    { t: 'Preveri posodobitve', s: 'različica ' + APP_VER, fn: updMenu },
     { t: 'O aplikaciji in zasebnosti', fn: aboutDlg }
   ]);
 }
@@ -3179,7 +3275,7 @@ async function pasteText() {
 function aiSettings() {
   const w = document.createElement('div');
   w.innerHTML = `<p><b>Brezplačen Google Gemini</b><br><span class="hint" style="padding:0">govor → besedilo, fotografije → zapiski, kartice, vprašanja o zapiskih</span></p>
-  <ol class="steps"><li>Tapni spodnji gumb in se prijavi z Google računom.</li><li>Tapni »Create API key« in kopiraj ključ (začne se z AIza…).</li><li>Vrni se sem in tapni »Prilepi ključ«.</li></ol>
+  <div id="ai-how"></div>
   <button class="sbtn wide" id="ai-open">Odpri Google AI Studio</button>
   <label class="l">Gemini ključ</label>
   <div class="row2"><input class="txt" id="ai-g" type="password" autocomplete="off" placeholder="AIza…"><button class="sbtn" id="ai-paste">Prilepi ključ</button></div>
@@ -3195,6 +3291,7 @@ function aiSettings() {
   const apply = () => { S.gkey = key($('#ai-g', w).value); S.gmodel = $('#ai-m', w).value.trim(); S.gpref = $('#ai-pref', w).value; S.voice = $('#ai-voice', w).value || 'auto'; S.narrAuto = $('#ai-nauto', w).checked; S.narrAi = $('#ai-nai', w).checked; saveS(); };
   dlg('Umetna inteligenca (Gemini)', w, [{ t: 'Prekliči' }, { t: 'Shrani', fn: () => { apply(); toast(S.gkey ? 'Ključ je shranjen.' : 'Ključ ni vnesen.'); } }]);
   $('#ai-g', w).value = S.gkey; $('#ai-m', w).value = S.gmodel; $('#ai-pref', w).value = S.gpref || ''; $('#ai-voice', w).value = ['device', 'gemini'].includes(S.voice) ? S.voice : 'auto'; $('#ai-nauto', w).checked = S.narrAuto !== false; $('#ai-nai', w).checked = S.narrAi !== false;
+  $('#ai-how', w).replaceWith(aiHowTo());
   $('#ai-open', w).onclick = aiSetupOpen;
   $('#ai-paste', w).onclick = async () => {
     const t = await pasteText(), k = key(t);
@@ -4177,9 +4274,11 @@ function helpDlg() {
   <h3>Delo v ozadju</h3><p>Ko AI piše zapiske, tapni <b>Skrij</b>: medtem lahko snemaš ali delaš kaj drugega. Trak na vrhu pokaže napredek, na koncu pa <b>Odpri</b>.</p>
   <h3>Rumena beseda</h3><p>Ko aplikacija bere zapiske ali zvočno verzijo, se beseda, ki jo bere, obarva rumeno in besedilo se pomika za njo. V zvočni verziji tapneš besedo in zvok skoči nanjo.</p>
   <h3>Branje na glas</h3><p>Aplikacija ima vgrajen slovenski glas, ki dela brez interneta in ni omejen. Nič ni treba nameščati. Ob prvi uporabi se pripravi nekaj sekund. Izbereš lahko tudi Googlov glas ali glas naprave: Nastavitve → Umetna inteligenca.</p>
+  <h3>Gemini ključ (AI)</h3><p>Ko aplikacija prvič potrebuje AI, ti korak za korakom pokaže, kako dobiš brezplačen ključ. Tam je tudi <b>video navodilo</b>.</p>
+  <h3>Posodobitve in prijatelji</h3><p>Aplikacija ob zagonu sama opozori na novo različico. Ročno: Nastavitve → <b>Preveri posodobitve</b>. Nastavitve → <b>Namesti in deli</b> pokaže povezave in QR kode za Android, iPhone in računalnik.</p>
   <h3>Profil</h3><p>Ikona osebe zgoraj: z njo prenesi zapiske, kartice, pogovore in Gemini ključ na vse svoje naprave. Posnetki zvoka ostanejo v napravi.</p>
   <h3>Bližnjice (računalnik)</h3><p><kbd>R</kbd> snemanje · <kbd>N</kbd> nov zapisek · <kbd>Preslednica</kbd> predvajaj ali snemaj · <kbd>Esc</kbd> nazaj</p>`;
-  w.insertAdjacentHTML('beforeend', '<p class="hint" style="text-align:left;padding:8px 0 0">SnemalniZapiski, različica 3.9</p>');
+  w.insertAdjacentHTML('beforeend', '<p class="hint" style="text-align:left;padding:8px 0 0">SnemalniZapiski, različica 4.0</p>');
   dlg('Pomoč: kaj kje je', w, [{ t: 'Zapri' }]);
 }
 
@@ -4402,7 +4501,7 @@ function pvNote() {
 }
 /* prebere besedilo s slovenskim glasom; ob napaki preostanek prebere naslednji glas */
 function pvSay(text, fallback) {
-  const sents = ttsChunks(text, 130);
+  const pieces = ttsPieces(text, 170), sents = pieces.map(x => x.t);
   if (!sents.length) return Promise.resolve('done');
   const dev = fallback || ttsSayDevice;
   if (!pvCan()) return dev(sents.join(' '));
@@ -4429,8 +4528,9 @@ function pvSay(text, fallback) {
           const it = q.find(x => x.k === k); if (!it) break;
           q.splice(q.indexOf(it), 1);
           if (it.f) { const ac = await cvAudioCtx(); if (dead()) return; const sk = k; await cvPlay(ac, { rate: it.rate, f: it.f }, t0 => hlAudioUnit(sents[sk], it.f, it.rate, sb[sk], ac, t0)); if (dead()) return; }
-          k++;
+          const gap = pieces[k] ? pieces[k].p : 0; k++;
           try { PV.w && PV.w.postMessage({ t: 'allow', id, n: k + 3 }); } catch (e) { }
+          if (gap > 0.1 && k < sents.length) { await new Promise(r => setTimeout(r, gap * 1000)); if (dead()) return; }
         }
       } catch (e) { if (!dead()) fall((e && e.message) || 'predvajanje ni uspelo'); }
       playing = false; if (!dead() && k < sents.length && q.find(x => x.k === k)) pump();
@@ -4478,19 +4578,7 @@ const narrT = t => { t = Math.max(0, Math.round(t || 0)); return Math.floor(t / 
 const narrUsable = () => { try { return pvUsable(); } catch (e) { return false; } };
 
 /* ---------- besedilo ---------- */
-const NARR_AB = [[/npr\.?/gi, 'na primer'], [/itd\./gi, 'in tako naprej'], [/ipd\./gi, 'in podobno'], [/tj\./gi, 'to je'], [/t\.\s?j\./gi, 'to je'], [/t\.\s?i\./gi, 'tako imenovani'], [/oz\./gi, 'oziroma'], [/cca\.?|ca\./gi, 'približno'], [/dr\./gi, 'doktor'], [/prof\./gi, 'profesor'], [/št\./gi, 'številka'], [/str\./gi, 'stran'], [/sl\./gi, 'slika'], [/tab\./gi, 'tabela'], [/gl\./gi, 'glej'], [/m\.\s?in\./gi, 'med drugim'], [/vs\./gi, 'proti']];
-function narrNorm(t) {
-  t = String(t || '').replace(/\r/g, '');
-  NARR_AB.forEach(([re, to]) => { t = t.replace(new RegExp('(^|[\\s(\\[,;:])' + re.source + '(?=$|[\\s),;:.!?])', re.flags.replace('g', '') + 'g'), (m, p1) => p1 + to); });
-  t = t.replace(/\[\d+(?:[,–-]\s?\d+)*\]/g, '');
-  t = t.replace(/(\d+(?:,\d+)?)\s?%/g, (m, a) => a + ' ' + (/,/.test(a) ? 'odstotka' : a === '1' ? 'odstotek' : a === '2' ? 'odstotka' : a === '3' || a === '4' ? 'odstotki' : 'odstotkov'));
-  t = t.replace(/(\d)\s?°\s?C\b/g, '$1 stopinj Celzija').replace(/°\s?C\b/g, 'stopinj Celzija').replace(/(\d)\s?€/g, '$1 evrov');
-  t = t.replace(/\s(?:→|⇒|->)\s/g, ', ').replace(/(?:→|⇒)/g, ', ').replace(/\s=\s/g, ' je ').replace(/≈/g, ' približno ').replace(/≠/g, ' ni enako ').replace(/\s\+\s/g, ' plus ').replace(/\s[×x]\s(?=\d)/g, ' krat ').replace(/&/g, ' in ');
-  for (let i = 0; i < 3; i++) t = t.replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2');
-  t = t.replace(/\s\(/g, ', ').replace(/\(/g, '').replace(/\)/g, ',').replace(/,\s*,/g, ',').replace(/,\s*([.!?;:])/g, '$1');
-  t = t.replace(/[ \t]+/g, ' ').replace(/ ([,.;:!?])/g, '$1');
-  return t.split('\n').map(l => l.trim()).filter(Boolean).map(l => /[.!?…:;]$/.test(l) ? l : l + '.').join('\n');
-}
+const narrNorm = ttsPrep;   // enaka priprava besedila kot pri branju zapiskov (app1.js)
 const NARR_SHORT = 'Spodaj so zapiski v Markdownu. Napiši ZGOŠČENO različico za poslušanje, ki jo bo prebral umetni glas v slovenščini.\nPravila:\n- Največ 700 besed (približno 5 minut govora). Ohrani najpomembnejše pojme, definicije, pravila in ključna dejstva; opusti podrobnosti in daljše primere.\n- Ničesar ne izmišljaj. Ohrani vrstni red tem.\n- Brez Markdown oznak, alinej, tabel in posebnih znakov: vse naj bodo tekoče, kratke povedi (do 25 besed) z naravnimi prehodi. Odstavke loči s prazno vrstico.\n- Okrajšave in znake napiši z besedami (npr. → na primer, % → odstotkov).\n- Brez uvoda in zaključka tipa »Tukaj je besedilo«. Vrni SAMO besedilo za poslušanje.\n\n=== ZAPISKI ===\n';
 const narrWords = md => (String(md || '').match(/\S+/g) || []).length;
 const narrRtf = () => S.narrRtf > 0 ? S.narrRtf : (window.Android ? 1.2 : 0.3);   // sekund računanja na sekundo govora (izmerjeno na tej napravi)
@@ -4950,7 +5038,8 @@ function hlBegin(text) {
   if (!spans.length || !sp.length) { HL.spans = spans; hlUnwrap(); HL.spans = []; return false; }
   const D = spans.map(s => s.textContent.toLowerCase()), map = new Int32Array(sp.length).fill(-1); let j = 0;
   for (let i = 0; i < sp.length; i++) {
-    let f = -1; for (let q = j, e = Math.min(D.length, j + 14); q < e; q++) if (D[q] === sp[i]) { f = q; break; }
+    let f = -1;   // najprej naslednja beseda, nato malo naprej; dlje samo za daljše besede (kratke bi se zlahka zgrešile)
+    for (let q = j, e = Math.min(D.length, j + (sp[i].length >= 4 ? 14 : 4)); q < e; q++) if (D[q] === sp[i]) { f = q; break; }
     if (f >= 0) { map[i] = f; j = f + 1; }
   }
   let last = -1; for (let i = 0; i < map.length; i++) { if (map[i] < 0) map[i] = last; else last = map[i]; }   // neuvrščena beseda ostane na prejšnji
@@ -5012,6 +5101,107 @@ function hlDevUnit(text, base) {   // vrne upravljavca za en kos besedila, ki ga
     end() { if (u.started && !u.exact) { const el = (performance.now() - u.started) / 1000; if (el > 0.4) HL.wps = Math.max(6, Math.min(25, 0.5 * HL.wps + 0.5 * tot / el)); } }
   };
   return api;
+}
+
+/* ================= POSODOBITVE, POVEZAVE IN QR KODE ================= */
+const APP_VER = '4.0';
+const UPD_URL = 'https://anzeban10.github.io/snemalnik/version.json';
+const UPD_KEY = 'snem_upd';   // ločeno od nastavitev (se ne sinhronizira med napravami)
+const updGet = () => { try { return JSON.parse(localStorage.getItem(UPD_KEY) || '{}'); } catch (e) { return {}; } };
+const updSet = o => { try { localStorage.setItem(UPD_KEY, JSON.stringify(Object.assign(updGet(), o))); } catch (e) { } };
+function verCmp(a, b) {
+  const x = String(a).split('.').map(n => parseInt(n, 10) || 0), y = String(b).split('.').map(n => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; }
+  return 0;
+}
+async function updFetch() {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch(UPD_URL + '?t=' + Date.now(), { cache: 'no-store', signal: ctl.signal });
+    if (!r.ok) return null; const j = await r.json();
+    return j && /^\d+(\.\d+)*$/.test(String(j.v)) ? j : null;
+  } catch (e) { return null; } finally { clearTimeout(to); }
+}
+/* samodejno (ob zagonu, največ na 6 ur) ali ročno (Nastavitve) */
+async function updCheck(manual) {
+  const u = updGet();
+  if (!manual && (Date.now() - (u.at || 0) < 6 * 3600e3)) return;
+  const j = await updFetch();
+  if (!j) { if (manual) toast('Preverjanje ni uspelo. Preveri internet.', 3200); return; }
+  updSet({ at: Date.now(), latest: j.v });
+  if (verCmp(j.v, APP_VER) > 0) {
+    if (!manual) {
+      const w = updGet();
+      if (w.skip === j.v && Date.now() - (w.skipAt || 0) < 86400e3) return;   // »Pozneje« molči en dan
+      if (!$('#ov').hidden || R.state !== 'idle' || E.recording || !$('#cam').hidden || cur === 'rec') return;   // ne motimo snemanja ali dela
+    }
+    updDlg(j);
+  } else if (manual) toast('Imaš najnovejšo različico (' + APP_VER + ').', 3200);
+}
+function updDlg(j) {
+  const w = document.createElement('div'), an = !!window.Android;
+  const notes = Array.isArray(j.notes) && j.notes.length ? '<p><b>Kaj je novega:</b></p><ul>' + j.notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '';
+  w.innerHTML = '<p>Na voljo je različica <b>' + esc(j.v) + '</b> (imaš ' + esc(APP_VER) + '). Zapiski in posnetki ostanejo.</p>' + notes +
+    (an ? '<p class="hint" style="text-align:left;padding:4px 0 0">Tapni <b>Posodobi</b>, prenese se datoteka. Ko je prenesena, jo odpri in tapni <b>Namesti</b> (ob prvem vprašanju dovoli namestitev iz brskalnika).</p>'
+      : '<p class="hint" style="text-align:left;padding:4px 0 0">Tapni <b>Osveži</b> in aplikacija se naloži na novo.</p>');
+  dlg('Nova različica ' + j.v, w, [
+    { t: 'Pozneje', fn: () => updSet({ skip: j.v, skipAt: Date.now() }) },
+    { t: 'Povezave in QR', fn: installDlg },
+    { t: an ? 'Posodobi' : 'Osveži', cls: 'acc', fn: () => updApply(j) }
+  ]);
+}
+async function updApply(j) {
+  if (window.Android) { openExternal(j.apk || 'https://github.com/AnzeBan10/snemalnik/releases/download/latest/SnemalniZapiski.apk'); toast('Prenos se začne v brskalniku. Nato odpri datoteko in tapni Namesti.', 6000); return; }
+  try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.update())); } catch (e) { }
+  location.reload();
+}
+
+/* ---------- Namesti in deli: povezave in QR kode za Android, iPhone in računalnik ---------- */
+const INST = {
+  android: { t: 'Android telefon', h: 'Prenese se datoteka, ki jo odpreš in namestiš.', m: 'SnemalniZapiski za Android (brezplačno, brez oglasov): ' },
+  ios: { t: 'iPhone in iPad', h: 'Odpri v Safariju → Deli → Dodaj na začetni zaslon.', m: 'SnemalniZapiski za iPhone (brezplačno, brez oglasov): ' },
+  pc: { t: 'Računalnik', h: 'Odpri v Chromu ali Edgeu, desno v naslovni vrstici tapni Namesti.', m: 'SnemalniZapiski za računalnik (brezplačno, brez oglasov): ' }
+};
+function qrSvg(k) {
+  const q = QR[k], n = q.n;
+  return '<svg viewBox="-2 -2 ' + (n + 4) + ' ' + (n + 4) + '" shape-rendering="crispEdges" role="img" aria-label="QR koda: ' + esc(INST[k].t) + '"><rect x="-2" y="-2" width="' + (n + 4) + '" height="' + (n + 4) + '" fill="#fff"/><path d="' + q.d + '" fill="#111"/></svg>';
+}
+function installDlg() {
+  const w = document.createElement('div'); w.className = 'instd';
+  const mine = window.Android ? 'android' : IOS ? 'ios' : 'pc';
+  const order = [mine].concat(['android', 'ios', 'pc'].filter(x => x !== mine));
+  w.innerHTML = '<p class="hint" style="text-align:left;padding:0 0 8px">Prijatelju pokaži kodo, ali mu pošlji povezavo (tapni <b>Deli</b>). Brezplačno je in brez oglasov.</p>' + order.map(k =>
+    '<div class="inst" data-k="' + k + '"><div class="instq">' + qrSvg(k) + '</div><div class="insti"><b>' + esc(INST[k].t) + (k === mine ? ' (ta naprava)' : '') + '</b><span class="hint" style="padding:2px 0 6px;text-align:left">' + esc(INST[k].h) + '</span>' +
+    '<input class="txt" readonly value="' + esc(QR[k].url) + '" aria-label="Povezava"><div class="instb"><button class="sbtn" data-a="cp">Kopiraj</button><button class="sbtn" data-a="sh">Deli</button><button class="sbtn" data-a="op">Odpri</button></div></div></div>').join('') +
+    '<p class="hint" style="text-align:left;padding:8px 0 0">Različica v tej aplikaciji: ' + esc(APP_VER) + '</p>';
+  w.onclick = ev => {
+    const b = ev.target.closest('button'); if (!b) return; const k = b.closest('.inst').dataset.k, u = QR[k].url;
+    if (b.dataset.a === 'cp') copyText(u, 'Povezava kopirana.');
+    else if (b.dataset.a === 'sh') shareText(INST[k].m + u, 'SnemalniZapiski');
+    else openExternal(u);
+  };
+  $$('input', w).forEach(i => i.onfocus = () => i.select());
+  dlg('Namesti in deli', w, [{ t: 'Zapri' }]);
+}
+function updMenu() {   // Nastavitve → Posodobitve
+  updCheck(true);
+}
+/* ob zagonu: tiho preveri posodobitev (ko se zaslon umiri) */
+setTimeout(() => { try { updCheck(false); } catch (e) { } }, 5000);
+
+/* ---------- navodila: kako dobiš brezplačen Gemini ključ (AI) ---------- */
+const VIDEO_URL = 'https://anzeban10.github.io/snemalnik/video/gemini-kljuc.mp4';
+function aiHowTo() {
+  const d = document.createElement('div'); d.className = 'aihow';
+  d.innerHTML = '<ol class="steps"><li>Tapni <b>Odpri Google AI Studio</b>. Odpre se brskalnik. Prijavi se z <b>osebnim Google računom</b> (Gmail). Šolski ali službeni račun ključa pogosto ne dovoli.</li>' +
+    '<li>Če vpraša po pogojih, kljukni prvo polje in tapni <b>Continue</b>.</li>' +
+    '<li>Tapni <b>Create API key</b>. Če vpraša za projekt, izberi <b>Create API key in new project</b>.</li>' +
+    '<li>Ob ključu (začne se z <b>AIza…</b>) tapni ikono <b>Copy</b> (dva kvadratka).</li>' +
+    '<li>Vrni se v aplikacijo. Ključ se vnese sam, sicer tapni <b>Prilepi ključ</b>.</li></ol>' +
+    '<p class="hint" style="text-align:left;padding:2px 0 8px">Je brezplačno in brez kartice. Plačevanja (Billing) ne vklapljaj. Če piše, da je omejitev dosežena, počakaj do jutri.</p>' +
+    '<button class="sbtn wide" data-a="video">▶ Poglej video navodila</button>';
+  d.querySelector('[data-a=video]').onclick = () => openExternal(VIDEO_URL);
+  return d;
 }
 
 </script>

@@ -29,7 +29,7 @@ async def main():
         ctx, pg, errs = await newpage(b)
         say = lambda t: pg.evaluate("t=>ttsSay(t)", t)
         r = await say('Pozdravljeni. Kako ste danes?')
-        n1 = await pg.evaluate("ttsChunks('Pozdravljeni. Kako ste danes?', 130).length")
+        n1 = await pg.evaluate("ttsChunks('Pozdravljeni. Kako ste danes?', 170).length")
         ok('in-app voice reads and finishes', r == 'done' and await pg.evaluate("window.__plays") == n1 and n1 >= 1, (r, await pg.evaluate("window.__plays"), n1))
         ok('device voice not used', await pg.evaluate("window.__m.tts.length") == 0)
         ok('worker is ready after first use', await pg.evaluate("PV.state") == 'ready')
@@ -37,7 +37,7 @@ async def main():
         await pg.evaluate("window.__plays = 0")
         long = ' '.join(['To je stavek številka %d, ki je kratek.' % i for i in range(10)])
         r = await say(long)
-        n10 = await pg.evaluate("t=>ttsChunks(t, 130).length", long)
+        n10 = await pg.evaluate("t=>ttsPieces(t, 170).length", long)
         ok('long text: all parts played in order', r == 'done' and await pg.evaluate("window.__plays") == n10 and n10 >= 3, (r, await pg.evaluate("window.__plays"), n10))
         # 3) preklic med branjem
         await pg.evaluate("window.__plays = 0")

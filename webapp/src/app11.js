@@ -64,7 +64,8 @@ function hlBegin(text) {
   if (!spans.length || !sp.length) { HL.spans = spans; hlUnwrap(); HL.spans = []; return false; }
   const D = spans.map(s => s.textContent.toLowerCase()), map = new Int32Array(sp.length).fill(-1); let j = 0;
   for (let i = 0; i < sp.length; i++) {
-    let f = -1; for (let q = j, e = Math.min(D.length, j + 14); q < e; q++) if (D[q] === sp[i]) { f = q; break; }
+    let f = -1;   // najprej naslednja beseda, nato malo naprej; dlje samo za daljše besede (kratke bi se zlahka zgrešile)
+    for (let q = j, e = Math.min(D.length, j + (sp[i].length >= 4 ? 14 : 4)); q < e; q++) if (D[q] === sp[i]) { f = q; break; }
     if (f >= 0) { map[i] = f; j = f + 1; }
   }
   let last = -1; for (let i = 0; i < map.length; i++) { if (map[i] < 0) map[i] = last; else last = map[i]; }   // neuvrščena beseda ostane na prejšnji

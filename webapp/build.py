@@ -6,7 +6,7 @@ here = pathlib.Path(__file__).parent
 src = here / 'src'
 css = (src / 'style.css').read_text()
 body = (src / 'body.html').read_text()
-js = '\n'.join((src / f).read_text() for f in ['config.js', 'app1.js', 'app2.js', 'app3a.js', 'app3b.js', 'app3c.js', 'app3d.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js', 'app11.js'])
+js = '\n'.join((src / f).read_text() for f in ['config.js', 'qr.js', 'app1.js', 'app2.js', 'app3a.js', 'app3b.js', 'app3c.js', 'app3d.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js', 'app11.js', 'app12.js'])
 icon = (here / 'icon.svg').read_text()
 import re
 ver = re.search(r"versionName\s+'([^']+)'", (here.parent / 'app/build.gradle').read_text()).group(1)   # številka različice je samo na enem mestu
@@ -52,6 +52,9 @@ site = here.parent / 'site'
 site.mkdir(exist_ok=True)
 (site / 'index.html').write_text(page(True))
 (here / 'snemalnik.html').write_text(page(False))   # za teste (ni v gitu)
+import json
+vj = {'v': ver, 'code': int(re.search(r"versionCode\s+(\d+)", (here.parent / 'app/build.gradle').read_text()).group(1)), 'apk': 'https://github.com/AnzeBan10/snemalnik/releases/download/latest/SnemalniZapiski.apk', 'pwa': 'https://anzeban10.github.io/snemalnik/', 'guide': 'https://anzeban10.github.io/snemalnik/namesti.html', 'notes': [l.strip() for l in (here / 'whatsnew.txt').read_text().splitlines() if l.strip()]}
+(site / 'version.json').write_text(json.dumps(vj, ensure_ascii=False))   # aplikacija iz tega ugotovi, da obstaja novejša različica
 worker = (here / 'tts/worker.js').read_text()          # slovenski glas: delavec (glas in knjižnice prenese scripts/fetch_voice.sh)
 for d in (site / 'tts', here.parent / 'app/src/main/assets/tts'):
     d.mkdir(parents=True, exist_ok=True); (d / 'worker.js').write_text(worker)

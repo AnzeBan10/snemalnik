@@ -34,7 +34,7 @@ async def main():
         ctx = await b.new_context(viewport={'width': 412, 'height': 915}); await ctx.add_init_script(MOCK); await mkvoice.install(ctx)
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(URL); await pg.wait_for_timeout(150)
-        ok('začetni zaslon viden ob zagonu z napisom različice', await pg.evaluate("!!document.getElementById('splash')") and '3.9' in await pg.evaluate("document.querySelector('#splash small').textContent"))
+        ok('začetni zaslon viden ob zagonu z napisom različice', await pg.evaluate("!!document.getElementById('splash')") and await pg.evaluate("APP_VER") in await pg.evaluate("document.querySelector('#splash small').textContent"))
         await pg.wait_for_function("!document.getElementById('splash')", timeout=6000)
         ok('začetni zaslon po zagonu izgine', True)
         await pg.evaluate("S.gkey=''; S.voice='device'; S.narrAuto=false; saveS()")
