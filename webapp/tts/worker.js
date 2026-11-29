@@ -172,7 +172,7 @@ async function synth(ids, mode, pitch, form, hz) {
   if (hz > 0) {   // ciljna višina v Hz (ženski glas): razmerje izračunamo iz izmerjenega tona
     pt = pitchTrack(f, sr); const v = []; for (let i = 0; i < pt.T.length; i++) if (pt.V[i]) v.push(sr / pt.T[i]);
     if (v.length >= 10) { F0H.push(medOf(v)); if (F0H.length > 30) F0H.shift(); }
-    if (F0H.length) pr = Math.max(1, Math.min(2.4, hz / medOf(F0H)));
+    if (F0H.length) pr = Math.max(1, Math.min(2.6, hz / medOf(F0H)));
   }
   if (Math.abs(pr - 1) > 0.01 || Math.abs(fr - 1) > 0.01) f = voiceShift(f, sr, pr, fr, pt);
   let mx = 0.01, ss = 0, nn = 0; for (let i = 0; i < f.length; i++) { const a = Math.abs(f[i]); if (a > mx) mx = a; if (a > 0.02) { ss += a * a; nn++; } }
@@ -205,7 +205,7 @@ async function say(id, sents, mode, pitch, form, hz) {
 self.onmessage = e => {
   const m = e.data || {};
   if (m.t === 'init') init().catch(err => post({ t: 'err', id: 0, msg: String((err && err.message) || err) }));
-  else if (m.t === 'say') { const cl = v => Math.max(0.6, Math.min(2.4, +v || 1)); say(m.id, m.sents, m.mode, cl(m.pitch), m.form ? cl(m.form) : 0, +m.hz > 0 ? Math.max(120, Math.min(320, +m.hz)) : 0); }
+  else if (m.t === 'say') { const cl = v => Math.max(0.6, Math.min(2.6, +v || 1)); say(m.id, m.sents, m.mode, cl(m.pitch), m.form ? cl(m.form) : 0, +m.hz > 0 ? Math.max(120, Math.min(320, +m.hz)) : 0); }
   else if (m.t === 'allow') { if (m.id === cur) allow = Math.max(allow, m.n); }
   else if (m.t === 'stop') { cur = 0; }
 };

@@ -2,6 +2,8 @@ name: Meritve glasu (ročno)
 # Sintetizira stavke s pravim glasom Artur in izmeri višino tona in barvo pred obdelavo in po njej (Maja, Nika, Globoki). Zažene se samo ročno.
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   measure:
     runs-on: ubuntu-latest
@@ -33,8 +35,9 @@ jobs:
           ls -l /tmp/v
       - name: Meritve in vzorci
         run: node webapp/test/voice_real.js /tmp/v /tmp/out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: vzorci-glasov
-          path: /tmp/out/*.wav
-          retention-days: 3
+      - name: Vzorci za poslušanje (izdaja voice-samples)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view voice-samples >/dev/null 2>&1 || gh release create voice-samples --prerelease --title "Vzorci glasov" --notes "Samodejno ustvarjeni vzorci glasov Artur, Maja, Nika in Globoki."
+          gh release upload voice-samples /tmp/out/demo_*.wav --clobber

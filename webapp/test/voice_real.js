@@ -47,7 +47,7 @@ console.log(JSON.stringify({ artur: { files: files.length, sr: raw[0].sr, f0_med
 const cands = { maja: { hz: 190, fr: 1.15, pre: 'm' }, nika: { hz: 225, fr: 1.2, pre: 'n' }, globoki: { pr: 0.8, fr: 0.92, pre: 'g' } };   // m, n, g = sinteza z length_scale = fr (kot v aplikaciji)
 if (outDir) fs.mkdirSync(outDir, { recursive: true });
 for (const [name, c] of Object.entries(cands)) {
-  const pr = c.hz ? Math.max(1, Math.min(2.4, c.hz / baseMed)) : c.pr, res = { name, pr: +pr.toFixed(3), fr: c.fr, q: +(pr / c.fr).toFixed(3) }, vs = [], LA = [], LB = [], jr = [], rr = [], cc = [];
+  const pr = c.hz ? Math.max(1, Math.min(2.6, c.hz / baseMed)) : c.pr, res = { name, pr: +pr.toFixed(3), fr: c.fr, q: +(pr / c.fr).toFixed(3) }, vs = [], LA = [], LB = [], jr = [], rr = [], cc = [];
   const inp = files.map(n => readWav(path.join(dir, c.pre + n.slice(1))));
   inp.forEach((r, i) => {
     const o = voiceShift(r.f, r.sr, pr, c.fr);
@@ -60,5 +60,6 @@ for (const [name, c] of Object.entries(cands)) {
   });
   Object.assign(res, { f0_median: Math.round(med(vs)), f0_p10: Math.round(pct(vs, .1)), f0_p90: Math.round(pct(vs, .9)), f0_ratio: +(med(vs) / med(allV)).toFixed(2), formant_scale: +scaleEst(avgL(LA), avgL(LB)).toFixed(2), jump_ratio_max: +Math.max(...jr).toFixed(2), rms_ratio: +med(rr).toFixed(2), contour_corr_median: +med(cc).toFixed(3) });
   console.log(JSON.stringify(res));
+  if (outDir) { const parts = []; for (let i = 0; i < 4; i++) { parts.push(voiceShift(inp[i].f, inp[i].sr, pr, c.fr)); parts.push(new Float32Array(Math.round(0.45 * inp[i].sr))); } const tot = parts.reduce((a, p) => a + p.length, 0), all = new Float32Array(tot); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; } writeWav(path.join(outDir, 'demo_' + name + '.wav'), all, inp[0].sr); }
 }
-if (outDir) raw.forEach((r, i) => writeWav(path.join(outDir, 'artur_' + files[i]), r.f, r.sr));
+if (outDir) { raw.forEach((r, i) => writeWav(path.join(outDir, 'artur_' + files[i]), r.f, r.sr)); const parts = []; for (let i = 0; i < 4; i++) { parts.push(raw[i].f, new Float32Array(Math.round(0.45 * raw[i].sr))); } const tot = parts.reduce((a, p) => a + p.length, 0), all = new Float32Array(tot); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; } writeWav(path.join(outDir, 'demo_artur.wav'), all, raw[0].sr); }
