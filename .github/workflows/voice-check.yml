@@ -1,0 +1,40 @@
+name: Meritve glasu (ročno)
+# Sintetizira stavke s pravim glasom Artur in izmeri višino tona in barvo pred obdelavo in po njej (Maja, Nika, Globoki). Zažene se samo ročno.
+on:
+  workflow_dispatch:
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: pip install piper-tts==1.2.0
+      - name: Model glasu
+        run: |
+          mkdir -p /tmp/v && cd /tmp/v
+          HF=https://huggingface.co/rhasspy/piper-voices/resolve/main/sl/sl_SI/artur/medium
+          curl -fL --retry 5 --retry-delay 3 -o sl.onnx "$HF/sl_SI-artur-medium.onnx"
+          curl -fL --retry 5 --retry-delay 3 -o sl.onnx.json "$HF/sl_SI-artur-medium.onnx.json"
+      - name: Sinteza
+        run: |
+          i=0
+          while IFS= read -r line; do
+            i=$((i+1))
+            echo "$line" | python -m piper -m /tmp/v/sl.onnx -c /tmp/v/sl.onnx.json -f /tmp/v/s$i.wav
+            echo "$line" | python -m piper -m /tmp/v/sl.onnx -c /tmp/v/sl.onnx.json --length-scale 1.15 -f /tmp/v/m$i.wav
+            echo "$line" | python -m piper -m /tmp/v/sl.onnx -c /tmp/v/sl.onnx.json --length-scale 1.2 -f /tmp/v/n$i.wav
+            echo "$line" | python -m piper -m /tmp/v/sl.onnx -c /tmp/v/sl.onnx.json --length-scale 0.92 -f /tmp/v/g$i.wav
+          done < webapp/test/voice_sentences.txt
+          ls -l /tmp/v
+      - name: Meritve in vzorci
+        run: node webapp/test/voice_real.js /tmp/v /tmp/out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vzorci-glasov
+          path: /tmp/out/*.wav
+          retention-days: 3
