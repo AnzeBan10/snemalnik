@@ -166,17 +166,62 @@ input.q{margin:0 12px 8px;width:calc(100% - 24px)}
 .cbtns .cyes{background:var(--acc);color:#fff}
 .cbtns [hidden]{display:none}
 .progt{color:var(--mute);font-size:14px;padding-right:10px}
-#cam{position:fixed;inset:0;background:#000;z-index:70;display:flex;flex-direction:column}
+#cam{position:fixed;inset:0;background:#000;z-index:70;color:#fff;-webkit-user-select:none;user-select:none}
 #cam[hidden]{display:none}
-#cam video{flex:1;min-height:0;width:100%;object-fit:cover;transition:opacity .1s}
-#cam video.flash{opacity:.3}
-.cambar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 10px 18px;background:linear-gradient(#000a,#0000);color:#fff}
-.cambar .tbtn{color:#fff}
-#cam-n{font-size:14px}
-.camctl{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:24px 16px calc(22px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000a)}
-.camctl .tbtn{color:#fff;width:90px}
-.camctl .tbtn:disabled{opacity:.35}
-.shot{width:74px;height:74px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.25);padding:0}
+#cam-view{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+#cam-frame{position:relative;overflow:hidden;width:100%;height:100%;touch-action:none;background:#111}
+#cam-v{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;transform-origin:center;transition:opacity .1s}
+#cam-v.flash{opacity:.3}
+#cam-grid{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#ffffff55,#ffffff55) 33.33% 0/1px 100% no-repeat,linear-gradient(#ffffff55,#ffffff55) 66.66% 0/1px 100% no-repeat,linear-gradient(#ffffff55,#ffffff55) 0 33.33%/100% 1px no-repeat,linear-gradient(#ffffff55,#ffffff55) 0 66.66%/100% 1px no-repeat}
+#cam-grid[hidden]{display:none}
+#cam-focus{position:absolute;width:70px;height:70px;border:2px solid #ffe14d;border-radius:50%;pointer-events:none;opacity:0}
+#cam-focus.go{animation:cf .9s ease-out}
+@keyframes cf{0%{opacity:1;transform:scale(1.5)}30%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+#cam-zv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.55);padding:6px 14px;border-radius:18px;font-size:20px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none}
+#cam-zv.on{opacity:1}
+#cam-cd{position:absolute;inset:0;display:grid;place-items:center;font-size:130px;font-weight:800;text-shadow:0 2px 20px #000a;pointer-events:none;z-index:2}
+#cam-cd[hidden]{display:none}
+.camtop{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 18px;background:linear-gradient(#000b,#0000);z-index:3}
+.camopts{flex:1;display:flex;justify-content:center;gap:6px}
+.cbtn{width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;display:inline-grid;place-items:center;padding:0;flex:none}
+.cbtn svg{width:22px;height:22px}
+.cbtn[hidden]{display:none}
+.cbtn.on{background:#ffe14d;color:#111}
+#cam-tm{display:inline-flex;gap:2px;align-items:center;justify-content:center;width:auto;min-width:42px;padding:0 8px;border-radius:21px}
+#cam-tm b{font-size:12px}
+#cam-tm b:empty{display:none}
+.cdone{border:0;border-radius:21px;background:var(--acc);color:#fff;font-weight:700;font-size:15px;padding:0 12px 0 16px;height:42px;display:flex;align-items:center;gap:8px;flex:none}
+.cdone:disabled{opacity:.4}
+.cdone b{background:#fff;color:var(--acc);border-radius:11px;min-width:22px;padding:0 6px;font-size:13px;line-height:22px;text-align:center}
+.cdone.del{background:#e0312d;padding:0 16px}
+.camex{position:absolute;left:24px;right:24px;top:calc(72px + env(safe-area-inset-top));z-index:3;background:rgba(0,0,0,.5);border-radius:16px;padding:8px 14px;display:flex;align-items:center;gap:10px}
+.camex[hidden]{display:none}
+.camex input{flex:1;accent-color:#ffe14d}
+.camex svg{width:20px;height:20px}
+.cambot{position:absolute;bottom:0;left:0;right:0;padding:26px 16px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000c);display:flex;flex-direction:column;align-items:center;gap:12px;z-index:3}
+.camzoom{display:flex;gap:4px;background:rgba(0,0,0,.4);border-radius:22px;padding:4px}
+.camzoom:empty{display:none}
+.camzoom button{min-width:44px;height:34px;border-radius:17px;border:0;background:none;color:#fff;font-weight:600;font-size:14px;padding:0 8px}
+.camzoom button.on{background:rgba(255,255,255,.25);color:#ffe14d}
+.camhint{font-size:13px;color:#ffffffb8;text-align:center}
+.camhint[hidden]{display:none}
+.camctl{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:420px}
+.camctl .cbtn,.camlast{width:56px;height:56px;visibility:hidden}
+.camctl .cbtn{visibility:visible}
+.camlast{border-radius:12px;border:2px solid #fff;overflow:hidden;position:relative;padding:0;background:#222}
+.camlast img{width:100%;height:100%;object-fit:cover;display:block}
+.camlast b{position:absolute;right:0;bottom:0;background:var(--acc);color:#fff;font-size:12px;min-width:20px;line-height:20px;border-radius:10px 0 0 0;padding:0 4px;text-align:center}
+.shot{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:none;padding:4px;display:grid;place-items:center;flex:none}
+.shot i{display:block;width:100%;height:100%;border-radius:50%;background:#fff;transition:transform .08s}
+.shot:active i{transform:scale(.88)}
+#cam-rev{position:absolute;inset:0;background:#000;z-index:5;display:flex;align-items:center;justify-content:center}
+#cam-rev[hidden]{display:none}
+#cam-rimg{max-width:100%;max-height:100%;object-fit:contain}
+#cam-rn{flex:1;text-align:center;font-weight:600}
+.cnav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:34px;border-radius:12px;z-index:6}
+.cnav.l{left:8px}.cnav.r{right:8px}
+.ov{z-index:80}
+#toast{z-index:90}
 .spin{width:34px;height:34px;border:4px solid #e0e0e4;border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;margin:6px auto 10px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .bmsg{text-align:center}
@@ -438,10 +483,63 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 .narr .chk input{width:18px;height:18px;accent-color:var(--acc)}
 .narr .ibtn{width:36px;height:36px;font-size:20px}
 .narr .sbtn.sm{padding:6px 10px;font-size:13px;min-width:52px}
+/* rumeno označevanje besede med branjem */
+.rw.on,.kw.on{background:#ffe14d;border-radius:4px;box-shadow:0 0 0 2px #ffe14d;color:#1c1c1e}
+.nr-txt{max-height:34vh;overflow:auto;margin-top:10px;padding:10px 12px;background:#fff;border-radius:12px;font-size:16px;line-height:1.75;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.nr-txt p{margin:0 0 9px}
+.nr-txt .kw{cursor:pointer}
+/* trak z opravili v ozadju */
+#jobs{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:45;display:flex;flex-direction:column;gap:6px;pointer-events:none;align-items:center}
+#jobs[hidden]{display:none}
+.jb{pointer-events:auto;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.22);padding:8px 8px 8px 12px;width:100%;max-width:520px;font-size:14px;color:var(--ink)}
+.jb .spin{width:18px;height:18px;border-width:3px;margin:0;flex:none}
+.jb .jt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jb button{border:0;background:none;color:var(--acc);font-weight:600;font-size:14px;padding:6px 8px}
+.jb .jx{color:var(--mute);font-weight:400;font-size:20px;line-height:1;padding:2px 8px}
+.jb.ok{border-color:#b5dcd7;background:#f1faf8}
+.jb.err{border-color:#f3c4c2;background:#fff5f5}
+.jb.err .ja{color:#c0392b}
+/* začetni zaslon */
+#splash{position:fixed;inset:0;z-index:100;background:#fafafa;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:spOut .4s ease 7s forwards}
+#splash.out{opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s .35s}
+.sp-in{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 24px;animation:spIn .6s ease both}
+.sp-logo{width:104px;height:104px;border-radius:26px;box-shadow:0 10px 30px rgba(15,118,110,.35)}
+#splash h1{margin:22px 0 4px;font-size:26px;color:#0f766e;letter-spacing:.2px}
+#splash p{margin:0;color:#8e8e93;font-size:15px}
+.sp-bar{width:150px;height:4px;border-radius:2px;background:#dfeeec;margin-top:34px;overflow:hidden}
+.sp-bar i{display:block;height:100%;width:40%;border-radius:2px;background:#0f766e;animation:spBar 1.2s ease-in-out infinite}
+#splash small{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom));color:#b0b0b6;font-size:12px}
+@keyframes spBar{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+@keyframes spIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes spOut{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.sp-bar i{animation-duration:3s}.sp-in{animation:none}}
 
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+  <div class="sp-in">
+    <svg class="sp-logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c7b3"/><stop offset="1" stop-color="#0a5a54"/></linearGradient>
+<linearGradient id="mic" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d4ece8"/></linearGradient>
+<linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dff1ee"/></linearGradient>
+</defs><rect width="108" height="108" rx="24" fill="url(#bg)"/><g transform="translate(0 -2)">
+<path d="M56,22h20l12,12v46a6,6 0 0 1-6,6H56a6,6 0 0 1-6-6V28a6,6 0 0 1 6-6z" fill="url(#pg)" opacity="0.94"/>
+<path d="M76,22v12h12z" fill="#9ad1cb"/>
+<g stroke="#0f766e" stroke-width="3" stroke-linecap="round" opacity="0.72"><path d="M63,50h18M63,58h18M63,66h11"/></g>
+<rect x="22" y="22" width="30" height="52" rx="15" fill="url(#mic)" stroke="#0a5a54" stroke-opacity=".35" stroke-width="1.6"/>
+<g stroke="#0f766e" stroke-width="2.8" stroke-linecap="round" opacity="0.85"><path d="M30,35h14M30,43h14M30,51h14"/></g>
+<path d="M15,58a22,22 0 0 0 44,0" stroke="#fff" stroke-width="4.6" fill="none" stroke-linecap="round"/>
+<path d="M37,80v12M26,92h22" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/>
+<circle cx="84" cy="86" r="13" fill="#e0312d" stroke="#fff" stroke-width="3.6"/>
+<circle cx="84" cy="86" r="5" fill="#fff"/>
+</g></svg>
+    <h1>SnemalniZapiski</h1>
+    <p>Snemaj, piši zapiske, uči se.</p>
+    <div class="sp-bar"><i></i></div>
+  </div>
+  <small>Različica 3.9</small>
+</div>
 <div id="app">
 
   <!-- ===== SEZNAM ===== -->
@@ -633,11 +731,39 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 </div>
 
 <div id="cam" hidden>
-  <video id="cam-v" playsinline muted autoplay></video>
-  <div class="cambar"><button class="tbtn" id="cam-x">Prekliči</button><span id="cam-n"></span><button class="tbtn" id="cam-done">Končano</button></div>
-  <div class="camctl"><button class="tbtn" id="cam-undo">Razveljavi</button><button class="shot" id="cam-shot" aria-label="Slikaj"></button><span style="width:90px"></span></div>
+  <div id="cam-view"><div id="cam-frame">
+    <video id="cam-v" playsinline muted autoplay></video>
+    <div id="cam-grid" hidden></div><div id="cam-focus"></div><div id="cam-zv"></div>
+  </div></div>
+  <div id="cam-cd" hidden></div>
+  <div class="camtop">
+    <button class="cbtn" id="cam-x" data-ic="close" aria-label="Zapri kamero"></button>
+    <div class="camopts">
+      <button class="cbtn" id="cam-fl" aria-label="Bliskavica" hidden></button>
+      <button class="cbtn" id="cam-gr" data-ic="grid" aria-label="Mreža"></button>
+      <button class="cbtn" id="cam-tm" aria-label="Časovnik"><span data-ic="timer"></span><b id="cam-tm-l"></b></button>
+      <button class="cbtn" id="cam-ex" data-ic="sun" aria-label="Svetlost" hidden></button>
+    </div>
+    <button class="cdone" id="cam-done" disabled>Končano<b id="cam-badge">0</b></button>
+  </div>
+  <div class="camex" id="cam-exp" hidden><span data-ic="sun"></span><input type="range" id="cam-exr" aria-label="Svetlost"></div>
+  <div class="cambot">
+    <div class="camzoom" id="cam-zoom"></div>
+    <div class="camhint" id="cam-hint">Slikaj stran za stranjo. Na koncu tapni Končano.</div>
+    <div class="camctl">
+      <button class="camlast" id="cam-last" aria-label="Poglej posnete strani"><img id="cam-lastimg" alt=""><b id="cam-lastn"></b></button>
+      <button class="shot" id="cam-shot" aria-label="Slikaj"><i></i></button>
+      <button class="cbtn" id="cam-flip" data-ic="flip" aria-label="Obrni kamero"></button>
+    </div>
+  </div>
+  <div id="cam-rev" hidden>
+    <img id="cam-rimg" alt="">
+    <div class="camtop"><button class="cbtn" id="cam-rx" data-ic="back" aria-label="Nazaj"></button><span id="cam-rn"></span><button class="cdone del" id="cam-rdel">Izbriši</button></div>
+    <button class="cnav l" id="cam-rl" aria-label="Prejšnja">‹</button><button class="cnav r" id="cam-rr" aria-label="Naslednja">›</button>
+  </div>
 </div>
 
+<div id="jobs" hidden></div>
 <div class="ov" id="ov" hidden><div class="dlg" id="dlg"></div></div>
 <div id="menuov" hidden></div>
 <div id="menu" hidden></div>
@@ -694,6 +820,13 @@ const ICON = {
   cards: '<rect x="3" y="7" width="14" height="12" rx="2"/><path d="M7 4h14v12"/>',
   share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>',
   down: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  flash: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  flashoff: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/><path d="M3 3l18 18"/>',
+  grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',
+  timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
+  flip: '<path d="M20 11a8 8 0 00-14.9-3M4 5v4h4"/><path d="M4 13a8 8 0 0014.9 3M20 19v-4h-4"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
   headphones: '<path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.6"/><rect x="17" y="14" width="4" height="7" rx="1.6"/>',
   speaker: '<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="1"/>',
@@ -1116,13 +1249,23 @@ const Cap = {
 
 let wakeLock = null;
 /* zaslon prižgan (npr. med AI obdelavo) */
-function keepOn(on) {
-  try { if (window.Android && Android.keepAwake) Android.keepAwake(!!on); } catch (e) { }
+const KEEP = new Set();   // več razlogov hkrati (snemanje, AI delo, kamera): zaslon ostane prižgan, dokler je kateri aktiven
+function keepOn(on, src = 'job') {
+  if (on) KEEP.add(src); else KEEP.delete(src);
+  try { if (window.Android && Android.keepAwake) Android.keepAwake(KEEP.size > 0); } catch (e) { }
+}
+const WK = { narr: false, jobs: 0, on: false };   // storitev v ospredju: zvočna verzija in AI delo
+function workSync(txt) {
+  try {
+    if (!window.Android) return; const want = WK.narr || WK.jobs > 0;
+    if (want && Android.workOn) { Android.workOn(txt || 'Delam v ozadju …'); WK.on = true; }
+    else if (!want && WK.on && Android.workOff) { Android.workOff(); WK.on = false; }
+  } catch (e) { }
 }
 /* med snemanjem: zaslon + storitev v ospredju, da snemanje teče tudi ob ugasnjenem zaslonu */
 async function wake(on) {
   try { if (window.Android && Android.recService) Android.recService(!!(on && S.bg !== false)); } catch (e) { }
-  try { if (window.Android && Android.keepAwake) Android.keepAwake(!!(on && S.wake)); } catch (e) { }
+  keepOn(!!(on && S.wake), 'rec');
   try {
     if (on && S.wake && navigator.wakeLock) { if (!wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } }
     else if (wakeLock) { await wakeLock.release(); wakeLock = null; }
@@ -1133,7 +1276,7 @@ async function wake(on) {
 let toastT = 0;
 function toast(msg, ms = 2400) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 let dlgModal = false, dlgCancel = null;
-function closeDlg() { $('#ov').hidden = true; dlgModal = false; dlgCancel = null; }
+function closeDlg() { $('#ov').hidden = true; dlgModal = false; dlgCancel = null; try { jobBar(); } catch (e) { } }
 function dlg(title, body, btns, opt = {}) {
   const ov = $('#ov'), d = $('#dlg'); d.innerHTML = '';
   const h = document.createElement('h2'); h.textContent = title; d.append(h);
@@ -1145,6 +1288,7 @@ function dlg(title, body, btns, opt = {}) {
   });
   d.append(bar); ov.hidden = false; dlgModal = !!opt.modal; dlgCancel = opt.onCancel || null;
   ov.onclick = ev => { if (ev.target === ov && !opt.modal) { closeDlg(); opt.onCancel && opt.onCancel(); } };
+  try { jobBar(); } catch (e) { }
   return b;
 }
 const confirmD = (title, msg, ok = 'V redu') => new Promise(res => dlg(title, '<p>' + esc(msg) + '</p>', [{ t: 'Prekliči', fn: () => res(false) }, { t: ok, fn: () => res(true) }], { onCancel: () => res(false) }));
@@ -1214,7 +1358,7 @@ function ttsClean(md) {
   return t.replace(/https?:\/\/\S+/g, '').replace(/[*_`#>|~]+/g, ' ').replace(/•/g, ' ').replace(/[ \t]+/g, ' ').trim();
 }
 function ttsCancel() {
-  TTS.tok++; TTS.ev = null;
+  TTS.tok++; TTS.ev = null; try { hlHalt(); } catch (e) { }
   try { if (window.Android && Android.ttsStop) Android.ttsStop(); } catch (e) { }
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { }
   try { cvStop(); } catch (e) { }
@@ -1228,6 +1372,7 @@ function ttsSayDevice(text) {
   if (!chunks.length) return Promise.resolve('done');
   if (!ttsDevAvail()) return Promise.resolve('unsupported');
   const tok = ++TTS.tok;
+  let hs = 0; const hu = chunks.map(c => { const b = hs; hs += hlCount(c); return HL.on ? hlDevUnit(c, b) : null; });   // rumeno označevanje besede
   return new Promise(res => {
     let fin = false, wd = 0;
     const end = st => { if (fin) return; fin = true; clearTimeout(wd); if (TTS.tok === tok) { TTS.cb = null; TTS.ev = null; } res(st); };
@@ -1237,6 +1382,10 @@ function ttsSayDevice(text) {
       const pre = 't' + tok + '_', last = pre + (chunks.length - 1);
       TTS.ev = (id, st) => {
         if (id.indexOf(pre) !== 0) return;
+        const ck = +id.slice(pre.length), hk = hu[ck];
+        if (st === 'start') { if (hk) hk.start(); return; }
+        if (/^r\d+:\d+$/.test(st)) { if (hk) hk.range(+st.slice(1, st.indexOf(':'))); return; }
+        if (st === 'done' && hk) hk.end();
         if (st === 'done') { if (id === last) end('done'); else { const k = +id.slice(pre.length) + 1; arm((chunks[k] || '').length * 130 + 8000); } }
         else if (st === 'stop') end('cancel');
         else end(st);
@@ -1248,10 +1397,11 @@ function ttsSayDevice(text) {
       const v = voices.find(x => /^sl/i.test(x.lang));
       if (voices.length && !v && !TTS.hinted) { TTS.hinted = true; toast('Ta brskalnik nima slovenskega glasu; branje bo morda zveneče tuje.', 4500); }
       let left = chunks.length; arm(chunks[0].length * 130 + 8000);
-      chunks.forEach(c => {
+      chunks.forEach((c, k) => {
         const u = new SpeechSynthesisUtterance(c); u.lang = 'sl-SI'; if (v) u.voice = v;
-        u.onstart = () => arm(c.length * 130 + 6000);
-        u.onend = () => { if (--left === 0) end('done'); };
+        u.onstart = () => { arm(c.length * 130 + 6000); if (hu[k]) hu[k].start(); };
+        u.onboundary = e => { if (hu[k] && e && (e.name === 'word' || e.name == null) && typeof e.charIndex === 'number') hu[k].range(e.charIndex); };
+        u.onend = () => { if (hu[k]) hu[k].end(); if (--left === 0) end('done'); };
         u.onerror = e => { if (e && (e.error === 'canceled' || e.error === 'interrupted')) return; end('err'); };
         speechSynthesis.speak(u);
       });
@@ -2311,19 +2461,55 @@ function parseJsonLoose(t) {
   }
 }
 
-/* okno z napredkom */
+/* okno z napredkom: da se ga skriti, delo pa teče v ozadju (trak na vrhu pokaže napredek in na koncu »Odpri«) */
+const JOBS = [], NOTICES = []; let JOBN = 0, jobFlag = false;
 function busy(msg) {
   const ac = new AbortController(), w = document.createElement('div');
-  w.innerHTML = '<div class="spin"></div><p class="bmsg"></p><p class="hint" style="padding:0">Ostani v aplikaciji, dokler se ne konča.</p>';
+  w.innerHTML = '<div class="spin"></div><p class="bmsg"></p><p class="hint" style="padding:0">Traja lahko minuto ali dve. Tapni »Skrij«, da medtem snemaš ali delaš kaj drugega; ko bo gotovo, ti sporočim.</p>';
   const m = $('.bmsg', w); m.textContent = msg;
-  dlg('Delam …', w, [{ t: 'Prekliči', fn: () => ac.abort() }], { modal: true });
-  keepOn(true);
-  return { signal: ac.signal, set: t => { m.textContent = t; }, close: () => { keepOn(false); closeDlg(); } };
+  const id = 'job' + (++JOBN), job = { id, msg };
+  const hide = () => { jobBar(); };
+  job.shown = () => !$('#ov').hidden && w.isConnected;
+  job.show = () => dlg('Delam …', w, [{ t: 'Prekliči', fn: () => ac.abort() }, { t: 'Skrij', fn: hide }], { onCancel: hide });
+  JOBS.push(job); keepOn(true, id); WK.jobs++; workSync(msg); job.show();
+  const end = () => {
+    const i = JOBS.indexOf(job); if (i < 0) return !job.shown();
+    const was = job.shown(); JOBS.splice(i, 1); keepOn(false, id); WK.jobs = Math.max(0, WK.jobs - 1); workSync();
+    if (was) closeDlg();
+    jobFlag = !was; setTimeout(() => { jobFlag = false; }, 0); jobBar();
+    return !was;
+  };
+  return { signal: ac.signal, bg: () => !job.shown(), set: t => { job.msg = t; m.textContent = t; if (!job.shown()) jobBar(); }, close: end, end };
 }
-function aiFail(e, extra) {
+function jobBar() {
+  const el = $('#jobs'); if (!el) return; el.innerHTML = '';
+  JOBS.forEach(j => {
+    if (j.shown()) return;
+    const d = document.createElement('div'); d.className = 'jb'; d.innerHTML = '<div class="spin"></div><span class="jt"></span><button>Odpri</button>';
+    $('.jt', d).textContent = j.msg; d.onclick = () => j.show(); el.append(d);
+  });
+  NOTICES.forEach(n => {
+    const d = document.createElement('div'); d.className = 'jb ' + n.kind; d.innerHTML = '<span class="jt"></span>' + (n.label ? '<button class="ja"></button>' : '') + '<button class="jx" aria-label="Zapri">×</button>';
+    $('.jt', d).textContent = (n.kind === 'err' ? '! ' : '✓ ') + n.msg;
+    const rm = () => { const i = NOTICES.indexOf(n); if (i >= 0) NOTICES.splice(i, 1); jobBar(); };
+    if (n.label) { const a = $('.ja', d); a.textContent = n.label; a.onclick = () => { rm(); n.fn && n.fn(); }; }
+    $('.jx', d).onclick = rm; el.append(d);
+  });
+  el.hidden = !el.children.length;
+}
+function noticeAdd(msg, label, fn, kind = 'ok') { NOTICES.push({ msg, label, fn, kind }); while (NOTICES.length > 3) NOTICES.shift(); jobBar(); }
+/* konec dela: če je bilo okno skrito, samo sporočilo v traku (brez preskoka na drug zaslon), sicer odpri rezultat */
+function jobSay(bg, msg, hash, nav = true, ms) {
+  if (bg) { toast(msg, ms); noticeAdd(msg, hash ? 'Odpri' : '', hash ? () => go(hash) : null, 'ok'); }
+  else { toast(msg, ms); if (hash && nav) go(hash); }
+}
+function aiFail(e, extra, bg) {
   if (e && e.name === 'AbortError') { toast('Preklicano.'); return; }
+  if (bg == null) bg = jobFlag; jobFlag = false;
   const key = e && (e.code === 'key' || e.code === 'nokey');
-  dlg('Ni uspelo', '<p>' + esc((e && e.message) || String(e)) + '</p>' + (extra ? '<p>' + esc(extra) + '</p>' : ''), [{ t: 'V redu' }, ...(key ? [{ t: 'Nastavitve AI', fn: aiSettings }] : [])]);
+  const show = () => dlg('Ni uspelo', '<p>' + esc((e && e.message) || String(e)) + '</p>' + (extra ? '<p>' + esc(extra) + '</p>' : ''), [{ t: 'V redu' }, ...(key ? [{ t: 'Nastavitve AI', fn: aiSettings }] : [])]);
+  if (bg) { noticeAdd('Ni uspelo: ' + String((e && e.message) || e).slice(0, 70), 'Poglej', show, 'err'); return; }
+  show();
 }
 function aiSetupDlg(why) {
   dlg('Vklopi brezplačni AI', `<p>${esc(why)}</p><ol class="steps"><li>Tapni »Odpri Google AI Studio« in se prijavi z Google računom.</li><li>Tapni »Create API key« in nato »Copy« ob ključu.</li><li>Vrni se v aplikacijo: ključ se vnese sam.</li></ol><p class="hint" style="text-align:left;padding:0">Traja 2 minuti, brez kartice. Ključ je shranjen samo v tej aplikaciji.</p>`, [{ t: 'Pozneje' }, { t: 'Vnesi sama', fn: aiSettings }, { t: 'Odpri Google AI Studio', fn: aiSetupOpen }]);
@@ -2419,17 +2605,17 @@ async function noteFromRec(meta) {
     ui.set('Pišem zapiske …');
     const md = await aiNotes({ ...o, text: tr, signal: ui.signal });
     const n = newNote({ title: titleOf(md) || meta.name, subject: o.subject, md, transcript: tr, recId: meta.id });
-    await DB.putNote(n); ui.close(); toast('Zapiski so pripravljeni.'); try { narrAuto(n); } catch (e) { } go('#note/' + n.id);
+    await DB.putNote(n); const bg = ui.end(); try { narrAuto(n); } catch (e) { } jobSay(bg, 'Zapiski so pripravljeni.', '#note/' + n.id);
   } catch (e) {
-    ui.close();
+    const bg = ui.end();
     const have = (tr || e.partial || '').trim();
     if (have && !(e && e.name === 'AbortError' && !tr)) {
       const n = newNote({ title: meta.name, subject: o.subject, md: '', transcript: have, recId: meta.id });
       await DB.putNote(n);
-      aiFail(e, 'Prepis govora je shranjen v novem zapisku. Tam tapni ✨ AI → »Naredi zapiske iz prepisa«, ko bo AI spet na voljo.');
+      aiFail(e, 'Prepis govora je shranjen v novem zapisku. Tam tapni ✨ AI → »Naredi zapiske iz prepisa«, ko bo AI spet na voljo.', bg);
       return;
     }
-    aiFail(e);
+    aiFail(e, '', bg);
   }
 }
 
@@ -2462,39 +2648,172 @@ async function noteFromImages(blobs) {
     ui.set('Berem in urejam zapiske …');
     const md = await aiNotes({ ...o, imgs: pr.map(p => p.b64), signal: ui.signal });
     const n = newNote({ title: titleOf(md) || 'Zapiski s fotografij', subject: o.subject, md, imgs: pr.map(p => p.thumb) });
-    await DB.putNote(n); ui.close(); toast('Zapiski so pripravljeni.'); try { narrAuto(n); } catch (e) { } go('#note/' + n.id);
-  } catch (e) { ui.close(); aiFail(e); }
+    await DB.putNote(n); const bg = ui.end(); try { narrAuto(n); } catch (e) { } jobSay(bg, 'Zapiski so pripravljeni.', '#note/' + n.id);
+  } catch (e) { const bg = ui.end(); aiFail(e, '', bg); }
 }
 
-/* kamera */
-const CAM = { stream: null, shots: [], done: null };
-function updCam() { $('#cam-n').textContent = CAM.shots.length ? pl(CAM.shots.length, 'stran', 'strani', 'strani', 'strani') : 'Slikaj stran zapiskov'; $('#cam-done').disabled = !CAM.shots.length; $('#cam-undo').disabled = !CAM.shots.length; }
+/* kamera: slikaš stran za stranjo (slikaš naprej), na koncu »Končano« pošlje strani v zapiske.
+ * Povečava (ščipanje, gumbi), bliskavica, ostrenje z dotikom, menjava kamere, osvetlitev, časovnik, mreža, pregled in brisanje strani. */
+const CAM = { stream: null, track: null, shots: [], thumbs: [], pend: 0, done: null, facing: 'environment', caps: {}, z: 1, zmin: 1, zmax: 4, hw: false, torch: false, timer: 0, cd: 0, cdT: 0, rev: -1, revUrl: '', zRaf: 0, zvT: 0 };
+const camShown = () => { const c = $('#cam'); return !!c && !c.hidden; };
+function updCam() {
+  const n = CAM.shots.length;
+  $('#cam-badge').textContent = n; $('#cam-done').disabled = !n || CAM.pend > 0;
+  const last = $('#cam-last'); last.style.visibility = n ? 'visible' : 'hidden';
+  if (n) { $('#cam-lastimg').src = CAM.thumbs[n - 1] || ''; $('#cam-lastn').textContent = n; }
+  $('#cam-hint').hidden = n > 0;
+}
+function camLayout() {
+  const v = $('#cam-v'), fr = $('#cam-frame'), vw = v.videoWidth, vh = v.videoHeight; if (!vw || !vh) return;
+  const k = Math.min(window.innerWidth / vw, window.innerHeight / vh);
+  fr.style.width = Math.round(vw * k) + 'px'; fr.style.height = Math.round(vh * k) + 'px';
+}
+window.addEventListener('resize', () => { if (camShown()) camLayout(); });
+$('#cam-v').addEventListener('resize', () => { if (camShown()) camLayout(); });
+const camAdv = c => { try { const p = CAM.track && CAM.track.applyConstraints({ advanced: [c] }); if (p && p.catch) p.catch(() => { }); } catch (e) { } };
+async function camStart() {
+  try { CAM.stream && CAM.stream.getTracks().forEach(t => t.stop()); } catch (e) { }
+  CAM.stream = CAM.track = null; CAM.torch = false;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('Kamera ni podprta.'), { name: 'NoMediaDevices' });
+  let st;
+  try { st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: CAM.facing }, width: { ideal: 2560 }, height: { ideal: 1920 } }, audio: false }); }
+  catch (e) { if (e && (e.name === 'OverconstrainedError' || e.name === 'NotReadableError')) st = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); else throw e; }
+  if (!camShown()) { st.getTracks().forEach(t => t.stop()); return; }   // medtem so kamero zaprli
+  CAM.stream = st; const v = $('#cam-v'); v.srcObject = st; await v.play();
+  camCaps(); camLayout();
+}
+function camCaps() {
+  const t = CAM.track = CAM.stream.getVideoTracks()[0]; let c = {};
+  try { c = (t.getCapabilities && t.getCapabilities()) || {}; } catch (e) { }
+  CAM.caps = c; const z = c.zoom;
+  if (z && typeof z.max === 'number' && z.max > z.min) { CAM.hw = true; CAM.zmin = z.min; CAM.zmax = Math.min(z.max, 10); }
+  else { CAM.hw = false; CAM.zmin = 1; CAM.zmax = 4; }
+  $('#cam-v').style.transform = ''; CAM.z = Math.max(CAM.zmin, Math.min(CAM.zmax, 1));
+  if (CAM.hw) camAdv({ zoom: CAM.z });
+  if (c.focusMode && c.focusMode.indexOf && c.focusMode.indexOf('continuous') >= 0) camAdv({ focusMode: 'continuous' });
+  const fl = $('#cam-fl'); fl.hidden = !c.torch; camTorchUi();
+  const ex = $('#cam-ex'), er = $('#cam-exr'), ec = c.exposureCompensation;
+  ex.hidden = !(ec && ec.max > ec.min); $('#cam-exp').hidden = true; ex.classList.remove('on');
+  if (!ex.hidden) { er.min = ec.min; er.max = ec.max; er.step = ec.step || (ec.max - ec.min) / 20; let cv = 0; try { cv = (t.getSettings() || {}).exposureCompensation || 0; } catch (e) { } er.value = cv; }
+  $('#cam-gr').classList.toggle('on', !!S.camGrid); $('#cam-grid').hidden = !S.camGrid;
+  camZoomUi(); camLevels();
+  try { navigator.mediaDevices.enumerateDevices().then(ds => { $('#cam-flip').style.visibility = ds.filter(d => d.kind === 'videoinput').length > 1 ? 'visible' : 'hidden'; }).catch(() => { }); } catch (e) { }
+}
+function camLevels() {
+  const box = $('#cam-zoom'); box.innerHTML = '';
+  const lv = []; [0.5, 1, 2, 3, 5].forEach(z => { if (z >= CAM.zmin - 0.01 && z <= CAM.zmax + 0.01) lv.push(z); });
+  if (CAM.zmax > 4 && lv.indexOf(5) < 0) lv.push(Math.floor(CAM.zmax));
+  if (!CAM.hw && lv.indexOf(4) < 0) lv.push(4);
+  lv.sort((a, b) => a - b).filter((z, i, A) => A.indexOf(z) === i).forEach(z => {
+    const b = document.createElement('button'); b.textContent = String(z).replace('.', ',') + '×'; b.dataset.z = z; b.onclick = () => camZoom(z); box.append(b);
+  });
+  camZoomUi();
+}
+function camZoomUi() {
+  const bs = $$('#cam-zoom button'); let best = null, bd = 1e9;
+  bs.forEach(b => { const d = Math.abs(+b.dataset.z - CAM.z); if (d < bd) { bd = d; best = b; } });
+  bs.forEach(b => { b.classList.toggle('on', b === best && bd < 0.2); });
+  if (best && bd >= 0.2) { /* vmesna vrednost: gumb ostane neoznačen, napis pokaže številko */ }
+}
+function camZoom(z) {
+  z = Math.max(CAM.zmin, Math.min(CAM.zmax, z)); if (!isFinite(z)) return; CAM.z = z;
+  if (CAM.hw) { if (!CAM.zRaf) CAM.zRaf = requestAnimationFrame(() => { CAM.zRaf = 0; camAdv({ zoom: CAM.z }); }); }
+  else $('#cam-v').style.transform = 'scale(' + z + ')';
+  camZoomUi();
+  const zv = $('#cam-zv'); zv.textContent = (Math.round(z * 10) / 10).toString().replace('.', ',') + '×'; zv.classList.add('on'); clearTimeout(CAM.zvT); CAM.zvT = setTimeout(() => zv.classList.remove('on'), 900);
+}
+function camFocus(x, y) {
+  const fr = $('#cam-frame'), r = fr.getBoundingClientRect(), f = $('#cam-focus');
+  f.style.left = (x - r.left - 35) + 'px'; f.style.top = (y - r.top - 35) + 'px'; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+  const fm = CAM.caps.focusMode || [];
+  if (fm.indexOf && fm.indexOf('single-shot') >= 0) {
+    camAdv({ focusMode: 'single-shot', pointsOfInterest: [{ x: Math.max(0, Math.min(1, (x - r.left) / r.width)), y: Math.max(0, Math.min(1, (y - r.top) / r.height)) }] });
+    setTimeout(() => { if (camShown() && fm.indexOf('continuous') >= 0) camAdv({ focusMode: 'continuous' }); }, 2500);
+  }
+}
+function camTorchUi() { const b = $('#cam-fl'); b.innerHTML = ic(CAM.torch ? 'flash' : 'flashoff'); b.classList.toggle('on', CAM.torch); }
+function camTimerUi() { $('#cam-tm-l').textContent = CAM.timer ? CAM.timer + ' s' : ''; $('#cam-tm').classList.toggle('on', !!CAM.timer); }
 async function camOpen(done) {
-  CAM.shots = []; CAM.done = done; $('#cam').hidden = false; updCam();
-  try {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('Kamera ni podprta.'), { name: 'NoMediaDevices' });
-    CAM.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
-    const v = $('#cam-v'); v.srcObject = CAM.stream; await v.play();
-  } catch (e) {
+  CAM.shots = []; CAM.thumbs = []; CAM.pend = 0; CAM.done = done; CAM.facing = 'environment'; CAM.timer = 0; CAM.rev = -1;
+  $('#cam').hidden = false; $('#cam-rev').hidden = true; $('#cam-exp').hidden = true; camTimerUi(); camTorchUi(); $('#cam-flip').style.visibility = 'hidden'; updCam(); keepOn(true, 'cam');
+  try { await camStart(); }
+  catch (e) {
     camClose();
     dlg('Kamera ni na voljo', '<p>' + esc(e.name === 'NotAllowedError' ? 'Dovoli uporabo kamere: Nastavitve → Aplikacije → SnemalniZapiski → Dovoljenja → Kamera.' : 'Kamere ni mogoče odpreti: ' + (e.message || e.name)) + '</p>', [{ t: 'V redu' }]);
   }
 }
 function camClose() {
   const c = $('#cam'); if (!c || c.hidden) return; c.hidden = true;
+  camCdStop(); camRevClose(); keepOn(false, 'cam');
   try { CAM.stream && CAM.stream.getTracks().forEach(t => t.stop()); } catch (e) { }
-  CAM.stream = null; try { $('#cam-v').srcObject = null; } catch (e) { }
+  CAM.stream = CAM.track = null; try { $('#cam-v').srcObject = null; $('#cam-v').style.transform = ''; } catch (e) { }
 }
-$('#cam-shot').onclick = () => {
+/* nazaj: najprej zapre pregled, nato vpraša, če so strani že posnete */
+function camBack() {
+  if (!camShown()) return;
+  if (!$('#cam-rev').hidden) { camRevClose(); return; }
+  if (CAM.shots.length) confirmD('Zavržem fotografije?', 'Posnetih strani: ' + CAM.shots.length + '. Če zapreš kamero, bodo zavržene.', 'Zavrži').then(ok => { if (ok) camClose(); });
+  else camClose();
+}
+function camCdStop() { clearInterval(CAM.cdT); CAM.cd = 0; const e = $('#cam-cd'); if (e) e.hidden = true; }
+function camShoot() {
+  if (CAM.cd) { camCdStop(); return; }
+  if (!CAM.timer) { camSnap(); return; }
+  CAM.cd = CAM.timer; const e = $('#cam-cd'); e.hidden = false; e.textContent = CAM.cd;
+  CAM.cdT = setInterval(() => { CAM.cd--; if (CAM.cd <= 0) { camCdStop(); camSnap(); } else $('#cam-cd').textContent = CAM.cd; }, 1000);
+}
+function camSnap() {
   const v = $('#cam-v'); if (!v.videoWidth) return;
-  const k = Math.min(1, 2200 / Math.max(v.videoWidth, v.videoHeight)), cv = document.createElement('canvas');
-  cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k); cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
-  cv.toBlob(b => { if (b) { CAM.shots.push(b); updCam(); } }, 'image/jpeg', 0.9);
+  const z = CAM.hw ? 1 : CAM.z, vw = v.videoWidth, vh = v.videoHeight, sw = vw / z, sh = vh / z, sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+  const k = Math.min(1, 2200 / Math.max(sw, sh)), cv = document.createElement('canvas'); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+  cv.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+  const th = document.createElement('canvas'), tk = 160 / Math.max(cv.width, cv.height); th.width = Math.max(1, Math.round(cv.width * tk)); th.height = Math.max(1, Math.round(cv.height * tk)); th.getContext('2d').drawImage(cv, 0, 0, th.width, th.height);
+  const tu = th.toDataURL('image/jpeg', 0.7); CAM.pend++; updCam();
+  cv.toBlob(b => { CAM.pend--; if (b && camShown()) { CAM.shots.push(b); CAM.thumbs.push(tu); } updCam(); }, 'image/jpeg', 0.9);
   v.classList.add('flash'); setTimeout(() => v.classList.remove('flash'), 120);
+  try { navigator.vibrate && navigator.vibrate(12); } catch (e) { }
+}
+/* pregled posnetih strani */
+function camRev(i) {
+  const n = CAM.shots.length; if (!n) { camRevClose(); return; }
+  i = Math.max(0, Math.min(n - 1, i)); CAM.rev = i;
+  if (CAM.revUrl) URL.revokeObjectURL(CAM.revUrl); CAM.revUrl = URL.createObjectURL(CAM.shots[i]);
+  $('#cam-rimg').src = CAM.revUrl; $('#cam-rn').textContent = (i + 1) + ' / ' + n; $('#cam-rev').hidden = false;
+  $('#cam-rl').style.visibility = i > 0 ? 'visible' : 'hidden'; $('#cam-rr').style.visibility = i < n - 1 ? 'visible' : 'hidden';
+}
+function camRevClose() { const r = $('#cam-rev'); if (r) r.hidden = true; CAM.rev = -1; if (CAM.revUrl) { URL.revokeObjectURL(CAM.revUrl); CAM.revUrl = ''; } }
+$('#cam-shot').onclick = camShoot;
+$('#cam-x').onclick = camBack;
+$('#cam-done').onclick = () => { if (CAM.pend) return; const s = CAM.shots.slice(), f = CAM.done; camClose(); if (s.length && f) f(s); };
+$('#cam-last').onclick = () => camRev(CAM.shots.length - 1);
+$('#cam-rx').onclick = camRevClose;
+$('#cam-rl').onclick = () => camRev(CAM.rev - 1);
+$('#cam-rr').onclick = () => camRev(CAM.rev + 1);
+$('#cam-rdel').onclick = () => { const i = CAM.rev; if (i < 0) return; CAM.shots.splice(i, 1); CAM.thumbs.splice(i, 1); updCam(); camRev(Math.min(i, CAM.shots.length - 1)); };
+$('#cam-fl').onclick = () => { CAM.torch = !CAM.torch; camAdv({ torch: CAM.torch }); camTorchUi(); };
+$('#cam-gr').onclick = () => { S.camGrid = !S.camGrid; saveS(); $('#cam-gr').classList.toggle('on', S.camGrid); $('#cam-grid').hidden = !S.camGrid; };
+$('#cam-tm').onclick = () => { CAM.timer = CAM.timer === 0 ? 3 : CAM.timer === 3 ? 10 : 0; camTimerUi(); };
+$('#cam-ex').onclick = () => { const p = $('#cam-exp'); p.hidden = !p.hidden; $('#cam-ex').classList.toggle('on', !p.hidden); };
+$('#cam-exr').oninput = e => camAdv({ exposureCompensation: +e.target.value });
+$('#cam-flip').onclick = async () => {
+  CAM.facing = CAM.facing === 'environment' ? 'user' : 'environment';
+  try { await camStart(); } catch (e) { CAM.facing = CAM.facing === 'environment' ? 'user' : 'environment'; try { await camStart(); } catch (x) { camClose(); toast('Kamere ni mogoče zamenjati.'); } }
 };
-$('#cam-undo').onclick = () => { CAM.shots.pop(); updCam(); };
-$('#cam-x').onclick = camClose;
-$('#cam-done').onclick = () => { const s = CAM.shots.slice(), f = CAM.done; camClose(); if (s.length && f) f(s); };
+/* ščipanje za povečavo, dotik za ostrenje, kolesce na računalniku */
+(function () {
+  const fr = $('#cam-frame'), pts = new Map(); let d0 = 0, z0 = 1, tT = 0, tX = 0, tY = 0, moved = false;
+  const dist = () => { const a = [...pts.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1; };
+  fr.addEventListener('pointerdown', e => { try { fr.setPointerCapture(e.pointerId); } catch (x) { } pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { d0 = dist(); z0 = CAM.z; moved = true; } else { tT = Date.now(); tX = e.clientX; tY = e.clientY; moved = false; } });
+  fr.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) camZoom(z0 * dist() / d0); else if (Math.hypot(e.clientX - tX, e.clientY - tY) > 12) moved = true; });
+  const up = e => { const was = pts.size; pts.delete(e.pointerId); if (was === 1 && !moved && Date.now() - tT < 500 && e.type === 'pointerup') camFocus(e.clientX, e.clientY); };
+  fr.addEventListener('pointerup', up); fr.addEventListener('pointercancel', up);
+  fr.addEventListener('wheel', e => { e.preventDefault(); camZoom(CAM.z * (e.deltaY < 0 ? 1.1 : 0.9)); }, { passive: false });
+  document.addEventListener('keydown', e => {
+    if (!camShown() || !$('#cam-rev').hidden) return;
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); camShoot(); }
+    else if (e.key === '+' || e.key === '=') camZoom(CAM.z + 0.25); else if (e.key === '-') camZoom(CAM.z - 0.25);
+  });
+})();
 
 /* ================= uvoz zvočnih datotek ================= */
 async function importAudio() {
@@ -2633,19 +2952,30 @@ $('#nt-ai').onclick = () => {
   if (n.prev != null) it.push({ t: 'Razveljavi zadnjo AI spremembo', fn: () => { const t = n.md; n.md = n.prev; n.prev = t; noteTouch(); saveNoteNow(); N.view = 'notes'; renderNote(); toast('Razveljavljeno.'); } });
   menu(it);
 };
-function setMd(n, md) { n.prev = n.md; n.md = md; if (!n.title || n.title === 'Nov zapisek' || n.title === 'Zapiski s fotografij') n.title = titleOf(md) || n.title; noteTouch(); saveNoteNow(); N.view = 'notes'; N.edit = false; try { narrAuto(n); } catch (e) { } renderNote(); }
+/* spremeni zapisek (tudi če je uporabnik medtem odprl drugo stran): odprt zapisek se osveži, sicer se samo shrani */
+function noteApply(n, fn, view) {
+  const live = N.note && N.note.id === n.id ? N.note : null, t = live || n;
+  fn(t); t.updated = Date.now();
+  if (live && cur === 'note') { N.dirty = true; saveNoteNow(); if (view) N.view = view; N.edit = false; renderNote(); }
+  else DB.putNote(t).catch(() => toast('Shranjevanje zapiska ni uspelo.', 4000));
+  return t;
+}
+function setMd(n, md, bg, extra) {
+  const t = noteApply(n, t => { t.prev = t.md; t.md = md; if (!t.title || t.title === 'Nov zapisek' || t.title === 'Zapiski s fotografij') t.title = titleOf(md) || t.title; if (extra) extra(t); }, 'notes');
+  try { narrAuto(t); } catch (e) { }
+}
 async function redoFromTranscript() {
   const n = N.note, o = await styleDlg({ title: 'Zapiski iz prepisa', kind: 'text', subject: n.subject }); if (!o) return;
   const ui = busy('Pišem zapiske …');
-  try { const md = await aiNotes({ ...o, text: n.transcript, signal: ui.signal }); if (o.subject !== n.subject) n.subject = o.subject; ui.close(); setMd(n, md); toast('Zapiski so pripravljeni.'); }
-  catch (e) { ui.close(); aiFail(e); }
+  try { const md = await aiNotes({ ...o, text: n.transcript, signal: ui.signal }); const bg = ui.end(); setMd(n, md, bg, t => { t.subject = o.subject; }); jobSay(bg, 'Zapiski so pripravljeni.', '#note/' + n.id, false); }
+  catch (e) { const bg = ui.end(); aiFail(e, '', bg); }
 }
 async function aiEdit(inst) {
   const n = N.note, ui = busy('AI ureja zapiske …');
   try {
     const md = cleanMd(await aiCall([{ text: 'Spodaj so zapiski v Markdownu. Navodilo: ' + inst + '\nVrni CELOTNE popravljene zapiske v istem Markdown formatu.\n\n=== ZAPISKI ===\n' + n.md }], { sys: AI_SYS, signal: ui.signal }));
-    ui.close(); setMd(n, md); toast('Končano. Razveljavi: ✨ AI → Razveljavi.', 4000);
-  } catch (e) { ui.close(); aiFail(e); }
+    const bg = ui.end(); setMd(n, md, bg); jobSay(bg, 'Končano. Razveljavi: ✨ AI → Razveljavi.', '#note/' + n.id, false, 4000);
+  } catch (e) { const bg = ui.end(); aiFail(e, '', bg); }
 }
 function aiAsk() { aiFromNote(N.note.id); }
 function aiCustom() {
@@ -2659,16 +2989,16 @@ async function genSummary() {
     const t = cleanMd(await aiCall([{ text: 'Napiši povzetek spodnjih zapiskov v 3–5 alinejah (vsaka ena kratka poved), v istem jeziku kot zapiski. Vrni SAMO alineje, ki se začnejo z "- ".\n\n' + n.md }], { sys: AI_SYS, signal: ui.signal }));
     const lines = n.md.split('\n'), k = lines.findIndex(l => /^#\s/.test(l)), ins = '\n## Povzetek\n' + t + '\n';
     const md = k >= 0 ? [...lines.slice(0, k + 1), ins, ...lines.slice(k + 1)].join('\n') : '## Povzetek\n' + t + '\n\n' + n.md;
-    ui.close(); setMd(n, md);
-  } catch (e) { ui.close(); aiFail(e); }
+    const bg = ui.end(); setMd(n, md, bg); jobSay(bg, 'Povzetek je dodan.', '#note/' + n.id, false);
+  } catch (e) { const bg = ui.end(); aiFail(e, '', bg); }
 }
 async function genCards() {
   const n = N.note;
   if (!n.md && !n.transcript) { toast('Zapisek je prazen.'); return; }
   if (n.cards.length && !await confirmD('Nove kartice', 'Obstoječe kartice bodo zamenjane.', 'Zamenjaj')) return;
   const ui = busy('Pripravljam kartice za učenje …');
-  try { n.cards = await aiCards(n, ui.signal); noteTouch(); await saveNoteNow(); ui.close(); N.view = 'cards'; N.edit = false; renderNote(); toast('Pripravljeno: ' + pl(n.cards.length, 'kartica', 'kartici', 'kartice', 'kartic') + '.'); }
-  catch (e) { ui.close(); aiFail(e); }
+  try { const cards = await aiCards(n, ui.signal), bg = ui.end(); noteApply(n, t => { t.cards = cards; }, bg ? null : 'cards'); jobSay(bg, 'Pripravljeno: ' + pl(cards.length, 'kartica', 'kartici', 'kartice', 'kartic') + '.', '#note/' + n.id, false); }
+  catch (e) { const bg = ui.end(); aiFail(e, '', bg); }
 }
 
 /* izvoz, deljenje, branje */
@@ -2681,7 +3011,7 @@ $('#nt-word').onclick = () => {
 };
 $('#nt-share').onclick = () => { const n = N.note; shareText(n.title + '\n\n' + mdPlain(n.md || n.transcript || ''), n.title); };
 let ttsOn = false;
-function ttsStop() { ttsCancel(); ttsOn = false; updTts(); try { narrPause(); } catch (e) { } }
+function ttsStop() { ttsCancel(); ttsOn = false; updTts(); try { hlEnd(); } catch (e) { } try { narrPause(); } catch (e) { } }
 function updTts() { const b = $('#nt-tts'); if (b) { b.innerHTML = ic(ttsOn ? 'stop' : 'speaker') + '<span>' + (ttsOn ? 'Ustavi' : 'Preberi') + '</span>'; } }
 $('#nt-tts').onclick = async () => {
   if (ttsOn) { ttsStop(); return; }
@@ -2689,9 +3019,9 @@ $('#nt-tts').onclick = async () => {
   if (!ttsAvail()) { toast('Branje na glas na tej napravi ni na voljo.'); return; }
   const n = N.note, text = ttsClean(N.view === 'tr' ? n.transcript : (n.md || n.transcript || ''));
   if (!text.trim()) { toast('Ni besedila za branje.'); return; }
-  ttsOn = true; updTts();
+  ttsOn = true; updTts(); try { hlBegin(text); } catch (e) { }
   const r = await ttsSay(text);
-  if (r !== 'cancel') { ttsOn = false; updTts(); ttsFail(r); }
+  if (r !== 'cancel') { ttsOn = false; updTts(); try { hlEnd(); } catch (e) { } ttsFail(r); }
 };
 
 /* ================= KARTICE ================= */
@@ -3008,7 +3338,7 @@ function bubble(m, k) {
     if (names.length) { const g = document.createElement('div'); g.className = 'bfiles'; names.forEach(n => { const s = document.createElement('span'); s.textContent = n; g.append(s); }); d.prepend(g); }
     if (m.thumbs && m.thumbs.length) { const g = document.createElement('div'); g.className = 'bimgs'; m.thumbs.forEach(s => { const im = document.createElement('img'); im.src = s; g.append(im); }); d.prepend(g); }
     if (m.r === 'e' && last && !A.busy && lastUserIdx() >= 0) { const b = document.createElement('div'); b.className = 'bact'; b.innerHTML = '<button>Poskusi znova</button>'; $('button', b).onclick = aiRegen; d.append(b); }
-    if (lastU && !A.busy) { const b = document.createElement('div'); b.className = 'bact'; b.innerHTML = '<button data-a="edit">Uredi</button>'; $('button', b).onclick = aiEdit; d.append(b); }
+    if (lastU && !A.busy) { const b = document.createElement('div'); b.className = 'bact'; b.innerHTML = '<button data-a="edit">Uredi</button>'; $('button', b).onclick = aiEditLast; d.append(b); }
   }
   return d;
 }
@@ -3169,7 +3499,7 @@ function aiRegen() {
   if (A.busy) return; const u = lastUserIdx(); if (u < 0) return;
   const um = A.msgs[u]; A.msgs.length = u; A.pend = (um.att || []).slice(); saveChat(); aiSend(rawOf(um));
 }
-function aiEdit() {
+function aiEditLast() {
   if (A.busy) return; const u = lastUserIdx(); if (u < 0) return;
   const um = A.msgs[u]; A.msgs.length = u; A.pend = (um.att || []).slice(); saveChat(); renderAi();
   const ta = $('#ai-ta'); ta.value = rawOf(um); aiGrow(); ta.focus();
@@ -3420,7 +3750,7 @@ window.addEventListener('focus', () => setTimeout(() => aiKeyCheck(2), 300));
 
 /* ================= zagon ================= */
 window.onAndroidBack = () => {
-  if (!$('#cam').hidden) { camClose(); return true; }
+  if (!$('#cam').hidden) { camBack(); return true; }
   if (!$('#ov').hidden) { if (!dlgModal) { const c = dlgCancel; closeDlg(); c && c(); } return true; }
   if (!$('#menu').hidden) { hideMenu(); return true; }
   return false;
@@ -3440,6 +3770,8 @@ window.onAndroidBack = () => {
   applyLayout();
   route(); showScreens(); requestAnimationFrame(frame);
   try { if (syOn()) setTimeout(() => syncNow(), 1200); } catch (e) { }
+  /* začetni zaslon: vsaj kratek čas viden, nato zbledi (če se kaj zalomi, ga CSS po 7 s odstrani sam) */
+  const sp = $('#splash'); if (sp) setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 500); }, Math.max(0, 1000 - performance.now()));
 })();
 
 /* ===== bližnjice na tipkovnici (računalnik) ===== */
@@ -3448,7 +3780,7 @@ document.addEventListener('keydown', e => {
   const t = e.target, tag = (t && t.tagName) || '', k = e.key;
   const click = id => { const b = $(id); if (b && !b.disabled && b.offsetParent !== null) { b.click(); e.preventDefault(); return true; } return false; };
   if (k === 'Escape') {
-    if (!$('#cam').hidden) { camClose(); return; }
+    if (!$('#cam').hidden) { camBack(); return; }
     if (!$('#ov').hidden) { if (!dlgModal) { const c = dlgCancel; closeDlg(); c && c(); } return; }
     if (!$('#menu').hidden) { hideMenu(); return; }
     if (/INPUT|TEXTAREA|SELECT/.test(tag)) { t.blur(); return; }
@@ -3841,9 +4173,13 @@ function helpDlg() {
   <h3>AI učitelj</h3><p>Postavljaj vprašanja, izberi zapisek kot vir, vklopi <b>Splet</b> za aktualne odgovore ali tapni mikrofon in govori. Potrebuješ brezplačen Gemini ključ (Nastavitve → Umetna inteligenca).</p>
   <h3>Dodaj gradivo k zapisku</h3><p>V zapisku tapni »Dodaj gradivo«: dodaš lahko nove fotografije, posnetek ali besedilo. AI jih vključi v obstoječe zapiske ali doda na konec. Če ti ni všeč, tapni ✨ AI → Razveljavi.</p>
   <h3>Zvočna verzija zapiskov</h3><p>Ko so zapiski narejeni, aplikacija sama pripravi eno tekočo zvočno datoteko. V zapisku jo najdeš na vrhu: pritisni predvajaj, premikaj drsnik, spremeni hitrost ali jo shrani. Zapiski se zanjo prej preoblikujejo v lep govorjeni jezik. Priprava dolgih zapiskov traja; pripravljen del lahko poslušaš že med pripravo, če se prekine, pa nadaljuje, kjer je obstala.</p>
+  <h3>Kamera</h3><p>Slikaj stran za stranjo, na koncu tapni <b>Končano</b>. Povečaš s ščipanjem ali gumbi 1× 2× 3×, z dotikom ostriš, zgoraj so bliskavica, mreža, časovnik in svetlost, spodaj obračanje kamere. Sličica levo od sprožilca odpre pregled in brisanje strani.</p>
+  <h3>Delo v ozadju</h3><p>Ko AI piše zapiske, tapni <b>Skrij</b>: medtem lahko snemaš ali delaš kaj drugega. Trak na vrhu pokaže napredek, na koncu pa <b>Odpri</b>.</p>
+  <h3>Rumena beseda</h3><p>Ko aplikacija bere zapiske ali zvočno verzijo, se beseda, ki jo bere, obarva rumeno in besedilo se pomika za njo. V zvočni verziji tapneš besedo in zvok skoči nanjo.</p>
   <h3>Branje na glas</h3><p>Aplikacija ima vgrajen slovenski glas, ki dela brez interneta in ni omejen. Nič ni treba nameščati. Ob prvi uporabi se pripravi nekaj sekund. Izbereš lahko tudi Googlov glas ali glas naprave: Nastavitve → Umetna inteligenca.</p>
   <h3>Profil</h3><p>Ikona osebe zgoraj: z njo prenesi zapiske, kartice, pogovore in Gemini ključ na vse svoje naprave. Posnetki zvoka ostanejo v napravi.</p>
   <h3>Bližnjice (računalnik)</h3><p><kbd>R</kbd> snemanje · <kbd>N</kbd> nov zapisek · <kbd>Preslednica</kbd> predvajaj ali snemaj · <kbd>Esc</kbd> nazaj</p>`;
+  w.insertAdjacentHTML('beforeend', '<p class="hint" style="text-align:left;padding:8px 0 0">SnemalniZapiski, različica 3.9</p>');
   dlg('Pomoč: kaj kje je', w, [{ t: 'Zapri' }]);
 }
 
@@ -3960,13 +4296,14 @@ async function cvSpeak(text, sig) {
   }
   CV.cool = Date.now() + 10 * 60000; throw last || new CvErr('Googlov glas ni na voljo.', 'model');
 }
-function cvPlay(ac, pcm) {
+function cvPlay(ac, pcm, onStart) {
   return new Promise((res, rej) => {
     const b = ac.createBuffer(1, pcm.f.length, pcm.rate); b.copyToChannel(pcm.f, 0);
     const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); CV.src = s;
     const wd = setTimeout(() => { CV.src = null; CV.done = null; rej(new CvErr('Zvok se ne predvaja.', 'play')); }, b.duration * 1000 + 5000);
     CV.done = () => { clearTimeout(wd); res(); };
     s.onended = () => { clearTimeout(wd); if (CV.src === s) CV.src = null; CV.done = null; res(); };
+    if (onStart) { try { onStart(ac.currentTime + (ac.outputLatency || ac.baseLatency || 0)); } catch (e) { } }
     s.start();
   });
 }
@@ -3988,6 +4325,7 @@ function ttsSay(text) {
   if (!groups.length) return Promise.resolve('done');
   cvPrime();
   const tok = ++TTS.tok, ctl = new AbortController(); CV.ctl = ctl;
+  let hs = 0; const gb = groups.map(g => { const b = hs; hs += hlCount(g); return b; });   // št. besed pred posamezno skupino (označevanje)
   return new Promise(res => {
     let fin = false, k = 0;
     const end = st => { if (fin) return; fin = true; if (TTS.tok === tok) TTS.cb = null; res(st); };
@@ -3996,7 +4334,7 @@ function ttsSay(text) {
     const fall = e => {
       if (fin) return; fin = true; if (TTS.tok === tok) TTS.cb = null;
       if (!ttsDevAvail() && !pvCan()) { TTS.cvErr = (e && e.message) || ''; res('cvfail'); return; }
-      cvNote(e); res(pvCan() ? pvSay(groups.slice(k).join(' ')) : ttsSayDevice(groups.slice(k).join(' ')));
+      cvNote(e); HL.off += gb[k] || 0; res(pvCan() ? pvSay(groups.slice(k).join(' ')) : ttsSayDevice(groups.slice(k).join(' ')));
     };
     (async () => {
       const pend = []; const get = i => { if (i < groups.length && !pend[i]) { pend[i] = cvSpeak(groups[i], ctl.signal); pend[i].catch(() => { }); } };
@@ -4006,7 +4344,7 @@ function ttsSay(text) {
           const pcm = await pend[k]; if (dead()) return;
           get(k + 1);
           const ac = await cvAudioCtx(); if (dead()) return;
-          await cvPlay(ac, pcm); if (dead()) return;
+          const gk = k; await cvPlay(ac, pcm, t0 => hlAudioUnit(groups[gk], pcm.f, pcm.rate, gb[gk], ac, t0)); if (dead()) return;
         }
         end('done');
       } catch (e) { if (dead()) return; if (e && e.name === 'AbortError') end('cancel'); else fall(e); }
@@ -4070,6 +4408,7 @@ function pvSay(text, fallback) {
   if (!pvCan()) return dev(sents.join(' '));
   ttsCancel(); cvPrime();
   const tok = ++TTS.tok, id = tok;
+  let hs = 0; const sb = sents.map(s => { const b = hs; hs += hlCount(s); return b; });   // št. besed pred posameznim stavkom (označevanje)
   return new Promise(res => {
     let fin = false, k = 0, playing = false; const q = [];
     const end = st => { if (fin) return; fin = true; PV.h = null; try { PV.w && PV.w.postMessage({ t: 'stop' }); } catch (e) { } if (TTS.tok === tok) TTS.cb = null; res(st); };
@@ -4080,7 +4419,7 @@ function pvSay(text, fallback) {
       fin = true; PV.h = null; try { PV.w && PV.w.postMessage({ t: 'stop' }); } catch (e) { } if (TTS.tok === tok) TTS.cb = null;
       PV.err = msg || PV.err; if (!rest) { res('done'); return; }
       if (!ttsDevAvail()) { TTS.cvErr = 'Slovenski glas v aplikaciji ne dela (' + PV.err + ').'; res('cvfail'); return; }
-      pvNote(); res(dev(rest));
+      pvNote(); HL.off += sb[k] || 0; res(dev(rest));
     };
     const pump = async () => {
       if (playing) return; playing = true;
@@ -4089,7 +4428,7 @@ function pvSay(text, fallback) {
           if (k >= sents.length) { end('done'); return; }
           const it = q.find(x => x.k === k); if (!it) break;
           q.splice(q.indexOf(it), 1);
-          if (it.f) { const ac = await cvAudioCtx(); if (dead()) return; await cvPlay(ac, { rate: it.rate, f: it.f }); if (dead()) return; }
+          if (it.f) { const ac = await cvAudioCtx(); if (dead()) return; const sk = k; await cvPlay(ac, { rate: it.rate, f: it.f }, t0 => hlAudioUnit(sents[sk], it.f, it.rate, sb[sk], ac, t0)); if (dead()) return; }
           k++;
           try { PV.w && PV.w.postMessage({ t: 'allow', id, n: k + 3 }); } catch (e) { }
         }
@@ -4158,7 +4497,7 @@ const narrRtf = () => S.narrRtf > 0 ? S.narrRtf : (window.Android ? 1.2 : 0.3); 
 const narrMins = md => narrWords(ttsClean(md)) / 145;
 function narrDur(min) { min = Math.max(0, min); if (min < 1) return 'manj kot minuto'; if (min < 90) return 'približno ' + Math.round(min) + ' min'; return 'približno ' + Math.floor(min / 60) + ' h ' + Math.round(min % 60) + ' min'; }
 const narrNow = () => NARR.clock ? NARR.clock() : Date.now();
-const narrWork = (on, txt) => { try { if (window.Android) { if (on && Android.workOn) Android.workOn(txt || 'Priprava zvoka …'); else if (!on && Android.workOff) Android.workOff(); } } catch (e) { } };
+const narrWork = (on, txt) => { WK.narr = !!on; workSync(txt || 'Priprava zvoka …'); };
 /* brez AI: samo razdelek Povzetek (če ga je), sicer prvih 700 besed */
 function narrShortFallback(md) {
   const m = String(md).match(/^##\s*Povzetek[^\n]*\n([\s\S]*?)(?=\n#{1,2}\s|$)/mi), t = ttsClean(m && m[1].trim().length > 80 ? m[1] : md).trim(), w = t.split(/\s+/);
@@ -4217,7 +4556,9 @@ function narrSynth(segs, g, ck) {
       const finish = () => {
         PV.h = null; let n = 0; segs.forEach((s, k) => { n += (parts[k] ? parts[k].length : 0) + Math.round(s.p * rate); });
         const out = new Int16Array(n); let o = 0; segs.forEach((s, k) => { if (parts[k]) { out.set(parts[k], o); o += parts[k].length; } o += Math.round(s.p * rate); });
-        res({ rate, i16: out });
+        const tl = []; let o2 = 0;   // kdaj se v zvoku govor posameznega kosa začne in konča (za rumeno označevanje besed)
+        segs.forEach((s, k) => { const pk = parts[k], sp = hlSpeech(pk, rate); tl.push([Math.round((o2 / rate + sp[0]) * 100) / 100, Math.round((o2 / rate + sp[1]) * 100) / 100]); o2 += (pk ? pk.length : 0) + Math.round(s.p * rate); });
+        res({ rate, i16: out, tl, segs: segs.map(s => [s.t, s.p >= 0.5 ? 1 : 0]) });
       };
       if (k0 >= total) return finish();
       PV.h = m => {
@@ -4293,7 +4634,7 @@ async function narrNext() {
     let r;
     try { r = await narrSynth(segs, g, ck); }
     catch (e) { try { if (g.flush) await g.flush(); } catch (x) { } throw e; }
-    const dur = r.i16.length / r.rate, ab = r.i16.buffer, meta = { h: narrHash(n), ai, len: job.len, rate: r.rate, dur, ts: Date.now(), bytes: ab.byteLength };
+    const dur = r.i16.length / r.rate, ab = r.i16.buffer, meta = { h: narrHash(n), ai, len: job.len, rate: r.rate, dur, ts: Date.now(), bytes: ab.byteLength, segs: r.segs, tl: r.tl };
     await DB.setKv('narr:' + n.id, ab); await DB.setKv('narrm:' + n.id, meta); await narrCkClear(n.id);
     if (NARR.playId === n.id) { narrPause(); narrReset(); }
     if (String(NARR.playId) === 'part:' + n.id) { NARR.resumeAt = NARR.au && !isNaN(NARR.au.currentTime) ? NARR.au.currentTime : (NARR.partPos || 0); narrReset(); }
@@ -4340,7 +4681,8 @@ function narrAu() {
   const a = NARR.au = new Audio(); a.preload = 'auto'; try { a.preservesPitch = true; a.webkitPreservesPitch = true; } catch (e) { }
   a.addEventListener('timeupdate', () => narrTick());
   ['play', 'pause', 'ended'].forEach(ev => a.addEventListener(ev, () => {
-    if (ev === 'play') { try { audio.pause(); } catch (e) { } try { ttsCancel(); ttsOn = false; updTts(); } catch (e) { } }
+    if (ev === 'play') { try { audio.pause(); } catch (e) { } try { ttsCancel(); ttsOn = false; updTts(); try { hlEnd(); } catch (e) { } } catch (e) { } }
+    if (NARR.kw) { if (ev === 'play') { if (!NARR.kwRaf) NARR.kwRaf = requestAnimationFrame(narrKwLoop); } else narrKw(); }
     if (String(NARR.playId).startsWith('part:')) { if (ev === 'ended') narrPartEnd(); else { if (ev === 'pause') NARR.partPos = a.currentTime; narrUi(); } return; }
     narrTick(true);
   }));
@@ -4359,7 +4701,46 @@ async function narrPlay() {
   }
   if (a.paused) { try { await a.play(); } catch (e) { toast('Predvajanje ni uspelo.'); } } else a.pause();
 }
+/* besedilo zvočne verzije: rumeno označena je beseda, ki se predvaja; dotik besede skoči nanjo */
+function narrTxtBuild(meta, id) {
+  NARR.kw = null;
+  if (!meta.segs || !meta.tl || meta.segs.length !== meta.tl.length || S.narrTxt === false) return null;
+  const box = document.createElement('div'); box.className = 'nr-txt'; box.id = 'nr-txt';
+  const els = [], times = []; let p = null;
+  meta.segs.forEach(([t, par], k) => {
+    p = p || document.createElement('p');
+    const tk = hlToks(t), tt = hlTimes(t, meta.tl[k][0], meta.tl[k][1]); let last = 0;
+    tk.forEach((w, i) => {
+      if (w.s > last) p.append(t.slice(last, w.s));
+      const sp = document.createElement('span'); sp.className = 'kw'; sp.textContent = w.w; sp.dataset.i = els.length; p.append(sp); els.push(sp); times.push(tt[i]); last = w.s + w.w.length;
+    });
+    if (last < t.length) p.append(t.slice(last));
+    p.append(' ');
+    if (par || k === meta.segs.length - 1) { box.append(p); p = null; }
+  });
+  if (!els.length) return null;
+  box.style.position = 'relative';
+  const k = NARR.kw = { id, box, els, t: Float64Array.from(times), cur: -1, userT: 0 };
+  ['wheel', 'touchstart'].forEach(ev => box.addEventListener(ev, () => { k.userT = Date.now(); }, { passive: true }));
+  box.onclick = e => { const sp = e.target.closest ? e.target.closest('.kw') : null; if (sp) narrSeekWord(+sp.dataset.i); };
+  return box;
+}
+async function narrSeekWord(i) {
+  const k = NARR.kw; if (!k || !N.note) return;
+  try { if (NARR.playId !== k.id) await narrPlay(); const a = narrAu(); a.currentTime = k.t[i]; if (a.paused) await a.play(); } catch (e) { }
+  narrKw();
+}
+function narrKw() {
+  const k = NARR.kw, a = NARR.au; if (!k || !a || !k.box.isConnected || NARR.playId !== k.id) return;
+  const i = hlFind(k.t, a.currentTime + 0.04); if (i === k.cur) return;
+  const pv = k.els[k.cur]; if (pv) pv.classList.remove('on');
+  const e = k.els[i]; if (!e) return; e.classList.add('on'); k.cur = i;
+  const b = k.box; if (Date.now() - k.userT < 4000) return;
+  if (e.offsetTop < b.scrollTop + 16 || e.offsetTop + e.offsetHeight > b.scrollTop + b.clientHeight - 16) { try { b.scrollTo({ top: Math.max(0, e.offsetTop - b.clientHeight * 0.35), behavior: 'smooth' }); } catch (x) { b.scrollTop = Math.max(0, e.offsetTop - b.clientHeight * 0.35); } }
+}
+function narrKwLoop() { NARR.kwRaf = 0; narrKw(); const a = NARR.au; if (a && !a.paused && NARR.kw) NARR.kwRaf = requestAnimationFrame(narrKwLoop); }
 function narrTick(full) {
+  narrKw();
   const a = NARR.au, bar = $('#narr-bar'); if (!bar || !a || NARR.playId !== (N.note && N.note.id)) { if (full && bar) narrUi(); return; }
   const sk = $('#nr-seek', bar), t = $('#nr-t', bar); if (sk && document.activeElement !== sk) sk.value = a.currentTime; if (t) t.textContent = narrT(a.currentTime);
   if (full) { const b = $('#nr-play', bar); if (b) { b.innerHTML = ic(a.paused ? 'play' : 'pause'); b.setAttribute('aria-label', a.paused ? 'Predvajaj' : 'Premor'); } }
@@ -4401,10 +4782,13 @@ function narrUi(light) {
       (stale ? '<div class="nr-stale">Zapiski so se spremenili.<button class="sbtn sm acc" id="nr-upd">Posodobi</button></div>' : '') +
       (NARR.err && NARR.err.id === id ? '<div class="nr-err">Priprava ni uspela: ' + esc(NARR.err.msg) + '</div>' : '');
     $('#nr-play', bar).onclick = () => narrPlay();
-    $('#nr-seek', bar).oninput = e => { const au = narrAu(); if (NARR.playId === id) au.currentTime = +e.target.value; $('#nr-t', bar).textContent = narrT(+e.target.value); };
+    const tbox = narrTxtBuild(meta, id); if (tbox) { $('.nr-row', bar).after(tbox); narrKw(); }
+    else if (!meta.segs) { const hn = document.createElement('div'); hn.className = 'nr-sub'; hn.textContent = 'Za rumeno označevanje besed izberi ⋯ in Naredi znova.'; $('.nr-row', bar).after(hn); }
+    $('#nr-seek', bar).oninput = e => { const au = narrAu(); if (NARR.playId === id) au.currentTime = +e.target.value; $('#nr-t', bar).textContent = narrT(+e.target.value); narrKw(); };
     $('#nr-sp', bar).onclick = () => { const L = [1, 1.25, 1.5, 0.85]; NARR.speed = L[(L.indexOf(NARR.speed) + 1) % L.length]; const au = narrAu(); au.defaultPlaybackRate = NARR.speed; au.playbackRate = NARR.speed; $('#nr-sp', bar).textContent = NARR.speed + '×'; };
     $('#nr-more', bar).onclick = () => menu([
       { t: 'Shrani zvočno datoteko (WAV)', fn: async () => { const ab = await DB.kv('narr:' + id); if (ab) await saveBlob(wavBlob(new Pcm(meta.rate, new Int16Array(ab))), safeName(n.title || 'zapisek') + ' (zvočno).wav', 'audio/wav'); } },
+      ...(meta.segs ? [{ t: S.narrTxt === false ? 'Pokaži besedilo' : 'Skrij besedilo', fn: () => { S.narrTxt = S.narrTxt === false; saveS(); narrUi(); } }] : []),
       meta.len === 'short' ? { t: 'Naredi celo verzijo', fn: () => redo('full') } : { t: 'Naredi skrajšano verzijo (okoli 5 min)', fn: () => redo('short') },
       { t: 'Naredi znova', fn: () => redo(meta.len || 'full') },
       { t: 'Izbriši zvočno verzijo', cls: 'danger', fn: async () => { narrPause(); if (NARR.playId === id) narrReset(); await DB.delKv('narr:' + id); await DB.delKv('narrm:' + id); NARR.cur = { id, meta: null }; narrUi(); } }
@@ -4491,10 +4875,143 @@ async function addMat(src) {
       md = cleanMd(await aiCall(parts, { sys: AI_SYS, signal: ui.signal }));
       if (md.length < n.md.length * 0.6) throw new AIError('AI je zapiske preveč skrajšal, zato jih nisem spremenila. Poskusi »Dodaj na konec kot nov del«.', 'api');
     }
-    if (thumbs.length) n.imgs = (n.imgs || []).concat(thumbs).slice(-40);
-    if (tr && !(n.transcript || '').includes(tr.slice(0, 200))) n.transcript = (n.transcript ? n.transcript.trimEnd() + '\n\n' : '') + tr;
-    ui.close(); setMd(n, md); toast('Gradivo je dodano. Razveljavi: ✨ AI → Razveljavi.', 4500);
-  } catch (e) { ui.close(); aiFail(e); }
+    const bg = ui.end();
+    setMd(n, md, bg, t => {
+      if (thumbs.length) t.imgs = (t.imgs || []).concat(thumbs).slice(-40);
+      if (tr && !(t.transcript || '').includes(tr.slice(0, 200))) t.transcript = (t.transcript ? t.transcript.trimEnd() + '\n\n' : '') + tr;
+    });
+    jobSay(bg, 'Gradivo je dodano. Razveljavi: ✨ AI → Razveljavi.', '#note/' + n.id, false, 4500);
+  } catch (e) { const bg = ui.end(); aiFail(e, '', bg); }
+}
+
+/* ================= Rumeno označevanje besede med branjem =================
+ * Besedilo, ki ga glas bere, se v zapisku razdeli na besede; trenutna beseda se obarva rumeno in zaslon se pomika za njo.
+ * Čase besed ocenimo iz dolžine zvoka (stavek ali odstavek) in dolžine besed; pri glasu naprave jih popravijo dogodki glasu. */
+const HL_W = /[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu;
+const HL_T = /([\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*)([^\p{L}\p{N}\s]*)/gu;
+const HL = { on: false, spans: [], map: null, off: 0, cur: -1, unit: null, raf: 0, userT: 0, scrT: 0, wps: 12 };
+/* besede besedila: [{w: beseda, p: ločila za njo, s: začetek v nizu}] */
+function hlToks(text) {
+  const out = []; HL_T.lastIndex = 0; let m; const t = String(text || '');
+  while ((m = HL_T.exec(t))) out.push({ w: m[1], p: m[2], s: m.index });
+  return out;
+}
+const hlCount = text => hlToks(text).length;
+/* začetki besed v časovnem razponu [t0, t1]: daljše besede in premori ob ločilih dobijo več časa */
+function hlWeights(tk) {
+  return tk.map((k, i) => { let w = k.w.length + 2; if (i < tk.length - 1) { if (/[,;:–—\-]/.test(k.p)) w += 3; else if (/[.!?…]/.test(k.p)) w += 6; } return w; });
+}
+function hlTimes(text, t0, t1) {
+  const tk = hlToks(text), n = tk.length, t = new Float64Array(n); if (!n) return t;
+  const wt = hlWeights(tk), tot = wt.reduce((a, b) => a + b, 0) || 1; let acc = 0;
+  for (let i = 0; i < n; i++) { t[i] = t0 + (t1 - t0) * acc / tot; acc += wt[i]; }
+  return t;
+}
+/* kje je v zvoku govor (brez tišine na začetku in koncu), v sekundah */
+function hlSpeech(a, rate) {
+  const n = a ? a.length : 0; if (!n || !rate) return [0, 0];
+  let pk = 0; for (let i = 0; i < n; i += 8) { const v = Math.abs(a[i]); if (v > pk) pk = v; }
+  const thr = pk * 0.04; let s = 0, e = n - 1;
+  while (s < n && Math.abs(a[s]) <= thr) s++;
+  while (e > s && Math.abs(a[e]) <= thr) e--;
+  if (e - s < rate * 0.2) return [0, n / rate];
+  return [Math.max(0, s - 0.03 * rate) / rate, Math.min(n, e + 1 + 0.03 * rate) / rate];
+}
+const hlFind = (t, x) => { let lo = 0, hi = t.length - 1, r = 0; while (lo <= hi) { const m = (lo + hi) >> 1; if (t[m] <= x) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
+
+/* ---- besede v prikazanem zapisku ---- */
+function hlWrap(root) {
+  const spans = [], nodes = [];
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeValue.trim() && !(n.parentElement && n.parentElement.closest('.bl,.narr,button,textarea,input,select,script,style')) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+  while (tw.nextNode()) nodes.push(tw.currentNode);
+  for (const nd of nodes) {
+    const t = nd.nodeValue; HL_W.lastIndex = 0; let m, last = 0, frag = null;
+    while ((m = HL_W.exec(t))) {
+      frag = frag || document.createDocumentFragment();
+      if (m.index > last) frag.append(t.slice(last, m.index));
+      const sp = document.createElement('span'); sp.className = 'rw'; sp.textContent = m[0]; frag.append(sp); spans.push(sp); last = m.index + m[0].length;
+    }
+    if (frag) { if (last < t.length) frag.append(t.slice(last)); nd.replaceWith(frag); }
+  }
+  return spans;
+}
+function hlUnwrap() {
+  const ps = new Set();
+  HL.spans.forEach(sp => { if (sp.isConnected) { ps.add(sp.parentNode); sp.replaceWith(document.createTextNode(sp.textContent)); } });
+  ps.forEach(p => { try { p.normalize(); } catch (e) { } });
+}
+/* začne označevanje za besedilo, ki ga bo prebral glas */
+function hlBegin(text) {
+  hlEnd();
+  if (N.edit || !(N.view === 'notes' || N.view === 'tr')) return false;
+  const root = $('#nt-body'); if (!root) return false;
+  const sp = hlToks(text).map(k => k.w.toLowerCase());
+  const spans = hlWrap(root);
+  if (!spans.length || !sp.length) { HL.spans = spans; hlUnwrap(); HL.spans = []; return false; }
+  const D = spans.map(s => s.textContent.toLowerCase()), map = new Int32Array(sp.length).fill(-1); let j = 0;
+  for (let i = 0; i < sp.length; i++) {
+    let f = -1; for (let q = j, e = Math.min(D.length, j + 14); q < e; q++) if (D[q] === sp[i]) { f = q; break; }
+    if (f >= 0) { map[i] = f; j = f + 1; }
+  }
+  let last = -1; for (let i = 0; i < map.length; i++) { if (map[i] < 0) map[i] = last; else last = map[i]; }   // neuvrščena beseda ostane na prejšnji
+  Object.assign(HL, { on: true, spans, map, off: 0, cur: -1, unit: null });
+  return true;
+}
+function hlEnd() {
+  if (HL.raf) { cancelAnimationFrame(HL.raf); HL.raf = 0; }
+  if (HL.spans.length) hlUnwrap();
+  Object.assign(HL, { on: false, spans: [], map: null, off: 0, cur: -1, unit: null });
+}
+function hlHalt() { HL.unit = null; }
+function hlSet(i) {
+  if (!HL.on || !HL.map) return;
+  const j = HL.map[i]; if (j == null || j < 0 || j === HL.cur) return;
+  const sp = HL.spans[j]; if (!sp) return;
+  if (!sp.isConnected) { if (HL.spans[0] && !HL.spans[0].isConnected) HL.on = false; return; }   // zapisek je bil med branjem ponovno narisan
+  const pv = HL.spans[HL.cur]; if (pv) pv.classList.remove('on');
+  sp.classList.add('on'); HL.cur = j;
+  hlScrollTo(sp);
+}
+function hlScrollTo(el) {
+  const now = Date.now(); if (now - HL.userT < 4000 || now - HL.scrT < 300) return;
+  const r = el.getBoundingClientRect(), vh = window.innerHeight;
+  if (r.top > 110 && r.bottom < vh * 0.66) return;
+  HL.scrT = now;
+  let sc = null; for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight + 4) { sc = p; break; } }
+  const dy = r.top - vh * 0.38;
+  try { if (sc) sc.scrollBy({ top: dy, behavior: 'smooth' }); else window.scrollBy({ top: dy, behavior: 'smooth' }); } catch (e) { }
+}
+['wheel', 'touchstart', 'mousedown'].forEach(ev => document.addEventListener(ev, () => { HL.userT = Date.now(); }, { passive: true, capture: true }));
+
+/* ---- zvok: enota (stavek ali odstavek) se začne predvajati ---- */
+function hlLoop() {
+  HL.raf = 0; const u = HL.unit; if (!HL.on || !u) return;
+  try { hlSet(HL.off + u.base + hlFind(u.t, u.clock())); } catch (e) { }
+  HL.raf = requestAnimationFrame(hlLoop);
+}
+function hlRun(u) { if (!HL.on) return; HL.unit = u; if (!HL.raf) HL.raf = requestAnimationFrame(hlLoop); }
+/* zvok f (Float32/Int16) v AudioContextu ac se začne ob času t0: besede enote razporedi po govorjenem delu */
+function hlAudioUnit(text, f, rate, base, ac, t0) {
+  if (!HL.on) return;
+  const [a, b] = hlSpeech(f, rate), t = hlTimes(text, a, b || f.length / rate);
+  hlRun({ t, base, clock: () => ac.currentTime - t0 });
+}
+
+/* ---- glas naprave: dogodki začetka in položaja besede, sicer ocena po hitrosti ---- */
+function hlDevUnit(text, base) {   // vrne upravljavca za en kos besedila, ki ga bere glas naprave
+  if (!HL.on) return null;
+  const tk = hlToks(text), wt = hlWeights(tk), tot = wt.reduce((a, b) => a + b, 0) || 1;
+  const u = { t: null, base, t0: 0, exact: false, tot, started: 0 };
+  const est = () => { const d = tot / HL.wps; return hlTimes(text, 0, d); };
+  const api = {
+    start() { u.t0 = performance.now(); u.started = u.t0; u.t = est(); hlRun({ t: u.t, base, clock: () => u.exact ? -1 : (performance.now() - u.t0) / 1000 }); },
+    range(s) {   // položaj v nizu → beseda
+      let k = 0; for (let i = 0; i < tk.length; i++) { if (tk[i].s <= s) k = i; else break; }
+      u.exact = true; HL.unit = null; hlSet(HL.off + base + k);
+    },
+    end() { if (u.started && !u.exact) { const el = (performance.now() - u.started) / 1000; if (el > 0.4) HL.wps = Math.max(6, Math.min(25, 0.5 * HL.wps + 0.5 * tot / el)); } }
+  };
+  return api;
 }
 
 </script>

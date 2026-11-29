@@ -242,19 +242,55 @@ function parseJsonLoose(t) {
   }
 }
 
-/* okno z napredkom */
+/* okno z napredkom: da se ga skriti, delo pa teče v ozadju (trak na vrhu pokaže napredek in na koncu »Odpri«) */
+const JOBS = [], NOTICES = []; let JOBN = 0, jobFlag = false;
 function busy(msg) {
   const ac = new AbortController(), w = document.createElement('div');
-  w.innerHTML = '<div class="spin"></div><p class="bmsg"></p><p class="hint" style="padding:0">Ostani v aplikaciji, dokler se ne konča.</p>';
+  w.innerHTML = '<div class="spin"></div><p class="bmsg"></p><p class="hint" style="padding:0">Traja lahko minuto ali dve. Tapni »Skrij«, da medtem snemaš ali delaš kaj drugega; ko bo gotovo, ti sporočim.</p>';
   const m = $('.bmsg', w); m.textContent = msg;
-  dlg('Delam …', w, [{ t: 'Prekliči', fn: () => ac.abort() }], { modal: true });
-  keepOn(true);
-  return { signal: ac.signal, set: t => { m.textContent = t; }, close: () => { keepOn(false); closeDlg(); } };
+  const id = 'job' + (++JOBN), job = { id, msg };
+  const hide = () => { jobBar(); };
+  job.shown = () => !$('#ov').hidden && w.isConnected;
+  job.show = () => dlg('Delam …', w, [{ t: 'Prekliči', fn: () => ac.abort() }, { t: 'Skrij', fn: hide }], { onCancel: hide });
+  JOBS.push(job); keepOn(true, id); WK.jobs++; workSync(msg); job.show();
+  const end = () => {
+    const i = JOBS.indexOf(job); if (i < 0) return !job.shown();
+    const was = job.shown(); JOBS.splice(i, 1); keepOn(false, id); WK.jobs = Math.max(0, WK.jobs - 1); workSync();
+    if (was) closeDlg();
+    jobFlag = !was; setTimeout(() => { jobFlag = false; }, 0); jobBar();
+    return !was;
+  };
+  return { signal: ac.signal, bg: () => !job.shown(), set: t => { job.msg = t; m.textContent = t; if (!job.shown()) jobBar(); }, close: end, end };
 }
-function aiFail(e, extra) {
+function jobBar() {
+  const el = $('#jobs'); if (!el) return; el.innerHTML = '';
+  JOBS.forEach(j => {
+    if (j.shown()) return;
+    const d = document.createElement('div'); d.className = 'jb'; d.innerHTML = '<div class="spin"></div><span class="jt"></span><button>Odpri</button>';
+    $('.jt', d).textContent = j.msg; d.onclick = () => j.show(); el.append(d);
+  });
+  NOTICES.forEach(n => {
+    const d = document.createElement('div'); d.className = 'jb ' + n.kind; d.innerHTML = '<span class="jt"></span>' + (n.label ? '<button class="ja"></button>' : '') + '<button class="jx" aria-label="Zapri">×</button>';
+    $('.jt', d).textContent = (n.kind === 'err' ? '! ' : '✓ ') + n.msg;
+    const rm = () => { const i = NOTICES.indexOf(n); if (i >= 0) NOTICES.splice(i, 1); jobBar(); };
+    if (n.label) { const a = $('.ja', d); a.textContent = n.label; a.onclick = () => { rm(); n.fn && n.fn(); }; }
+    $('.jx', d).onclick = rm; el.append(d);
+  });
+  el.hidden = !el.children.length;
+}
+function noticeAdd(msg, label, fn, kind = 'ok') { NOTICES.push({ msg, label, fn, kind }); while (NOTICES.length > 3) NOTICES.shift(); jobBar(); }
+/* konec dela: če je bilo okno skrito, samo sporočilo v traku (brez preskoka na drug zaslon), sicer odpri rezultat */
+function jobSay(bg, msg, hash, nav = true, ms) {
+  if (bg) { toast(msg, ms); noticeAdd(msg, hash ? 'Odpri' : '', hash ? () => go(hash) : null, 'ok'); }
+  else { toast(msg, ms); if (hash && nav) go(hash); }
+}
+function aiFail(e, extra, bg) {
   if (e && e.name === 'AbortError') { toast('Preklicano.'); return; }
+  if (bg == null) bg = jobFlag; jobFlag = false;
   const key = e && (e.code === 'key' || e.code === 'nokey');
-  dlg('Ni uspelo', '<p>' + esc((e && e.message) || String(e)) + '</p>' + (extra ? '<p>' + esc(extra) + '</p>' : ''), [{ t: 'V redu' }, ...(key ? [{ t: 'Nastavitve AI', fn: aiSettings }] : [])]);
+  const show = () => dlg('Ni uspelo', '<p>' + esc((e && e.message) || String(e)) + '</p>' + (extra ? '<p>' + esc(extra) + '</p>' : ''), [{ t: 'V redu' }, ...(key ? [{ t: 'Nastavitve AI', fn: aiSettings }] : [])]);
+  if (bg) { noticeAdd('Ni uspelo: ' + String((e && e.message) || e).slice(0, 70), 'Poglej', show, 'err'); return; }
+  show();
 }
 function aiSetupDlg(why) {
   dlg('Vklopi brezplačni AI', `<p>${esc(why)}</p><ol class="steps"><li>Tapni »Odpri Google AI Studio« in se prijavi z Google računom.</li><li>Tapni »Create API key« in nato »Copy« ob ključu.</li><li>Vrni se v aplikacijo: ključ se vnese sam.</li></ol><p class="hint" style="text-align:left;padding:0">Traja 2 minuti, brez kartice. Ključ je shranjen samo v tej aplikaciji.</p>`, [{ t: 'Pozneje' }, { t: 'Vnesi sama', fn: aiSettings }, { t: 'Odpri Google AI Studio', fn: aiSetupOpen }]);
@@ -350,17 +386,17 @@ async function noteFromRec(meta) {
     ui.set('Pišem zapiske …');
     const md = await aiNotes({ ...o, text: tr, signal: ui.signal });
     const n = newNote({ title: titleOf(md) || meta.name, subject: o.subject, md, transcript: tr, recId: meta.id });
-    await DB.putNote(n); ui.close(); toast('Zapiski so pripravljeni.'); try { narrAuto(n); } catch (e) { } go('#note/' + n.id);
+    await DB.putNote(n); const bg = ui.end(); try { narrAuto(n); } catch (e) { } jobSay(bg, 'Zapiski so pripravljeni.', '#note/' + n.id);
   } catch (e) {
-    ui.close();
+    const bg = ui.end();
     const have = (tr || e.partial || '').trim();
     if (have && !(e && e.name === 'AbortError' && !tr)) {
       const n = newNote({ title: meta.name, subject: o.subject, md: '', transcript: have, recId: meta.id });
       await DB.putNote(n);
-      aiFail(e, 'Prepis govora je shranjen v novem zapisku. Tam tapni ✨ AI → »Naredi zapiske iz prepisa«, ko bo AI spet na voljo.');
+      aiFail(e, 'Prepis govora je shranjen v novem zapisku. Tam tapni ✨ AI → »Naredi zapiske iz prepisa«, ko bo AI spet na voljo.', bg);
       return;
     }
-    aiFail(e);
+    aiFail(e, '', bg);
   }
 }
 
@@ -393,39 +429,172 @@ async function noteFromImages(blobs) {
     ui.set('Berem in urejam zapiske …');
     const md = await aiNotes({ ...o, imgs: pr.map(p => p.b64), signal: ui.signal });
     const n = newNote({ title: titleOf(md) || 'Zapiski s fotografij', subject: o.subject, md, imgs: pr.map(p => p.thumb) });
-    await DB.putNote(n); ui.close(); toast('Zapiski so pripravljeni.'); try { narrAuto(n); } catch (e) { } go('#note/' + n.id);
-  } catch (e) { ui.close(); aiFail(e); }
+    await DB.putNote(n); const bg = ui.end(); try { narrAuto(n); } catch (e) { } jobSay(bg, 'Zapiski so pripravljeni.', '#note/' + n.id);
+  } catch (e) { const bg = ui.end(); aiFail(e, '', bg); }
 }
 
-/* kamera */
-const CAM = { stream: null, shots: [], done: null };
-function updCam() { $('#cam-n').textContent = CAM.shots.length ? pl(CAM.shots.length, 'stran', 'strani', 'strani', 'strani') : 'Slikaj stran zapiskov'; $('#cam-done').disabled = !CAM.shots.length; $('#cam-undo').disabled = !CAM.shots.length; }
+/* kamera: slikaš stran za stranjo (slikaš naprej), na koncu »Končano« pošlje strani v zapiske.
+ * Povečava (ščipanje, gumbi), bliskavica, ostrenje z dotikom, menjava kamere, osvetlitev, časovnik, mreža, pregled in brisanje strani. */
+const CAM = { stream: null, track: null, shots: [], thumbs: [], pend: 0, done: null, facing: 'environment', caps: {}, z: 1, zmin: 1, zmax: 4, hw: false, torch: false, timer: 0, cd: 0, cdT: 0, rev: -1, revUrl: '', zRaf: 0, zvT: 0 };
+const camShown = () => { const c = $('#cam'); return !!c && !c.hidden; };
+function updCam() {
+  const n = CAM.shots.length;
+  $('#cam-badge').textContent = n; $('#cam-done').disabled = !n || CAM.pend > 0;
+  const last = $('#cam-last'); last.style.visibility = n ? 'visible' : 'hidden';
+  if (n) { $('#cam-lastimg').src = CAM.thumbs[n - 1] || ''; $('#cam-lastn').textContent = n; }
+  $('#cam-hint').hidden = n > 0;
+}
+function camLayout() {
+  const v = $('#cam-v'), fr = $('#cam-frame'), vw = v.videoWidth, vh = v.videoHeight; if (!vw || !vh) return;
+  const k = Math.min(window.innerWidth / vw, window.innerHeight / vh);
+  fr.style.width = Math.round(vw * k) + 'px'; fr.style.height = Math.round(vh * k) + 'px';
+}
+window.addEventListener('resize', () => { if (camShown()) camLayout(); });
+$('#cam-v').addEventListener('resize', () => { if (camShown()) camLayout(); });
+const camAdv = c => { try { const p = CAM.track && CAM.track.applyConstraints({ advanced: [c] }); if (p && p.catch) p.catch(() => { }); } catch (e) { } };
+async function camStart() {
+  try { CAM.stream && CAM.stream.getTracks().forEach(t => t.stop()); } catch (e) { }
+  CAM.stream = CAM.track = null; CAM.torch = false;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('Kamera ni podprta.'), { name: 'NoMediaDevices' });
+  let st;
+  try { st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: CAM.facing }, width: { ideal: 2560 }, height: { ideal: 1920 } }, audio: false }); }
+  catch (e) { if (e && (e.name === 'OverconstrainedError' || e.name === 'NotReadableError')) st = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); else throw e; }
+  if (!camShown()) { st.getTracks().forEach(t => t.stop()); return; }   // medtem so kamero zaprli
+  CAM.stream = st; const v = $('#cam-v'); v.srcObject = st; await v.play();
+  camCaps(); camLayout();
+}
+function camCaps() {
+  const t = CAM.track = CAM.stream.getVideoTracks()[0]; let c = {};
+  try { c = (t.getCapabilities && t.getCapabilities()) || {}; } catch (e) { }
+  CAM.caps = c; const z = c.zoom;
+  if (z && typeof z.max === 'number' && z.max > z.min) { CAM.hw = true; CAM.zmin = z.min; CAM.zmax = Math.min(z.max, 10); }
+  else { CAM.hw = false; CAM.zmin = 1; CAM.zmax = 4; }
+  $('#cam-v').style.transform = ''; CAM.z = Math.max(CAM.zmin, Math.min(CAM.zmax, 1));
+  if (CAM.hw) camAdv({ zoom: CAM.z });
+  if (c.focusMode && c.focusMode.indexOf && c.focusMode.indexOf('continuous') >= 0) camAdv({ focusMode: 'continuous' });
+  const fl = $('#cam-fl'); fl.hidden = !c.torch; camTorchUi();
+  const ex = $('#cam-ex'), er = $('#cam-exr'), ec = c.exposureCompensation;
+  ex.hidden = !(ec && ec.max > ec.min); $('#cam-exp').hidden = true; ex.classList.remove('on');
+  if (!ex.hidden) { er.min = ec.min; er.max = ec.max; er.step = ec.step || (ec.max - ec.min) / 20; let cv = 0; try { cv = (t.getSettings() || {}).exposureCompensation || 0; } catch (e) { } er.value = cv; }
+  $('#cam-gr').classList.toggle('on', !!S.camGrid); $('#cam-grid').hidden = !S.camGrid;
+  camZoomUi(); camLevels();
+  try { navigator.mediaDevices.enumerateDevices().then(ds => { $('#cam-flip').style.visibility = ds.filter(d => d.kind === 'videoinput').length > 1 ? 'visible' : 'hidden'; }).catch(() => { }); } catch (e) { }
+}
+function camLevels() {
+  const box = $('#cam-zoom'); box.innerHTML = '';
+  const lv = []; [0.5, 1, 2, 3, 5].forEach(z => { if (z >= CAM.zmin - 0.01 && z <= CAM.zmax + 0.01) lv.push(z); });
+  if (CAM.zmax > 4 && lv.indexOf(5) < 0) lv.push(Math.floor(CAM.zmax));
+  if (!CAM.hw && lv.indexOf(4) < 0) lv.push(4);
+  lv.sort((a, b) => a - b).filter((z, i, A) => A.indexOf(z) === i).forEach(z => {
+    const b = document.createElement('button'); b.textContent = String(z).replace('.', ',') + '×'; b.dataset.z = z; b.onclick = () => camZoom(z); box.append(b);
+  });
+  camZoomUi();
+}
+function camZoomUi() {
+  const bs = $$('#cam-zoom button'); let best = null, bd = 1e9;
+  bs.forEach(b => { const d = Math.abs(+b.dataset.z - CAM.z); if (d < bd) { bd = d; best = b; } });
+  bs.forEach(b => { b.classList.toggle('on', b === best && bd < 0.2); });
+  if (best && bd >= 0.2) { /* vmesna vrednost: gumb ostane neoznačen, napis pokaže številko */ }
+}
+function camZoom(z) {
+  z = Math.max(CAM.zmin, Math.min(CAM.zmax, z)); if (!isFinite(z)) return; CAM.z = z;
+  if (CAM.hw) { if (!CAM.zRaf) CAM.zRaf = requestAnimationFrame(() => { CAM.zRaf = 0; camAdv({ zoom: CAM.z }); }); }
+  else $('#cam-v').style.transform = 'scale(' + z + ')';
+  camZoomUi();
+  const zv = $('#cam-zv'); zv.textContent = (Math.round(z * 10) / 10).toString().replace('.', ',') + '×'; zv.classList.add('on'); clearTimeout(CAM.zvT); CAM.zvT = setTimeout(() => zv.classList.remove('on'), 900);
+}
+function camFocus(x, y) {
+  const fr = $('#cam-frame'), r = fr.getBoundingClientRect(), f = $('#cam-focus');
+  f.style.left = (x - r.left - 35) + 'px'; f.style.top = (y - r.top - 35) + 'px'; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+  const fm = CAM.caps.focusMode || [];
+  if (fm.indexOf && fm.indexOf('single-shot') >= 0) {
+    camAdv({ focusMode: 'single-shot', pointsOfInterest: [{ x: Math.max(0, Math.min(1, (x - r.left) / r.width)), y: Math.max(0, Math.min(1, (y - r.top) / r.height)) }] });
+    setTimeout(() => { if (camShown() && fm.indexOf('continuous') >= 0) camAdv({ focusMode: 'continuous' }); }, 2500);
+  }
+}
+function camTorchUi() { const b = $('#cam-fl'); b.innerHTML = ic(CAM.torch ? 'flash' : 'flashoff'); b.classList.toggle('on', CAM.torch); }
+function camTimerUi() { $('#cam-tm-l').textContent = CAM.timer ? CAM.timer + ' s' : ''; $('#cam-tm').classList.toggle('on', !!CAM.timer); }
 async function camOpen(done) {
-  CAM.shots = []; CAM.done = done; $('#cam').hidden = false; updCam();
-  try {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('Kamera ni podprta.'), { name: 'NoMediaDevices' });
-    CAM.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
-    const v = $('#cam-v'); v.srcObject = CAM.stream; await v.play();
-  } catch (e) {
+  CAM.shots = []; CAM.thumbs = []; CAM.pend = 0; CAM.done = done; CAM.facing = 'environment'; CAM.timer = 0; CAM.rev = -1;
+  $('#cam').hidden = false; $('#cam-rev').hidden = true; $('#cam-exp').hidden = true; camTimerUi(); camTorchUi(); $('#cam-flip').style.visibility = 'hidden'; updCam(); keepOn(true, 'cam');
+  try { await camStart(); }
+  catch (e) {
     camClose();
     dlg('Kamera ni na voljo', '<p>' + esc(e.name === 'NotAllowedError' ? 'Dovoli uporabo kamere: Nastavitve → Aplikacije → SnemalniZapiski → Dovoljenja → Kamera.' : 'Kamere ni mogoče odpreti: ' + (e.message || e.name)) + '</p>', [{ t: 'V redu' }]);
   }
 }
 function camClose() {
   const c = $('#cam'); if (!c || c.hidden) return; c.hidden = true;
+  camCdStop(); camRevClose(); keepOn(false, 'cam');
   try { CAM.stream && CAM.stream.getTracks().forEach(t => t.stop()); } catch (e) { }
-  CAM.stream = null; try { $('#cam-v').srcObject = null; } catch (e) { }
+  CAM.stream = CAM.track = null; try { $('#cam-v').srcObject = null; $('#cam-v').style.transform = ''; } catch (e) { }
 }
-$('#cam-shot').onclick = () => {
+/* nazaj: najprej zapre pregled, nato vpraša, če so strani že posnete */
+function camBack() {
+  if (!camShown()) return;
+  if (!$('#cam-rev').hidden) { camRevClose(); return; }
+  if (CAM.shots.length) confirmD('Zavržem fotografije?', 'Posnetih strani: ' + CAM.shots.length + '. Če zapreš kamero, bodo zavržene.', 'Zavrži').then(ok => { if (ok) camClose(); });
+  else camClose();
+}
+function camCdStop() { clearInterval(CAM.cdT); CAM.cd = 0; const e = $('#cam-cd'); if (e) e.hidden = true; }
+function camShoot() {
+  if (CAM.cd) { camCdStop(); return; }
+  if (!CAM.timer) { camSnap(); return; }
+  CAM.cd = CAM.timer; const e = $('#cam-cd'); e.hidden = false; e.textContent = CAM.cd;
+  CAM.cdT = setInterval(() => { CAM.cd--; if (CAM.cd <= 0) { camCdStop(); camSnap(); } else $('#cam-cd').textContent = CAM.cd; }, 1000);
+}
+function camSnap() {
   const v = $('#cam-v'); if (!v.videoWidth) return;
-  const k = Math.min(1, 2200 / Math.max(v.videoWidth, v.videoHeight)), cv = document.createElement('canvas');
-  cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k); cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
-  cv.toBlob(b => { if (b) { CAM.shots.push(b); updCam(); } }, 'image/jpeg', 0.9);
+  const z = CAM.hw ? 1 : CAM.z, vw = v.videoWidth, vh = v.videoHeight, sw = vw / z, sh = vh / z, sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+  const k = Math.min(1, 2200 / Math.max(sw, sh)), cv = document.createElement('canvas'); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+  cv.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+  const th = document.createElement('canvas'), tk = 160 / Math.max(cv.width, cv.height); th.width = Math.max(1, Math.round(cv.width * tk)); th.height = Math.max(1, Math.round(cv.height * tk)); th.getContext('2d').drawImage(cv, 0, 0, th.width, th.height);
+  const tu = th.toDataURL('image/jpeg', 0.7); CAM.pend++; updCam();
+  cv.toBlob(b => { CAM.pend--; if (b && camShown()) { CAM.shots.push(b); CAM.thumbs.push(tu); } updCam(); }, 'image/jpeg', 0.9);
   v.classList.add('flash'); setTimeout(() => v.classList.remove('flash'), 120);
+  try { navigator.vibrate && navigator.vibrate(12); } catch (e) { }
+}
+/* pregled posnetih strani */
+function camRev(i) {
+  const n = CAM.shots.length; if (!n) { camRevClose(); return; }
+  i = Math.max(0, Math.min(n - 1, i)); CAM.rev = i;
+  if (CAM.revUrl) URL.revokeObjectURL(CAM.revUrl); CAM.revUrl = URL.createObjectURL(CAM.shots[i]);
+  $('#cam-rimg').src = CAM.revUrl; $('#cam-rn').textContent = (i + 1) + ' / ' + n; $('#cam-rev').hidden = false;
+  $('#cam-rl').style.visibility = i > 0 ? 'visible' : 'hidden'; $('#cam-rr').style.visibility = i < n - 1 ? 'visible' : 'hidden';
+}
+function camRevClose() { const r = $('#cam-rev'); if (r) r.hidden = true; CAM.rev = -1; if (CAM.revUrl) { URL.revokeObjectURL(CAM.revUrl); CAM.revUrl = ''; } }
+$('#cam-shot').onclick = camShoot;
+$('#cam-x').onclick = camBack;
+$('#cam-done').onclick = () => { if (CAM.pend) return; const s = CAM.shots.slice(), f = CAM.done; camClose(); if (s.length && f) f(s); };
+$('#cam-last').onclick = () => camRev(CAM.shots.length - 1);
+$('#cam-rx').onclick = camRevClose;
+$('#cam-rl').onclick = () => camRev(CAM.rev - 1);
+$('#cam-rr').onclick = () => camRev(CAM.rev + 1);
+$('#cam-rdel').onclick = () => { const i = CAM.rev; if (i < 0) return; CAM.shots.splice(i, 1); CAM.thumbs.splice(i, 1); updCam(); camRev(Math.min(i, CAM.shots.length - 1)); };
+$('#cam-fl').onclick = () => { CAM.torch = !CAM.torch; camAdv({ torch: CAM.torch }); camTorchUi(); };
+$('#cam-gr').onclick = () => { S.camGrid = !S.camGrid; saveS(); $('#cam-gr').classList.toggle('on', S.camGrid); $('#cam-grid').hidden = !S.camGrid; };
+$('#cam-tm').onclick = () => { CAM.timer = CAM.timer === 0 ? 3 : CAM.timer === 3 ? 10 : 0; camTimerUi(); };
+$('#cam-ex').onclick = () => { const p = $('#cam-exp'); p.hidden = !p.hidden; $('#cam-ex').classList.toggle('on', !p.hidden); };
+$('#cam-exr').oninput = e => camAdv({ exposureCompensation: +e.target.value });
+$('#cam-flip').onclick = async () => {
+  CAM.facing = CAM.facing === 'environment' ? 'user' : 'environment';
+  try { await camStart(); } catch (e) { CAM.facing = CAM.facing === 'environment' ? 'user' : 'environment'; try { await camStart(); } catch (x) { camClose(); toast('Kamere ni mogoče zamenjati.'); } }
 };
-$('#cam-undo').onclick = () => { CAM.shots.pop(); updCam(); };
-$('#cam-x').onclick = camClose;
-$('#cam-done').onclick = () => { const s = CAM.shots.slice(), f = CAM.done; camClose(); if (s.length && f) f(s); };
+/* ščipanje za povečavo, dotik za ostrenje, kolesce na računalniku */
+(function () {
+  const fr = $('#cam-frame'), pts = new Map(); let d0 = 0, z0 = 1, tT = 0, tX = 0, tY = 0, moved = false;
+  const dist = () => { const a = [...pts.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1; };
+  fr.addEventListener('pointerdown', e => { try { fr.setPointerCapture(e.pointerId); } catch (x) { } pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { d0 = dist(); z0 = CAM.z; moved = true; } else { tT = Date.now(); tX = e.clientX; tY = e.clientY; moved = false; } });
+  fr.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) camZoom(z0 * dist() / d0); else if (Math.hypot(e.clientX - tX, e.clientY - tY) > 12) moved = true; });
+  const up = e => { const was = pts.size; pts.delete(e.pointerId); if (was === 1 && !moved && Date.now() - tT < 500 && e.type === 'pointerup') camFocus(e.clientX, e.clientY); };
+  fr.addEventListener('pointerup', up); fr.addEventListener('pointercancel', up);
+  fr.addEventListener('wheel', e => { e.preventDefault(); camZoom(CAM.z * (e.deltaY < 0 ? 1.1 : 0.9)); }, { passive: false });
+  document.addEventListener('keydown', e => {
+    if (!camShown() || !$('#cam-rev').hidden) return;
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); camShoot(); }
+    else if (e.key === '+' || e.key === '=') camZoom(CAM.z + 0.25); else if (e.key === '-') camZoom(CAM.z - 0.25);
+  });
+})();
 
 /* ================= uvoz zvočnih datotek ================= */
 async function importAudio() {

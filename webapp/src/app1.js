@@ -43,6 +43,13 @@ const ICON = {
   cards: '<rect x="3" y="7" width="14" height="12" rx="2"/><path d="M7 4h14v12"/>',
   share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>',
   down: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  flash: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  flashoff: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/><path d="M3 3l18 18"/>',
+  grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',
+  timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
+  flip: '<path d="M20 11a8 8 0 00-14.9-3M4 5v4h4"/><path d="M4 13a8 8 0 0014.9 3M20 19v-4h-4"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
   headphones: '<path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.6"/><rect x="17" y="14" width="4" height="7" rx="1.6"/>',
   speaker: '<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="1"/>',
@@ -465,13 +472,23 @@ const Cap = {
 
 let wakeLock = null;
 /* zaslon prižgan (npr. med AI obdelavo) */
-function keepOn(on) {
-  try { if (window.Android && Android.keepAwake) Android.keepAwake(!!on); } catch (e) { }
+const KEEP = new Set();   // več razlogov hkrati (snemanje, AI delo, kamera): zaslon ostane prižgan, dokler je kateri aktiven
+function keepOn(on, src = 'job') {
+  if (on) KEEP.add(src); else KEEP.delete(src);
+  try { if (window.Android && Android.keepAwake) Android.keepAwake(KEEP.size > 0); } catch (e) { }
+}
+const WK = { narr: false, jobs: 0, on: false };   // storitev v ospredju: zvočna verzija in AI delo
+function workSync(txt) {
+  try {
+    if (!window.Android) return; const want = WK.narr || WK.jobs > 0;
+    if (want && Android.workOn) { Android.workOn(txt || 'Delam v ozadju …'); WK.on = true; }
+    else if (!want && WK.on && Android.workOff) { Android.workOff(); WK.on = false; }
+  } catch (e) { }
 }
 /* med snemanjem: zaslon + storitev v ospredju, da snemanje teče tudi ob ugasnjenem zaslonu */
 async function wake(on) {
   try { if (window.Android && Android.recService) Android.recService(!!(on && S.bg !== false)); } catch (e) { }
-  try { if (window.Android && Android.keepAwake) Android.keepAwake(!!(on && S.wake)); } catch (e) { }
+  keepOn(!!(on && S.wake), 'rec');
   try {
     if (on && S.wake && navigator.wakeLock) { if (!wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } }
     else if (wakeLock) { await wakeLock.release(); wakeLock = null; }
@@ -482,7 +499,7 @@ async function wake(on) {
 let toastT = 0;
 function toast(msg, ms = 2400) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 let dlgModal = false, dlgCancel = null;
-function closeDlg() { $('#ov').hidden = true; dlgModal = false; dlgCancel = null; }
+function closeDlg() { $('#ov').hidden = true; dlgModal = false; dlgCancel = null; try { jobBar(); } catch (e) { } }
 function dlg(title, body, btns, opt = {}) {
   const ov = $('#ov'), d = $('#dlg'); d.innerHTML = '';
   const h = document.createElement('h2'); h.textContent = title; d.append(h);
@@ -494,6 +511,7 @@ function dlg(title, body, btns, opt = {}) {
   });
   d.append(bar); ov.hidden = false; dlgModal = !!opt.modal; dlgCancel = opt.onCancel || null;
   ov.onclick = ev => { if (ev.target === ov && !opt.modal) { closeDlg(); opt.onCancel && opt.onCancel(); } };
+  try { jobBar(); } catch (e) { }
   return b;
 }
 const confirmD = (title, msg, ok = 'V redu') => new Promise(res => dlg(title, '<p>' + esc(msg) + '</p>', [{ t: 'Prekliči', fn: () => res(false) }, { t: ok, fn: () => res(true) }], { onCancel: () => res(false) }));
@@ -563,7 +581,7 @@ function ttsClean(md) {
   return t.replace(/https?:\/\/\S+/g, '').replace(/[*_`#>|~]+/g, ' ').replace(/•/g, ' ').replace(/[ \t]+/g, ' ').trim();
 }
 function ttsCancel() {
-  TTS.tok++; TTS.ev = null;
+  TTS.tok++; TTS.ev = null; try { hlHalt(); } catch (e) { }
   try { if (window.Android && Android.ttsStop) Android.ttsStop(); } catch (e) { }
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { }
   try { cvStop(); } catch (e) { }
@@ -577,6 +595,7 @@ function ttsSayDevice(text) {
   if (!chunks.length) return Promise.resolve('done');
   if (!ttsDevAvail()) return Promise.resolve('unsupported');
   const tok = ++TTS.tok;
+  let hs = 0; const hu = chunks.map(c => { const b = hs; hs += hlCount(c); return HL.on ? hlDevUnit(c, b) : null; });   // rumeno označevanje besede
   return new Promise(res => {
     let fin = false, wd = 0;
     const end = st => { if (fin) return; fin = true; clearTimeout(wd); if (TTS.tok === tok) { TTS.cb = null; TTS.ev = null; } res(st); };
@@ -586,6 +605,10 @@ function ttsSayDevice(text) {
       const pre = 't' + tok + '_', last = pre + (chunks.length - 1);
       TTS.ev = (id, st) => {
         if (id.indexOf(pre) !== 0) return;
+        const ck = +id.slice(pre.length), hk = hu[ck];
+        if (st === 'start') { if (hk) hk.start(); return; }
+        if (/^r\d+:\d+$/.test(st)) { if (hk) hk.range(+st.slice(1, st.indexOf(':'))); return; }
+        if (st === 'done' && hk) hk.end();
         if (st === 'done') { if (id === last) end('done'); else { const k = +id.slice(pre.length) + 1; arm((chunks[k] || '').length * 130 + 8000); } }
         else if (st === 'stop') end('cancel');
         else end(st);
@@ -597,10 +620,11 @@ function ttsSayDevice(text) {
       const v = voices.find(x => /^sl/i.test(x.lang));
       if (voices.length && !v && !TTS.hinted) { TTS.hinted = true; toast('Ta brskalnik nima slovenskega glasu; branje bo morda zveneče tuje.', 4500); }
       let left = chunks.length; arm(chunks[0].length * 130 + 8000);
-      chunks.forEach(c => {
+      chunks.forEach((c, k) => {
         const u = new SpeechSynthesisUtterance(c); u.lang = 'sl-SI'; if (v) u.voice = v;
-        u.onstart = () => arm(c.length * 130 + 6000);
-        u.onend = () => { if (--left === 0) end('done'); };
+        u.onstart = () => { arm(c.length * 130 + 6000); if (hu[k]) hu[k].start(); };
+        u.onboundary = e => { if (hu[k] && e && (e.name === 'word' || e.name == null) && typeof e.charIndex === 'number') hu[k].range(e.charIndex); };
+        u.onend = () => { if (hu[k]) hu[k].end(); if (--left === 0) end('done'); };
         u.onerror = e => { if (e && (e.error === 'canceled' || e.error === 'interrupted')) return; end('err'); };
         speechSynthesis.speak(u);
       });

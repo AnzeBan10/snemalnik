@@ -61,8 +61,11 @@ async function addMat(src) {
       md = cleanMd(await aiCall(parts, { sys: AI_SYS, signal: ui.signal }));
       if (md.length < n.md.length * 0.6) throw new AIError('AI je zapiske preveč skrajšal, zato jih nisem spremenila. Poskusi »Dodaj na konec kot nov del«.', 'api');
     }
-    if (thumbs.length) n.imgs = (n.imgs || []).concat(thumbs).slice(-40);
-    if (tr && !(n.transcript || '').includes(tr.slice(0, 200))) n.transcript = (n.transcript ? n.transcript.trimEnd() + '\n\n' : '') + tr;
-    ui.close(); setMd(n, md); toast('Gradivo je dodano. Razveljavi: ✨ AI → Razveljavi.', 4500);
-  } catch (e) { ui.close(); aiFail(e); }
+    const bg = ui.end();
+    setMd(n, md, bg, t => {
+      if (thumbs.length) t.imgs = (t.imgs || []).concat(thumbs).slice(-40);
+      if (tr && !(t.transcript || '').includes(tr.slice(0, 200))) t.transcript = (t.transcript ? t.transcript.trimEnd() + '\n\n' : '') + tr;
+    });
+    jobSay(bg, 'Gradivo je dodano. Razveljavi: ✨ AI → Razveljavi.', '#note/' + n.id, false, 4500);
+  } catch (e) { const bg = ui.end(); aiFail(e, '', bg); }
 }

@@ -43,6 +43,7 @@ function pvSay(text, fallback) {
   if (!pvCan()) return dev(sents.join(' '));
   ttsCancel(); cvPrime();
   const tok = ++TTS.tok, id = tok;
+  let hs = 0; const sb = sents.map(s => { const b = hs; hs += hlCount(s); return b; });   // št. besed pred posameznim stavkom (označevanje)
   return new Promise(res => {
     let fin = false, k = 0, playing = false; const q = [];
     const end = st => { if (fin) return; fin = true; PV.h = null; try { PV.w && PV.w.postMessage({ t: 'stop' }); } catch (e) { } if (TTS.tok === tok) TTS.cb = null; res(st); };
@@ -53,7 +54,7 @@ function pvSay(text, fallback) {
       fin = true; PV.h = null; try { PV.w && PV.w.postMessage({ t: 'stop' }); } catch (e) { } if (TTS.tok === tok) TTS.cb = null;
       PV.err = msg || PV.err; if (!rest) { res('done'); return; }
       if (!ttsDevAvail()) { TTS.cvErr = 'Slovenski glas v aplikaciji ne dela (' + PV.err + ').'; res('cvfail'); return; }
-      pvNote(); res(dev(rest));
+      pvNote(); HL.off += sb[k] || 0; res(dev(rest));
     };
     const pump = async () => {
       if (playing) return; playing = true;
@@ -62,7 +63,7 @@ function pvSay(text, fallback) {
           if (k >= sents.length) { end('done'); return; }
           const it = q.find(x => x.k === k); if (!it) break;
           q.splice(q.indexOf(it), 1);
-          if (it.f) { const ac = await cvAudioCtx(); if (dead()) return; await cvPlay(ac, { rate: it.rate, f: it.f }); if (dead()) return; }
+          if (it.f) { const ac = await cvAudioCtx(); if (dead()) return; const sk = k; await cvPlay(ac, { rate: it.rate, f: it.f }, t0 => hlAudioUnit(sents[sk], it.f, it.rate, sb[sk], ac, t0)); if (dead()) return; }
           k++;
           try { PV.w && PV.w.postMessage({ t: 'allow', id, n: k + 3 }); } catch (e) { }
         }

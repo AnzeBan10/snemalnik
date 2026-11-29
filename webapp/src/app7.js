@@ -78,13 +78,14 @@ async function cvSpeak(text, sig) {
   }
   CV.cool = Date.now() + 10 * 60000; throw last || new CvErr('Googlov glas ni na voljo.', 'model');
 }
-function cvPlay(ac, pcm) {
+function cvPlay(ac, pcm, onStart) {
   return new Promise((res, rej) => {
     const b = ac.createBuffer(1, pcm.f.length, pcm.rate); b.copyToChannel(pcm.f, 0);
     const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); CV.src = s;
     const wd = setTimeout(() => { CV.src = null; CV.done = null; rej(new CvErr('Zvok se ne predvaja.', 'play')); }, b.duration * 1000 + 5000);
     CV.done = () => { clearTimeout(wd); res(); };
     s.onended = () => { clearTimeout(wd); if (CV.src === s) CV.src = null; CV.done = null; res(); };
+    if (onStart) { try { onStart(ac.currentTime + (ac.outputLatency || ac.baseLatency || 0)); } catch (e) { } }
     s.start();
   });
 }
@@ -106,6 +107,7 @@ function ttsSay(text) {
   if (!groups.length) return Promise.resolve('done');
   cvPrime();
   const tok = ++TTS.tok, ctl = new AbortController(); CV.ctl = ctl;
+  let hs = 0; const gb = groups.map(g => { const b = hs; hs += hlCount(g); return b; });   // št. besed pred posamezno skupino (označevanje)
   return new Promise(res => {
     let fin = false, k = 0;
     const end = st => { if (fin) return; fin = true; if (TTS.tok === tok) TTS.cb = null; res(st); };
@@ -114,7 +116,7 @@ function ttsSay(text) {
     const fall = e => {
       if (fin) return; fin = true; if (TTS.tok === tok) TTS.cb = null;
       if (!ttsDevAvail() && !pvCan()) { TTS.cvErr = (e && e.message) || ''; res('cvfail'); return; }
-      cvNote(e); res(pvCan() ? pvSay(groups.slice(k).join(' ')) : ttsSayDevice(groups.slice(k).join(' ')));
+      cvNote(e); HL.off += gb[k] || 0; res(pvCan() ? pvSay(groups.slice(k).join(' ')) : ttsSayDevice(groups.slice(k).join(' ')));
     };
     (async () => {
       const pend = []; const get = i => { if (i < groups.length && !pend[i]) { pend[i] = cvSpeak(groups[i], ctl.signal); pend[i].catch(() => { }); } };
@@ -124,7 +126,7 @@ function ttsSay(text) {
           const pcm = await pend[k]; if (dead()) return;
           get(k + 1);
           const ac = await cvAudioCtx(); if (dead()) return;
-          await cvPlay(ac, pcm); if (dead()) return;
+          const gk = k; await cvPlay(ac, pcm, t0 => hlAudioUnit(groups[gk], pcm.f, pcm.rate, gb[gk], ac, t0)); if (dead()) return;
         }
         end('done');
       } catch (e) { if (dead()) return; if (e && e.name === 'AbortError') end('cancel'); else fall(e); }

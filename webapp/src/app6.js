@@ -45,9 +45,13 @@ function helpDlg() {
   <h3>AI učitelj</h3><p>Postavljaj vprašanja, izberi zapisek kot vir, vklopi <b>Splet</b> za aktualne odgovore ali tapni mikrofon in govori. Potrebuješ brezplačen Gemini ključ (Nastavitve → Umetna inteligenca).</p>
   <h3>Dodaj gradivo k zapisku</h3><p>V zapisku tapni »Dodaj gradivo«: dodaš lahko nove fotografije, posnetek ali besedilo. AI jih vključi v obstoječe zapiske ali doda na konec. Če ti ni všeč, tapni ✨ AI → Razveljavi.</p>
   <h3>Zvočna verzija zapiskov</h3><p>Ko so zapiski narejeni, aplikacija sama pripravi eno tekočo zvočno datoteko. V zapisku jo najdeš na vrhu: pritisni predvajaj, premikaj drsnik, spremeni hitrost ali jo shrani. Zapiski se zanjo prej preoblikujejo v lep govorjeni jezik. Priprava dolgih zapiskov traja; pripravljen del lahko poslušaš že med pripravo, če se prekine, pa nadaljuje, kjer je obstala.</p>
+  <h3>Kamera</h3><p>Slikaj stran za stranjo, na koncu tapni <b>Končano</b>. Povečaš s ščipanjem ali gumbi 1× 2× 3×, z dotikom ostriš, zgoraj so bliskavica, mreža, časovnik in svetlost, spodaj obračanje kamere. Sličica levo od sprožilca odpre pregled in brisanje strani.</p>
+  <h3>Delo v ozadju</h3><p>Ko AI piše zapiske, tapni <b>Skrij</b>: medtem lahko snemaš ali delaš kaj drugega. Trak na vrhu pokaže napredek, na koncu pa <b>Odpri</b>.</p>
+  <h3>Rumena beseda</h3><p>Ko aplikacija bere zapiske ali zvočno verzijo, se beseda, ki jo bere, obarva rumeno in besedilo se pomika za njo. V zvočni verziji tapneš besedo in zvok skoči nanjo.</p>
   <h3>Branje na glas</h3><p>Aplikacija ima vgrajen slovenski glas, ki dela brez interneta in ni omejen. Nič ni treba nameščati. Ob prvi uporabi se pripravi nekaj sekund. Izbereš lahko tudi Googlov glas ali glas naprave: Nastavitve → Umetna inteligenca.</p>
   <h3>Profil</h3><p>Ikona osebe zgoraj: z njo prenesi zapiske, kartice, pogovore in Gemini ključ na vse svoje naprave. Posnetki zvoka ostanejo v napravi.</p>
   <h3>Bližnjice (računalnik)</h3><p><kbd>R</kbd> snemanje · <kbd>N</kbd> nov zapisek · <kbd>Preslednica</kbd> predvajaj ali snemaj · <kbd>Esc</kbd> nazaj</p>`;
+  w.insertAdjacentHTML('beforeend', '<p class="hint" style="text-align:left;padding:8px 0 0">SnemalniZapiski, različica __VER__</p>');
   dlg('Pomoč: kaj kje je', w, [{ t: 'Zapri' }]);
 }
 

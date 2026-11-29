@@ -6,8 +6,12 @@ here = pathlib.Path(__file__).parent
 src = here / 'src'
 css = (src / 'style.css').read_text()
 body = (src / 'body.html').read_text()
-js = '\n'.join((src / f).read_text() for f in ['config.js', 'app1.js', 'app2.js', 'app3a.js', 'app3b.js', 'app3c.js', 'app3d.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js'])
+js = '\n'.join((src / f).read_text() for f in ['config.js', 'app1.js', 'app2.js', 'app3a.js', 'app3b.js', 'app3c.js', 'app3d.js', 'app4.js', 'app5.js', 'app6.js', 'app7.js', 'app8.js', 'app9.js', 'app10.js', 'app11.js'])
 icon = (here / 'icon.svg').read_text()
+import re
+ver = re.search(r"versionName\s+'([^']+)'", (here.parent / 'app/build.gradle').read_text()).group(1)   # številka različice je samo na enem mestu
+body = body.replace('__ICON__', icon.replace('<svg ', '<svg class="sp-logo" aria-hidden="true" ', 1)).replace('__VER__', ver)
+js = js.replace('__VER__', ver)
 fav = 'data:image/svg+xml,' + urllib.parse.quote(icon)
 
 def page(pwa):

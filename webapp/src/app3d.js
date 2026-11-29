@@ -75,7 +75,7 @@ function bubble(m, k) {
     if (names.length) { const g = document.createElement('div'); g.className = 'bfiles'; names.forEach(n => { const s = document.createElement('span'); s.textContent = n; g.append(s); }); d.prepend(g); }
     if (m.thumbs && m.thumbs.length) { const g = document.createElement('div'); g.className = 'bimgs'; m.thumbs.forEach(s => { const im = document.createElement('img'); im.src = s; g.append(im); }); d.prepend(g); }
     if (m.r === 'e' && last && !A.busy && lastUserIdx() >= 0) { const b = document.createElement('div'); b.className = 'bact'; b.innerHTML = '<button>Poskusi znova</button>'; $('button', b).onclick = aiRegen; d.append(b); }
-    if (lastU && !A.busy) { const b = document.createElement('div'); b.className = 'bact'; b.innerHTML = '<button data-a="edit">Uredi</button>'; $('button', b).onclick = aiEdit; d.append(b); }
+    if (lastU && !A.busy) { const b = document.createElement('div'); b.className = 'bact'; b.innerHTML = '<button data-a="edit">Uredi</button>'; $('button', b).onclick = aiEditLast; d.append(b); }
   }
   return d;
 }
@@ -236,7 +236,7 @@ function aiRegen() {
   if (A.busy) return; const u = lastUserIdx(); if (u < 0) return;
   const um = A.msgs[u]; A.msgs.length = u; A.pend = (um.att || []).slice(); saveChat(); aiSend(rawOf(um));
 }
-function aiEdit() {
+function aiEditLast() {
   if (A.busy) return; const u = lastUserIdx(); if (u < 0) return;
   const um = A.msgs[u]; A.msgs.length = u; A.pend = (um.att || []).slice(); saveChat(); renderAi();
   const ta = $('#ai-ta'); ta.value = rawOf(um); aiGrow(); ta.focus();

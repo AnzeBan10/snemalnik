@@ -1,3 +1,12 @@
+<div id="splash" aria-hidden="true">
+  <div class="sp-in">
+    __ICON__
+    <h1>SnemalniZapiski</h1>
+    <p>Snemaj, piši zapiske, uči se.</p>
+    <div class="sp-bar"><i></i></div>
+  </div>
+  <small>Različica __VER__</small>
+</div>
 <div id="app">
 
   <!-- ===== SEZNAM ===== -->
@@ -189,11 +198,39 @@
 </div>
 
 <div id="cam" hidden>
-  <video id="cam-v" playsinline muted autoplay></video>
-  <div class="cambar"><button class="tbtn" id="cam-x">Prekliči</button><span id="cam-n"></span><button class="tbtn" id="cam-done">Končano</button></div>
-  <div class="camctl"><button class="tbtn" id="cam-undo">Razveljavi</button><button class="shot" id="cam-shot" aria-label="Slikaj"></button><span style="width:90px"></span></div>
+  <div id="cam-view"><div id="cam-frame">
+    <video id="cam-v" playsinline muted autoplay></video>
+    <div id="cam-grid" hidden></div><div id="cam-focus"></div><div id="cam-zv"></div>
+  </div></div>
+  <div id="cam-cd" hidden></div>
+  <div class="camtop">
+    <button class="cbtn" id="cam-x" data-ic="close" aria-label="Zapri kamero"></button>
+    <div class="camopts">
+      <button class="cbtn" id="cam-fl" aria-label="Bliskavica" hidden></button>
+      <button class="cbtn" id="cam-gr" data-ic="grid" aria-label="Mreža"></button>
+      <button class="cbtn" id="cam-tm" aria-label="Časovnik"><span data-ic="timer"></span><b id="cam-tm-l"></b></button>
+      <button class="cbtn" id="cam-ex" data-ic="sun" aria-label="Svetlost" hidden></button>
+    </div>
+    <button class="cdone" id="cam-done" disabled>Končano<b id="cam-badge">0</b></button>
+  </div>
+  <div class="camex" id="cam-exp" hidden><span data-ic="sun"></span><input type="range" id="cam-exr" aria-label="Svetlost"></div>
+  <div class="cambot">
+    <div class="camzoom" id="cam-zoom"></div>
+    <div class="camhint" id="cam-hint">Slikaj stran za stranjo. Na koncu tapni Končano.</div>
+    <div class="camctl">
+      <button class="camlast" id="cam-last" aria-label="Poglej posnete strani"><img id="cam-lastimg" alt=""><b id="cam-lastn"></b></button>
+      <button class="shot" id="cam-shot" aria-label="Slikaj"><i></i></button>
+      <button class="cbtn" id="cam-flip" data-ic="flip" aria-label="Obrni kamero"></button>
+    </div>
+  </div>
+  <div id="cam-rev" hidden>
+    <img id="cam-rimg" alt="">
+    <div class="camtop"><button class="cbtn" id="cam-rx" data-ic="back" aria-label="Nazaj"></button><span id="cam-rn"></span><button class="cdone del" id="cam-rdel">Izbriši</button></div>
+    <button class="cnav l" id="cam-rl" aria-label="Prejšnja">‹</button><button class="cnav r" id="cam-rr" aria-label="Naslednja">›</button>
+  </div>
 </div>
 
+<div id="jobs" hidden></div>
 <div class="ov" id="ov" hidden><div class="dlg" id="dlg"></div></div>
 <div id="menuov" hidden></div>
 <div id="menu" hidden></div>

@@ -109,7 +109,7 @@ async def main():
         # 5. kartice
         await pg.click('#nt-ai'); await pg.wait_for_timeout(150); await shot('50_ai_menu')
         items = await pg.eval_on_selector_all('#menu button', 'els=>els.map(e=>e.textContent)'); print('ai menu:', items)
-        await pg.click('#menu button:nth-child(2)'); await pg.wait_for_timeout(1500)  # Kartice
+        await pg.click('#menu button:nth-child(3)'); await pg.wait_for_timeout(1500)  # Kartice
         ok('cards generated', await pg.evaluate("N.note.cards.length===3 && N.view==='cards'"))
         await shot('51_cards_list')
         await pg.click('#cl-study'); await pg.wait_for_timeout(400)

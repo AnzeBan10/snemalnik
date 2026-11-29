@@ -27,7 +27,7 @@ const narrRtf = () => S.narrRtf > 0 ? S.narrRtf : (window.Android ? 1.2 : 0.3); 
 const narrMins = md => narrWords(ttsClean(md)) / 145;
 function narrDur(min) { min = Math.max(0, min); if (min < 1) return 'manj kot minuto'; if (min < 90) return 'približno ' + Math.round(min) + ' min'; return 'približno ' + Math.floor(min / 60) + ' h ' + Math.round(min % 60) + ' min'; }
 const narrNow = () => NARR.clock ? NARR.clock() : Date.now();
-const narrWork = (on, txt) => { try { if (window.Android) { if (on && Android.workOn) Android.workOn(txt || 'Priprava zvoka …'); else if (!on && Android.workOff) Android.workOff(); } } catch (e) { } };
+const narrWork = (on, txt) => { WK.narr = !!on; workSync(txt || 'Priprava zvoka …'); };
 /* brez AI: samo razdelek Povzetek (če ga je), sicer prvih 700 besed */
 function narrShortFallback(md) {
   const m = String(md).match(/^##\s*Povzetek[^\n]*\n([\s\S]*?)(?=\n#{1,2}\s|$)/mi), t = ttsClean(m && m[1].trim().length > 80 ? m[1] : md).trim(), w = t.split(/\s+/);
@@ -86,7 +86,9 @@ function narrSynth(segs, g, ck) {
       const finish = () => {
         PV.h = null; let n = 0; segs.forEach((s, k) => { n += (parts[k] ? parts[k].length : 0) + Math.round(s.p * rate); });
         const out = new Int16Array(n); let o = 0; segs.forEach((s, k) => { if (parts[k]) { out.set(parts[k], o); o += parts[k].length; } o += Math.round(s.p * rate); });
-        res({ rate, i16: out });
+        const tl = []; let o2 = 0;   // kdaj se v zvoku govor posameznega kosa začne in konča (za rumeno označevanje besed)
+        segs.forEach((s, k) => { const pk = parts[k], sp = hlSpeech(pk, rate); tl.push([Math.round((o2 / rate + sp[0]) * 100) / 100, Math.round((o2 / rate + sp[1]) * 100) / 100]); o2 += (pk ? pk.length : 0) + Math.round(s.p * rate); });
+        res({ rate, i16: out, tl, segs: segs.map(s => [s.t, s.p >= 0.5 ? 1 : 0]) });
       };
       if (k0 >= total) return finish();
       PV.h = m => {
@@ -162,7 +164,7 @@ async function narrNext() {
     let r;
     try { r = await narrSynth(segs, g, ck); }
     catch (e) { try { if (g.flush) await g.flush(); } catch (x) { } throw e; }
-    const dur = r.i16.length / r.rate, ab = r.i16.buffer, meta = { h: narrHash(n), ai, len: job.len, rate: r.rate, dur, ts: Date.now(), bytes: ab.byteLength };
+    const dur = r.i16.length / r.rate, ab = r.i16.buffer, meta = { h: narrHash(n), ai, len: job.len, rate: r.rate, dur, ts: Date.now(), bytes: ab.byteLength, segs: r.segs, tl: r.tl };
     await DB.setKv('narr:' + n.id, ab); await DB.setKv('narrm:' + n.id, meta); await narrCkClear(n.id);
     if (NARR.playId === n.id) { narrPause(); narrReset(); }
     if (String(NARR.playId) === 'part:' + n.id) { NARR.resumeAt = NARR.au && !isNaN(NARR.au.currentTime) ? NARR.au.currentTime : (NARR.partPos || 0); narrReset(); }
@@ -209,7 +211,8 @@ function narrAu() {
   const a = NARR.au = new Audio(); a.preload = 'auto'; try { a.preservesPitch = true; a.webkitPreservesPitch = true; } catch (e) { }
   a.addEventListener('timeupdate', () => narrTick());
   ['play', 'pause', 'ended'].forEach(ev => a.addEventListener(ev, () => {
-    if (ev === 'play') { try { audio.pause(); } catch (e) { } try { ttsCancel(); ttsOn = false; updTts(); } catch (e) { } }
+    if (ev === 'play') { try { audio.pause(); } catch (e) { } try { ttsCancel(); ttsOn = false; updTts(); try { hlEnd(); } catch (e) { } } catch (e) { } }
+    if (NARR.kw) { if (ev === 'play') { if (!NARR.kwRaf) NARR.kwRaf = requestAnimationFrame(narrKwLoop); } else narrKw(); }
     if (String(NARR.playId).startsWith('part:')) { if (ev === 'ended') narrPartEnd(); else { if (ev === 'pause') NARR.partPos = a.currentTime; narrUi(); } return; }
     narrTick(true);
   }));
@@ -228,7 +231,46 @@ async function narrPlay() {
   }
   if (a.paused) { try { await a.play(); } catch (e) { toast('Predvajanje ni uspelo.'); } } else a.pause();
 }
+/* besedilo zvočne verzije: rumeno označena je beseda, ki se predvaja; dotik besede skoči nanjo */
+function narrTxtBuild(meta, id) {
+  NARR.kw = null;
+  if (!meta.segs || !meta.tl || meta.segs.length !== meta.tl.length || S.narrTxt === false) return null;
+  const box = document.createElement('div'); box.className = 'nr-txt'; box.id = 'nr-txt';
+  const els = [], times = []; let p = null;
+  meta.segs.forEach(([t, par], k) => {
+    p = p || document.createElement('p');
+    const tk = hlToks(t), tt = hlTimes(t, meta.tl[k][0], meta.tl[k][1]); let last = 0;
+    tk.forEach((w, i) => {
+      if (w.s > last) p.append(t.slice(last, w.s));
+      const sp = document.createElement('span'); sp.className = 'kw'; sp.textContent = w.w; sp.dataset.i = els.length; p.append(sp); els.push(sp); times.push(tt[i]); last = w.s + w.w.length;
+    });
+    if (last < t.length) p.append(t.slice(last));
+    p.append(' ');
+    if (par || k === meta.segs.length - 1) { box.append(p); p = null; }
+  });
+  if (!els.length) return null;
+  box.style.position = 'relative';
+  const k = NARR.kw = { id, box, els, t: Float64Array.from(times), cur: -1, userT: 0 };
+  ['wheel', 'touchstart'].forEach(ev => box.addEventListener(ev, () => { k.userT = Date.now(); }, { passive: true }));
+  box.onclick = e => { const sp = e.target.closest ? e.target.closest('.kw') : null; if (sp) narrSeekWord(+sp.dataset.i); };
+  return box;
+}
+async function narrSeekWord(i) {
+  const k = NARR.kw; if (!k || !N.note) return;
+  try { if (NARR.playId !== k.id) await narrPlay(); const a = narrAu(); a.currentTime = k.t[i]; if (a.paused) await a.play(); } catch (e) { }
+  narrKw();
+}
+function narrKw() {
+  const k = NARR.kw, a = NARR.au; if (!k || !a || !k.box.isConnected || NARR.playId !== k.id) return;
+  const i = hlFind(k.t, a.currentTime + 0.04); if (i === k.cur) return;
+  const pv = k.els[k.cur]; if (pv) pv.classList.remove('on');
+  const e = k.els[i]; if (!e) return; e.classList.add('on'); k.cur = i;
+  const b = k.box; if (Date.now() - k.userT < 4000) return;
+  if (e.offsetTop < b.scrollTop + 16 || e.offsetTop + e.offsetHeight > b.scrollTop + b.clientHeight - 16) { try { b.scrollTo({ top: Math.max(0, e.offsetTop - b.clientHeight * 0.35), behavior: 'smooth' }); } catch (x) { b.scrollTop = Math.max(0, e.offsetTop - b.clientHeight * 0.35); } }
+}
+function narrKwLoop() { NARR.kwRaf = 0; narrKw(); const a = NARR.au; if (a && !a.paused && NARR.kw) NARR.kwRaf = requestAnimationFrame(narrKwLoop); }
 function narrTick(full) {
+  narrKw();
   const a = NARR.au, bar = $('#narr-bar'); if (!bar || !a || NARR.playId !== (N.note && N.note.id)) { if (full && bar) narrUi(); return; }
   const sk = $('#nr-seek', bar), t = $('#nr-t', bar); if (sk && document.activeElement !== sk) sk.value = a.currentTime; if (t) t.textContent = narrT(a.currentTime);
   if (full) { const b = $('#nr-play', bar); if (b) { b.innerHTML = ic(a.paused ? 'play' : 'pause'); b.setAttribute('aria-label', a.paused ? 'Predvajaj' : 'Premor'); } }
@@ -270,10 +312,13 @@ function narrUi(light) {
       (stale ? '<div class="nr-stale">Zapiski so se spremenili.<button class="sbtn sm acc" id="nr-upd">Posodobi</button></div>' : '') +
       (NARR.err && NARR.err.id === id ? '<div class="nr-err">Priprava ni uspela: ' + esc(NARR.err.msg) + '</div>' : '');
     $('#nr-play', bar).onclick = () => narrPlay();
-    $('#nr-seek', bar).oninput = e => { const au = narrAu(); if (NARR.playId === id) au.currentTime = +e.target.value; $('#nr-t', bar).textContent = narrT(+e.target.value); };
+    const tbox = narrTxtBuild(meta, id); if (tbox) { $('.nr-row', bar).after(tbox); narrKw(); }
+    else if (!meta.segs) { const hn = document.createElement('div'); hn.className = 'nr-sub'; hn.textContent = 'Za rumeno označevanje besed izberi ⋯ in Naredi znova.'; $('.nr-row', bar).after(hn); }
+    $('#nr-seek', bar).oninput = e => { const au = narrAu(); if (NARR.playId === id) au.currentTime = +e.target.value; $('#nr-t', bar).textContent = narrT(+e.target.value); narrKw(); };
     $('#nr-sp', bar).onclick = () => { const L = [1, 1.25, 1.5, 0.85]; NARR.speed = L[(L.indexOf(NARR.speed) + 1) % L.length]; const au = narrAu(); au.defaultPlaybackRate = NARR.speed; au.playbackRate = NARR.speed; $('#nr-sp', bar).textContent = NARR.speed + '×'; };
     $('#nr-more', bar).onclick = () => menu([
       { t: 'Shrani zvočno datoteko (WAV)', fn: async () => { const ab = await DB.kv('narr:' + id); if (ab) await saveBlob(wavBlob(new Pcm(meta.rate, new Int16Array(ab))), safeName(n.title || 'zapisek') + ' (zvočno).wav', 'audio/wav'); } },
+      ...(meta.segs ? [{ t: S.narrTxt === false ? 'Pokaži besedilo' : 'Skrij besedilo', fn: () => { S.narrTxt = S.narrTxt === false; saveS(); narrUi(); } }] : []),
       meta.len === 'short' ? { t: 'Naredi celo verzijo', fn: () => redo('full') } : { t: 'Naredi skrajšano verzijo (okoli 5 min)', fn: () => redo('short') },
       { t: 'Naredi znova', fn: () => redo(meta.len || 'full') },
       { t: 'Izbriši zvočno verzijo', cls: 'danger', fn: async () => { narrPause(); if (NARR.playId === id) narrReset(); await DB.delKv('narr:' + id); await DB.delKv('narrm:' + id); NARR.cur = { id, meta: null }; narrUi(); } }

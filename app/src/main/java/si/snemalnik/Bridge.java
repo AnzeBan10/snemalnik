@@ -982,6 +982,13 @@ public class Bridge {
             tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override
                 public void onStart(String utteranceId) {
+                    ttsEmit(utteranceId, "start");
+                }
+
+                @Override
+                public void onRangeStart(String utteranceId, int start, int end, int frame) {
+                    // položaj besede v stavku (za rumeno označevanje); vsi mehanizmi tega ne javljajo
+                    ttsEmit(utteranceId, "r" + start + ":" + end);
                 }
 
                 @Override

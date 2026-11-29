@@ -1,6 +1,6 @@
 /* ================= zagon ================= */
 window.onAndroidBack = () => {
-  if (!$('#cam').hidden) { camClose(); return true; }
+  if (!$('#cam').hidden) { camBack(); return true; }
   if (!$('#ov').hidden) { if (!dlgModal) { const c = dlgCancel; closeDlg(); c && c(); } return true; }
   if (!$('#menu').hidden) { hideMenu(); return true; }
   return false;
@@ -20,6 +20,8 @@ window.onAndroidBack = () => {
   applyLayout();
   route(); showScreens(); requestAnimationFrame(frame);
   try { if (syOn()) setTimeout(() => syncNow(), 1200); } catch (e) { }
+  /* začetni zaslon: vsaj kratek čas viden, nato zbledi (če se kaj zalomi, ga CSS po 7 s odstrani sam) */
+  const sp = $('#splash'); if (sp) setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 500); }, Math.max(0, 1000 - performance.now()));
 })();
 
 /* ===== bližnjice na tipkovnici (računalnik) ===== */
@@ -28,7 +30,7 @@ document.addEventListener('keydown', e => {
   const t = e.target, tag = (t && t.tagName) || '', k = e.key;
   const click = id => { const b = $(id); if (b && !b.disabled && b.offsetParent !== null) { b.click(); e.preventDefault(); return true; } return false; };
   if (k === 'Escape') {
-    if (!$('#cam').hidden) { camClose(); return; }
+    if (!$('#cam').hidden) { camBack(); return; }
     if (!$('#ov').hidden) { if (!dlgModal) { const c = dlgCancel; closeDlg(); c && c(); } return; }
     if (!$('#menu').hidden) { hideMenu(); return; }
     if (/INPUT|TEXTAREA|SELECT/.test(tag)) { t.blur(); return; }
