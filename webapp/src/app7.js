@@ -91,8 +91,8 @@ function cvPlay(ac, pcm, onStart) {
   });
 }
 /* prvi stavek je kratek (hiter začetek), naslednji so daljši (manj zahtevkov) */
-function cvGroups(text) {
-  const parts = ttsChunks(text, 300), out = []; let cur = '';
+function cvGroups(text, lang) {
+  const parts = ttsChunks(text, 300, lang), out = []; let cur = '';
   parts.forEach((p, i) => { if (i === 0) { out.push(p); return; } if (cur && (cur + ' ' + p).length > 800) { out.push(cur); cur = p; } else cur = cur ? cur + ' ' + p : p; });
   if (cur) out.push(cur); return out;
 }
@@ -101,10 +101,11 @@ function cvNote(e) {
   const m = { quota: 'Googlov slovenski glas je trenutno omejen (brezplačna kvota).', key: 'Gemini ključ ne dovoli glasu.', model: 'Googlov glas na tvojem ključu ni na voljo.', timeout: 'Googlov glas se ne odziva.', net: 'Googlov glas ni dosegljiv.' }[e && e.kind] || 'Googlov glas ni uspel.';
   toast(m + ' Berem z glasom v aplikaciji.', 4500);
 }
-function ttsSay(text) {
-  if (!cvOn()) return pvCan() ? pvSay(text) : ttsSayDevice(text);
+function ttsSay(text, lang) {
+  lang = langOk(lang) ? lang : 'sl';
+  if (!cvOn()) return pvCan() ? pvSay(text, null, lang) : ttsSayDevice(text, lang);
   ttsCancel();
-  const groups = cvGroups(String(text));
+  const groups = cvGroups(String(text), lang);
   if (!groups.length) return Promise.resolve('done');
   cvPrime();
   const tok = ++TTS.tok, ctl = new AbortController(); CV.ctl = ctl;
@@ -117,7 +118,7 @@ function ttsSay(text) {
     const fall = e => {
       if (fin) return; fin = true; if (TTS.tok === tok) TTS.cb = null;
       if (!ttsDevAvail() && !pvCan()) { TTS.cvErr = (e && e.message) || ''; res('cvfail'); return; }
-      cvNote(e); HL.off += gb[k] || 0; res(pvCan() ? pvSay(groups.slice(k).join(' ')) : ttsSayDevice(groups.slice(k).join(' ')));
+      cvNote(e); HL.off += gb[k] || 0; res(pvCan() ? pvSay(groups.slice(k).join(' '), null, lang) : ttsSayDevice(groups.slice(k).join(' '), lang));
     };
     (async () => {
       const pend = []; const get = i => { if (i < groups.length && !pend[i]) { pend[i] = cvSpeak(groups[i], ctl.signal); pend[i].catch(() => { }); } };

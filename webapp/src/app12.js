@@ -131,6 +131,11 @@ const VOICES = [
   { h: 'Naprava' },
   { id: 'device', k: 'device', t: 'Glas telefona ali računalnika', s: 'kakovost je odvisna od naprave' }
 ];
+/* tuji jeziki: italijanski in angleški glas (Piper). Ob prvi uporabi se prenese ~60 MB (enkrat), potem deluje brez interneta; slovenski glas za to ni potreben */
+const FVOICES = [
+  { l: 'it', t: 'Italijanščina: Paola', s: 'ženski, naraven glas za italijanske zapiske', smp: 'Ciao! Sono Paola. Leggo i tuoi appunti in italiano, con una voce naturale.' },
+  { l: 'en', t: 'Angleščina: Amy', s: 'ženski, naraven glas za angleške zapiske', smp: "Hello! I'm Amy. I read your notes in English, with a natural voice." }
+];
 /* starejša različica je shranila samo višino (1.22): to je zdaj Maja */
 if (!S.vform && S.vpitch && Math.abs(S.vpitch - 1) > 0.02) { const v = VOICES.find(x => x.id === (S.vpitch > 1 ? 'maja' : 'lo')); S.vpitch = v.p; S.vform = v.f; S.vhz = v.hz || 0; saveS(); }
 { const mv = VOICES.find(x => x.hz && Math.abs(x.p - (S.vpitch || 1)) < 0.03); if (mv && (S.vhz !== mv.hz || S.vform !== mv.f)) { S.vform = mv.f; S.vhz = mv.hz; saveS(); } }   /* glasova iz 4.3: dobita ciljno višino */
@@ -149,11 +154,27 @@ function voiceSet(v) {
 function voiceDlg() {
   const w = document.createElement('div'); w.className = 'voxd';
   const list = document.createElement('div'), hint = document.createElement('p'); hint.className = 'hint'; hint.style.cssText = 'text-align:left;padding:8px 0 0';
-  hint.textContent = 'Artur, Maja, Nika in Globoki so v aplikaciji: delujejo brez interneta in brez omejitve, tudi zvočna verzija zapiskov. Vsi so narejeni iz istega slovenskega glasu, zato enako zavijajo pri pikah in vejicah. Že narejene zvočne verzije ostanejo v starem glasu. Googlovi glasovi potrebujejo internet in so dnevno omejeni; ko je omejitev dosežena, bere Artur.';
+  hint.textContent = 'Artur, Maja, Nika in Globoki so v aplikaciji: delujejo brez interneta in brez omejitve, tudi zvočna verzija zapiskov. Vsi so narejeni iz istega slovenskega glasu, zato enako zavijajo pri pikah in vejicah. Že narejene zvočne verzije ostanejo v starem glasu. Googlovi glasovi potrebujejo internet in so dnevno omejeni; ko je omejitev dosežena, bere Artur. Italijanske in angleške zapiske beremo s Paolo in Amy (prenos enkrat, ~60 MB na jezik); Googlovi glasovi znajo vse tri jezike.';
   w.append(list, hint);
   const draw = () => {
     list.innerHTML = ''; const cur = voiceCur();
+    const drawF = () => {
+    const fh = document.createElement('div'); fh.className = 'voxh'; fh.textContent = 'Italijanščina in angleščina'; list.append(fh);
+    FVOICES.forEach(f => {
+      const r = document.createElement('div'); r.className = 'vox vfor'; r.dataset.l = f.l;
+      r.innerHTML = '<div class="vpick"><span><b></b><small></small></span></div><button class="sbtn vplay" type="button">▶ Poslušaj</button>';
+      $('b', r).textContent = f.t; const sm = $('small', r); sm.textContent = f.s + ' · ' + (PV.has[f.l] ? 'preneseno ✓ (deluje brez interneta)' : 'prvič se prenese ~60 MB');
+      pvHas(f.l).then(ok => { if (ok && sm.isConnected) sm.textContent = f.s + ' · preneseno ✓ (deluje brez interneta)'; });
+      $('.vplay', r).onclick = async () => {
+        ttsCancel(); sm.textContent = f.s + ' · pripravljam …';
+        const st = await pvSay(f.smp, null, f.l, true);
+        if (sm.isConnected) { sm.textContent = f.s + ' · ' + (PV.errs[f.l] ? 'ni uspelo (potreben je internet za prvi prenos)' : 'preneseno ✓ (deluje brez interneta)'); if (st !== 'done' && st !== 'cancel' && PV.errs[f.l]) delete PV.has[f.l]; else if (!PV.errs[f.l]) PV.has[f.l] = true; }
+      };
+      list.append(r);
+    });
+    };
     VOICES.forEach(v => {
+      if (v.h && /^Z internetom/.test(v.h)) drawF();   // italijanščina in angleščina takoj za slovenskimi glasovi brez interneta
       if (v.h) { const h = document.createElement('div'); h.className = 'voxh'; h.textContent = v.h; list.append(h); return; }
       const r = document.createElement('div'); r.className = 'vox' + (v.id === cur ? ' on' : ''); r.dataset.v = v.id;
       r.innerHTML = '<button class="vpick" type="button"><i></i><span><b></b><small></small></span></button><button class="sbtn vplay" type="button">▶ Poslušaj</button>';

@@ -567,15 +567,42 @@ const TTS = { tok: 0, cb: null, ev: null, hinted: false };
 const ttsDevAvail = () => !!(window.Android && Android.ttsSpeak) || ('speechSynthesis' in window);
 const ttsAvail = () => ttsDevAvail() || (typeof pvCan === 'function' && pvCan()) || (typeof cvCan === 'function' && cvCan());
 window.onNativeTts = (id, st) => { if (TTS.ev) TTS.ev(String(id), String(st)); };
+/* ---- jeziki zapiskov in branja: slovenščina, italijanščina, angleščina ---- */
+const LANGS = {
+  sl: { name: 'Slovenščina', tag: 'sl-SI', adj: 'slovenski', sl: 'slovenščina', loc: 'slovenščini' },
+  it: { name: 'Italiano', tag: 'it-IT', adj: 'italijanski', sl: 'italijanščina', loc: 'italijanščini', voice: 'Paola' },
+  en: { name: 'English', tag: 'en-US', adj: 'angleški', sl: 'angleščina', loc: 'angleščini', voice: 'Amy' }
+};
+const langOk = l => l === 'it' || l === 'en' || l === 'sl';
+const TTS_CONJ = { sl: 'in|ter|ali|ki|ker|ko|da|ampak|vendar|kjer|kadar|čeprav|saj', it: 'e|ed|ma|che|perché|quando|mentre|oppure|però|dove|anche|poiché|sebbene', en: 'and|but|or|which|that|because|when|while|although|where|so' };
+/* jezik besedila po pogostih besedah in črkah (zaznava je dovolj zanesljiva za zapiske in odgovore; pri kratkem besedilu velja rezerva) */
+const LG_W = {
+  sl: 'je se da ki so ter tudi lahko ali kot bo pa pri ne od ker kaj ima imajo mora več samo lahko to ta ni bi bil bila bilo med nato zato kako',
+  it: 'il di che è della delle del non sono per con una gli nel nella come più anche dei alla degli lo sul sulla ha hanno questo questa essere può molto quando loro dal dalla ma ci si',
+  en: 'the and of is are that with for this was which from have not be as by it an or at has had were can will their they its than more also into these such when'
+};
+const LG_S = {}; Object.keys(LG_W).forEach(k => { LG_S[k] = new Set(LG_W[k].split(' ')); });
+function detectLang(text, fb) {
+  const t = String(text || '').slice(0, 4000).toLowerCase(), words = t.match(/[\p{L}']+/gu) || [], sc = { sl: 0, it: 0, en: 0 };
+  for (const w of words) { for (const k in sc) if (LG_S[k].has(w)) sc[k]++; }
+  sc.sl += 2 * (t.match(/[čšž]/g) || []).length; sc.it += (t.match(/[àèéìòù]/g) || []).length;
+  const o = Object.entries(sc).sort((a, b) => b[1] - a[1]);
+  if (o[0][1] < 3 || o[0][1] < o[1][1] * 1.3) return langOk(fb) ? fb : 'sl';
+  return o[0][0];
+}
+/* jezik zapiska: izbran ob nastanku, sicer zaznan iz vsebine */
+const noteLang = n => (n && langOk(n.lang)) ? n.lang : detectLang(n && (n.md || n.transcript), 'sl');
+
 /* besedilo razdelimo na stavke; dolge režemo ob vejicah in veznikih (ne sredi misli). p = premor za kosom v sekundah (naslov in odstavek imata daljšega) */
-function ttsPieces(text, max = 200) {
+function ttsPieces(text, max = 200, lang) {
   const out = []; let cur = '';
+  const conj = new RegExp('\\s(?=(?:' + (TTS_CONJ[lang] || TTS_CONJ.sl) + ')\\s)', 'gi');
   const emit = (t, p) => { t = t.trim(); if (t) out.push({ t, p }); };
   const split = p => {
     while (p.length > max) {
       const lo = Math.floor(max * 0.4); let k = -1;
       for (let i = max; i >= lo; i--) { if (/[,;:–—]/.test(p[i - 1]) && p[i] === ' ') { k = i; break; } }
-      if (k < 0) { const re = /\s(?=(?:in|ter|ali|ki|ker|ko|da|ampak|vendar|kjer|kadar|čeprav|saj)\s)/gi, seg = p.slice(0, max + 1); let m; while ((m = re.exec(seg))) if (m.index >= lo) k = m.index; }
+      if (k < 0) { const re = new RegExp(conj.source, 'gi'), seg = p.slice(0, max + 1); let m; while ((m = re.exec(seg))) if (m.index >= lo) k = m.index; }
       if (k < 0) { k = p.lastIndexOf(' ', max); if (k < max * 0.5) k = max; }
       emit(p.slice(0, k), 0.08); p = p.slice(k).trim();
     }
@@ -592,7 +619,7 @@ function ttsPieces(text, max = 200) {
   });
   return out.filter(x => /[\p{L}\p{N}]/u.test(x.t));
 }
-const ttsChunks = (text, max = 200) => ttsPieces(text, max).map(x => x.t);
+const ttsChunks = (text, max = 200, lang) => ttsPieces(text, max, lang).map(x => x.t);
 
 /* ---- priprava besedila za branje: okrajšave, enote, številke, znaki in zgradba naj glas prebere razumljivo ---- */
 const TTS_AB = [[/npr\.?/gi, 'na primer'], [/itd\./gi, 'in tako naprej'], [/ipd\./gi, 'in podobno'], [/idr\./gi, 'in drugi'], [/mdr\./gi, 'med drugim'], [/tj\./gi, 'to je'], [/t\.\s?j\./gi, 'to je'], [/t\.\s?i\./gi, 'tako imenovani'], [/oz\./gi, 'oziroma'], [/cca\.?|ca\./gi, 'približno'], [/pribl\./gi, 'približno'], [/dr\./gi, 'doktor'], [/prof\./gi, 'profesor'], [/mag\./gi, 'magister'], [/inž\./gi, 'inženir'], [/št\./gi, 'številka'], [/str\./gi, 'stran'], [/sl\./gi, 'slika'], [/tab\./gi, 'tabela'], [/gl\./gi, 'glej'], [/op\./gi, 'opomba'], [/tč\./gi, 'točka'], [/čl\./gi, 'člen'], [/odst\./gi, 'odstavek'], [/ang\./gi, 'angleško'], [/lat\./gi, 'latinsko'], [/nem\./gi, 'nemško'], [/sv\./gi, 'sveti'], [/m\.\s?in\./gi, 'med drugim'], [/vs\./gi, 'proti'], [/pr\.\s?n\.\s?št\./gi, 'pred našim štetjem'], [/n\.\s?št\./gi, 'našega štetja']];
@@ -609,7 +636,8 @@ const TTS_ACR = { DNK: 'de en ka', RNK: 'er en ka', DNA: 'de en a', RNA: 'er en 
 const TTS_LET = { B: 'be', C: 'ce', Č: 'če', D: 'de', F: 'ef', G: 'ge', H: 'ha', J: 'je', K: 'ka', L: 'el', M: 'em', N: 'en', P: 'pe', R: 'er', S: 'es', Š: 'eš', T: 'te', V: 've', X: 'iks', Z: 'zet', Ž: 'že' };
 const TTS_GR = { α: 'alfa', β: 'beta', γ: 'gama', δ: 'delta', Δ: 'delta', θ: 'teta', λ: 'lambda', μ: 'mi', π: 'pi', σ: 'sigma', Σ: 'vsota', φ: 'fi', ω: 'omega', Ω: 'omega' };
 const TTS_SUP = { '⁰': '0', '¹': '1', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
-function ttsPrep(t) {
+function ttsPrep(t, lang) {
+  if (lang === 'it' || lang === 'en') return ttsPrepX(t, lang);
   t = String(t || '').replace(/\r/g, '');
   t = t.replace(/\s?(?:→|⇒|➜|➔|➡|->)\s?/g, ', ').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{2B50}]/gu, '');   // puščice, emotikoni
   t = t.replace(/(^|\s)V:\s/g, '$1Vprašanje: ').replace(/(^|\s)O:\s/g, '$1Odgovor: ');
@@ -642,18 +670,61 @@ function ttsPrep(t) {
   t = t.replace(/,\s*,/g, ',').replace(/,\s*([.!?;:])/g, '$1').replace(/[ \t]+/g, ' ').replace(/ ([,.;:!?])/g, '$1');
   return t.split('\n').map(l => l.trim()).filter(Boolean).map(l => /[.!?…:;]$/.test(l) ? l : l + '.').join('\n');
 }
+/* priprava besedila za italijanski in angleški glas: okrajšave, enote in znaki (številke in datume prebere že espeak-ng v tistem jeziku) */
+const TTS_X = {
+  en: {
+    ab: [[/e\.g\./gi, 'for example'], [/i\.e\./gi, 'that is'], [/etc\./gi, 'et cetera'], [/vs\./gi, 'versus'], [/approx\./gi, 'approximately'], [/Dr\./g, 'Doctor'], [/Mr\./g, 'Mister'], [/Mrs\./g, 'Missus'], [/fig\./gi, 'figure'], [/cf\./gi, 'compare'], [/No\.(?=\s?\d)/g, 'number']],
+    deg: ' degrees Celsius', degs: ' degrees ', eur: ' euros', usd: ' dollars', and: ' and ', or: ' or ', to: ' to ', minus: 'minus ',
+    sym: { '≤': ' less than or equal to ', '≥': ' greater than or equal to ', '±': ' plus or minus ', '÷': ' divided by ', '∞': ' infinity ', '√': ' square root of ', '≈': ' approximately ', '≠': ' is not equal to ' },
+    op: { lt: ' less than ', gt: ' greater than ', eq: ' equals ', plus: ' plus ', times: ' times ' },
+    gr: { α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', Δ: 'delta', θ: 'theta', λ: 'lambda', μ: 'mu', π: 'pi', σ: 'sigma', Σ: 'sigma', φ: 'phi', ω: 'omega', Ω: 'omega' },
+    th: /(\d),(\d{3})(?!\d)/g
+  },
+  it: {
+    ab: [[/ecc\./gi, 'eccetera'], [/ad es\./gi, 'ad esempio'], [/es\./gi, 'per esempio'], [/cfr\./gi, 'confronta'], [/ovv\./gi, 'ovvero'], [/n\.(?=\s?\d)/gi, 'numero'], [/pag\./gi, 'pagina'], [/sig\./gi, 'signor'], [/dott\./gi, 'dottor'], [/prof\./gi, 'professor'], [/ca\./gi, 'circa']],
+    deg: ' gradi Celsius', degs: ' gradi ', eur: ' euro', usd: ' dollari', and: ' e ', or: ' o ', to: ' a ', minus: 'meno ',
+    sym: { '≤': ' minore o uguale a ', '≥': ' maggiore o uguale a ', '±': ' più o meno ', '÷': ' diviso ', '∞': ' infinito ', '√': ' radice quadrata di ', '≈': ' circa ', '≠': ' diverso da ' },
+    op: { lt: ' minore di ', gt: ' maggiore di ', eq: ' uguale a ', plus: ' più ', times: ' per ' },
+    gr: { α: 'alfa', β: 'beta', γ: 'gamma', δ: 'delta', Δ: 'delta', θ: 'teta', λ: 'lambda', μ: 'mi', π: 'pi greco', σ: 'sigma', Σ: 'sigma', φ: 'fi', ω: 'omega', Ω: 'omega' },
+    th: /(\d)\.(\d{3})(?!\d)/g
+  }
+};
+function ttsPrepX(t, lang) {
+  const X = TTS_X[lang] || TTS_X.en;
+  t = String(t || '').replace(/\r/g, '');
+  t = t.replace(/\s?(?:→|⇒|➜|➔|➡|->)\s?/g, ', ').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{2B50}]/gu, '');
+  X.ab.forEach(([re, to]) => { t = t.replace(new RegExp('(^|[\\s(\\[,;:])(?:' + re.source + ')(?=$|[\\s),;:.!?])', re.flags.replace('g', '') + 'g'), (m, p1) => p1 + to); });
+  t = t.replace(/\[\d+(?:[,–-]\s?\d+)*\]/g, '').replace(/\S+@\S+\.\S+/g, '');
+  t = t.replace(/[₀-₉]/g, c => String(c.charCodeAt(0) - 0x2080));
+  t = t.replace(/(\d+(?:[.,]\d+)?)\s?°\s?C\b/g, '$1' + X.deg).replace(/°\s?C\b/g, X.deg.trim()).replace(/°/g, X.degs);
+  t = t.replace(/(\d+(?:[.,]\d+)?)\s?(?:€|EUR\b)/g, '$1' + X.eur).replace(/\$\s?(\d+(?:[.,]\d+)?)/g, '$1' + X.usd);
+  t = t.replace(/(\d)\s?[–—]\s?(\d)/g, '$1' + X.to + '$2').replace(/(^|[^\d-])(\d{1,4})-(\d{1,4})(?![\d-])/g, '$1$2' + X.to + '$3').replace(/(^|[\s(])[−–-](?=\d)/g, '$1' + X.minus);
+  for (let i = 0; i < 3; i++) t = t.replace(X.th, '$1$2');
+  Object.keys(X.sym).forEach(c => { t = t.split(c).join(X.sym[c]); });
+  t = t.replace(/\s<\s/g, X.op.lt).replace(/\s>\s/g, X.op.gt).replace(/\s=\s/g, X.op.eq).replace(/\s\+\s/g, X.op.plus).replace(/\s[×x]\s(?=\d)/g, X.op.times).replace(/&/g, X.and);
+  t = t.replace(/[αβγδΔθλμπσΣφωΩ]/g, c => ' ' + X.gr[c] + ' ');
+  t = t.replace(/(\p{L}{2,})\/(\p{L}{2,})/gu, (m, a, b) => a + X.or + b).replace(/\//g, ' ');
+  t = t.replace(/\s\(/g, ', ').replace(/\(/g, '').replace(/\)/g, ',').replace(/\s[–—-]\s/g, ', ').replace(/[„“”"»«‚]/g, '').replace(/[‘’]/g, "'").replace(/\.{3}/g, '…');
+  t = t.replace(/,\s*,/g, ',').replace(/,\s*([.!?;:])/g, '$1').replace(/[ \t]+/g, ' ').replace(/ ([,.;:!?])/g, '$1');
+  return t.split('\n').map(l => l.trim()).filter(Boolean).map(l => /[.!?…:;]$/.test(l) ? l : l + '.').join('\n');
+}
 /* zapiski → govorjeno besedilo: seznami in tabele po vrsti, brez znakov Markdowna */
-function mdSpeak(md) {
-  const ORD = ['Prvič', 'Drugič', 'Tretjič', 'Četrtič', 'Petič', 'Šestič', 'Sedmič', 'Osmič', 'Devetič', 'Desetič'], out = [], cnt = [0, 0, 0];
+const MD_ORD = {
+  sl: [['Prvič', 'Drugič', 'Tretjič', 'Četrtič', 'Petič', 'Šestič', 'Sedmič', 'Osmič', 'Devetič', 'Desetič'], 'Točka ', 'Tabela: '],
+  it: [['Primo', 'Secondo', 'Terzo', 'Quarto', 'Quinto', 'Sesto', 'Settimo', 'Ottavo', 'Nono', 'Decimo'], 'Punto ', 'Tabella: '],
+  en: [['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'], 'Point ', 'Table: ']
+};
+function mdSpeak(md, lang) {
+  const MO = MD_ORD[lang] || MD_ORD.sl, ORD = MO[0], out = [], cnt = [0, 0, 0];
   for (const b of mdParse(md)) {
     if (b.t !== 'li') cnt.fill(0);
     if (b.t === 'li') {
-      let pre = ''; if (b.ord) { cnt[b.lvl]++; for (let k = b.lvl + 1; k < 3; k++) cnt[k] = 0; pre = (b.lvl === 0 ? (ORD[cnt[0] - 1] || 'Točka ' + cnt[0]) : '') + (b.lvl === 0 ? ': ' : ''); } else { cnt[b.lvl] = 0; for (let k = b.lvl + 1; k < 3; k++) cnt[k] = 0; }
+      let pre = ''; if (b.ord) { cnt[b.lvl]++; for (let k = b.lvl + 1; k < 3; k++) cnt[k] = 0; pre = (b.lvl === 0 ? (ORD[cnt[0] - 1] || MO[1] + cnt[0]) : '') + (b.lvl === 0 ? ': ' : ''); } else { cnt[b.lvl] = 0; for (let k = b.lvl + 1; k < 3; k++) cnt[k] = 0; }
       out.push(pre + runsText(b.runs));
     } else if (b.t === 'table') {
       const head = b.head ? b.rows[0].map(runsText) : null;
       b.rows.forEach((r, k) => {
-        const cells = r.map(runsText); if (head && k === 0) { out.push('Tabela: ' + head.join(', ') + '.'); return; }
+        const cells = r.map(runsText); if (head && k === 0) { out.push(MO[2] + head.join(', ') + '.'); return; }
         out.push(head ? cells.map((c, i) => i === 0 || !head[i] ? c : head[i] + ': ' + c).join('. ') : cells.join(', '));
       });
     } else if (b.t !== 'hr') out.push(runsText(b.runs));
@@ -661,10 +732,10 @@ function mdSpeak(md) {
   return out.filter(Boolean).join('\n');
 }
 /* pobriše oznake Markdowna in pripravi besedilo za glas */
-function ttsClean(md) {
-  let t = (typeof mdSpeak === 'function' ? mdSpeak(md) : String(md || ''));
+function ttsClean(md, lang) {
+  let t = (typeof mdSpeak === 'function' ? mdSpeak(md, lang) : String(md || ''));
   t = t.replace(/https?:\/\/\S+/g, '').replace(/[*_`#>|~]+/g, ' ').replace(/•/g, ' ').replace(/[ \t]+/g, ' ').trim();
-  return ttsPrep(t);
+  return ttsPrep(t, lang);
 }
 function ttsCancel() {
   TTS.tok++; TTS.ev = null; try { hlHalt(); } catch (e) { }
@@ -675,9 +746,9 @@ function ttsCancel() {
   const f = TTS.cb; TTS.cb = null; if (f) f('cancel');
 }
 /* prebere besedilo; vrne 'done' | 'cancel' | 'nolang' | 'noinit' | 'err' | 'unsupported' */
-function ttsSayDevice(text) {
-  ttsCancel();
-  const chunks = ttsChunks(text);
+function ttsSayDevice(text, lang) {
+  ttsCancel(); lang = langOk(lang) ? lang : 'sl';
+  const tag = LANGS[lang].tag, chunks = ttsChunks(text, 200, lang);
   if (!chunks.length) return Promise.resolve('done');
   if (!ttsDevAvail()) return Promise.resolve('unsupported');
   const tok = ++TTS.tok;
@@ -700,14 +771,14 @@ function ttsSayDevice(text) {
         else end(st);
       };
       arm(chunks[0].length * 130 + 20000);
-      chunks.forEach((c, k) => { try { Android.ttsSpeak(c, 'sl-SI', pre + k, k === 0); } catch (e) { end('err'); } });
+      chunks.forEach((c, k) => { try { Android.ttsSpeak(c, tag, pre + k, k === 0); } catch (e) { end('err'); } });
     } else {
       const voices = speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
-      const v = voices.find(x => /^sl/i.test(x.lang));
-      if (voices.length && !v && !TTS.hinted) { TTS.hinted = true; toast('Ta brskalnik nima slovenskega glasu; branje bo morda zveneče tuje.', 4500); }
+      const v = voices.find(x => new RegExp('^' + lang, 'i').test(x.lang));
+      if (voices.length && !v && !TTS.hinted) { TTS.hinted = true; toast('Ta brskalnik nima ' + LANGS[lang].adj + 'ega glasu; branje bo morda zveneče tuje.', 4500); }
       let left = chunks.length; arm(chunks[0].length * 130 + 8000);
       chunks.forEach((c, k) => {
-        const u = new SpeechSynthesisUtterance(c); u.lang = 'sl-SI'; if (v) u.voice = v;
+        const u = new SpeechSynthesisUtterance(c); u.lang = tag; if (v) u.voice = v;
         u.onstart = () => { arm(c.length * 130 + 6000); if (hu[k]) hu[k].start(); };
         u.onboundary = e => { if (hu[k] && e && (e.name === 'word' || e.name == null) && typeof e.charIndex === 'number') hu[k].range(e.charIndex); };
         u.onend = () => { if (hu[k]) hu[k].end(); if (--left === 0) end('done'); };
@@ -718,10 +789,12 @@ function ttsSayDevice(text) {
   });
 }
 /* sporočilo, če branje ne uspe */
-function ttsFail(st) {
+function ttsFail(st, lang) {
   if (st === 'done' || st === 'cancel') return;
+  const L = LANGS[langOk(lang) ? lang : 'sl'];
   if (st === 'nolang') {
-    dlg('Slovenski glas ni nameščen', '<p>Telefon nima slovenskega glasu za branje. V nastavitvah govora (Besedilo v govor) izberi mehanizem »Google«, tapni zobnik ob njem, izberi Namesti glasovne podatke in prenesi slovenščino.</p>',
+    const A = L.adj[0].toUpperCase() + L.adj.slice(1);
+    dlg(A + ' glas ni nameščen', '<p>Telefon nima ' + L.adj + 'ega glasu za branje. V nastavitvah govora (Besedilo v govor) izberi mehanizem »Google«, tapni zobnik ob njem, izberi Namesti glasovne podatke in prenesi ' + L.sl.replace(/ščina$/, 'ščino') + '.</p>',
       [{ t: 'V redu' }, ...(window.Android && Android.ttsSettings ? [{ t: 'Odpri nastavitve govora', fn: () => Android.ttsSettings() }] : [])]);
   } else if (st === 'noinit') {
     dlg('Branje na glas ni na voljo', '<p>Telefon nima delujočega mehanizma za govor. Namesti ali posodobi »Googlove govorne storitve« (Speech Services by Google) v Trgovini Play, nato poskusi znova.</p>',

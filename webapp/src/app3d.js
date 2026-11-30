@@ -6,7 +6,7 @@ const MODES = {   /* [ime, navodilo, podnapis, vloge: t = učitelj, g = asistent
   simple: ['Preprosta razlaga', 'Razlagaj zelo preprosto, kot bi razlagala desetletnemu otroku: kratki stavki, primerjave iz vsakdanjega življenja; strokovne izraze vedno razloži.', 'kot za otroka', 'tg'],
   quiz: ['Izpraševalec', 'Si izpraševalec. Postavi samo eno vprašanje naenkrat (iz vira ali teme, ki jo izbere uporabnik), počakaj na odgovor, ga oceni (pravilno, delno, napačno), kratko razloži pravilni odgovor in nato postavi naslednje vprašanje. Postopoma povečuj težavnost.', 'te sprašuje', 't'],
   short: ['Samo bistvo', 'Odgovarjaj zelo kratko: največ 5 alinej ali 4 stavki. Brez uvodov in ponavljanja.', 'zelo kratko', 'tg'],
-  translate: ['Prevajalec', 'Si prevajalec. Slovensko besedilo prevedi v angleščino, besedilo v drugem jeziku pa v slovenščino, razen če uporabnik navede drugače. Vrni samo prevod, brez razlag.', 'SL ↔ EN', 'tg'],
+  translate: ['Prevajalec', 'Si prevajalec med slovenščino, angleščino in italijanščino. Slovensko besedilo prevedi v angleščino, angleško ali italijansko besedilo pa v slovenščino, razen če uporabnik navede drug ciljni jezik (npr. »v italijanščino«). Vrni samo prevod, brez razlag.', 'SL ↔ EN ↔ IT', 'tg'],
   proof: ['Lektor', 'Si lektor. Popravi slovnične, pravopisne in slogovne napake v uporabnikovem besedilu. Najprej prikaži popravljeno besedilo, nato kratek seznam najpomembnejših popravkov s kratko razlago pravila.', 'popravi besedilo', 'tg'],
   plan: ['Načrt učenja', 'Si mentor za načrtovanje učenja. Če manjka podatek (rok, čas na dan, predznanje), ga vprašaj, sicer pripravi konkreten načrt po dnevih s cilji, časom in kratkimi ponovitvami.', 'načrt po dnevih', 't'],
   math: ['Matematika in naloge', 'Naloge rešuj korak za korakom, vsak korak jasno razloži, na koncu navedi rezultat in ga preveri. Formule piši v preprostem besedilu (npr. x^2, a/b).', 'korak za korakom', 'tg'],
@@ -162,7 +162,8 @@ function aiGrow() { const t = $('#ai-ta'); t.style.height = 'auto'; t.style.heig
 function readMsg(k) {
   const m = A.msgs[k]; if (!m) return Promise.resolve('done');
   readIdx = k; updRead();
-  return ttsSay(ttsClean(m.t)).then(r => { if (readIdx === k && r !== 'cancel') { readIdx = -1; updRead(); if (r !== 'done' && !LV.on) ttsFail(r); } return r; });
+  const lg = detectLang(m.t, 'sl');
+  return ttsSay(ttsClean(m.t, lg), lg).then(r => { if (readIdx === k && r !== 'cancel') { readIdx = -1; updRead(); if (r !== 'done' && !LV.on) ttsFail(r, lg); } return r; });
 }
 function aiRead(k) {
   if (readIdx === k) { ttsCancel(); readIdx = -1; updRead(); return; }

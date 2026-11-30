@@ -1,14 +1,26 @@
-/* SnemalniZapiski: slovenski glas v napravi (Piper, glas sl_SI-artur). Deluje brez interneta in brez kvote.
- * Fonemi: espeak-ng (WASM), glas: ONNX (onnxruntime-web). Vse teče v tem delavcu, da se aplikacija ne zatika. */
+/* SnemalniZapiski: glas v napravi (Piper): slovenski (sl_SI-artur) vedno v aplikaciji, italijanski (it_IT-paola) in angleški (en_US-amy)
+ * se ob prvi uporabi prenesejo in shranijo (potem delujejo brez interneta). Brez kvote.
+ * Fonemi: espeak-ng (WASM), glas: ONNX (onnxruntime-web). Vse teče v tem delavcu, da se aplikacija ne zatika.
+ * V pomnilniku je naenkrat en glas (zamenjava sprosti prejšnjega), da telefon ne zmanjka pomnilnika. */
 'use strict';
 const BASE = new URL('./', self.location.href).href;
-let ORT = null, sess = null, cfg = null, phon = null, cur = 0, allow = 0, initP = null;
+const TTS_CACHE = 'snem-tts-v1';
+const REMOTE = 'https://anzeban10.github.io/snemalnik/tts/';   // italijanski in angleški glas: v aplikaciji (APK) se prenesesta od tod
+const VOK = ['sl', 'it', 'en'];
+let ORT = null, sess = null, cfg = null, phon = null, cur = 0, allow = 0, loadP = null, loadedV = '', inRun = 0, curV = 'sl';
 const post = (m, tr) => self.postMessage(m, tr || []);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function getBuf(url, prog) {
+async function getBuf(url, prog, store) {
   const r = await fetch(url);
   if (!r.ok) throw new Error('Datoteke glasu ni mogoče prebrati (' + r.status + ')');
+  if (store && self.caches) {   // med branjem se kopija sproti zapisuje v shrambo (brez dvojnega pomnilnika); nepopolna prenosa shramba ne sprejme
+    const cp = r.clone(), put = caches.open(TTS_CACHE).then(c => c.put(url, cp)).catch(() => { });
+    const b = await getBuf2(r, prog); await put; return b;
+  }
+  return getBuf2(r, prog);
+}
+async function getBuf2(r, prog) {
   const total = +r.headers.get('Content-Length') || 0;
   if (!r.body || !prog || !total) return new Uint8Array(await r.arrayBuffer());
   const out = new Uint8Array(total), rd = r.body.getReader(); let n = 0;
@@ -29,22 +41,47 @@ async function rest(buf, n, first, rd, prog, total) {   // vrstica Content-Lengt
   return buf.slice(0, n);
 }
 
-function init() {
-  if (initP) return initP;
-  initP = (async () => {
-    importScripts(BASE + 'ort.wasm.min.js', BASE + 'piper_phonemize.js');
-    ORT = self.ort;
-    ORT.env.wasm.wasmPaths = BASE; ORT.env.wasm.numThreads = 1; ORT.env.wasm.proxy = false;
-    cfg = JSON.parse(new TextDecoder().decode(await getBuf(BASE + 'sl.onnx.json')));
-    post({ t: 'stage', s: 'model' });
-    const model = await getBuf(BASE + 'sl.onnx', (n, t) => post({ t: 'prog', n, total: t }));
-    post({ t: 'stage', s: 'start' });
-    sess = await ORT.InferenceSession.create(model, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
-    await newPhon();
-    post({ t: 'ready', rate: (cfg.audio && cfg.audio.sample_rate) || 22050 });
-  })();
-  initP.catch(() => { initP = null; });
-  return initP;
+/* datoteka glasu: najprej iz mape delavca (spletna stran ali assets), sicer s strežnika; veliki modeli it/en se shranijo v shrambo brskalnika */
+async function haveCached(url) { try { return !!(self.caches && await caches.match(url)); } catch (e) { return false; } }
+async function getVoiceFile(name, prog, keep) {
+  const urls = [BASE + name]; if (BASE !== REMOTE) urls.push(REMOTE + name);
+  let err = null;
+  for (let i = 0; i < urls.length; i++) {
+    const u = urls[i], remote = u.indexOf(REMOTE) === 0 && BASE !== REMOTE;
+    try {
+      if (remote && keep && self.caches) { const m = await caches.match(u); if (m) return prog ? await getBuf2(m, prog) : new Uint8Array(await m.arrayBuffer()); }
+      return await getBuf(u, prog, remote && keep);
+    } catch (e) { err = e; }
+  }
+  throw err || new Error('Datoteke glasu ni mogoče prebrati');
+}
+function init(v) {
+  v = VOK.indexOf(v) >= 0 ? v : 'sl';
+  const run = async () => {
+    if (sess && loadedV === v) { post({ t: 'ready', v, rate: (cfg.audio && cfg.audio.sample_rate) || 22050 }); return; }
+    if (!ORT) {
+      importScripts(BASE + 'ort.wasm.min.js', BASE + 'piper_phonemize.js');
+      ORT = self.ort;
+      ORT.env.wasm.wasmPaths = BASE; ORT.env.wasm.numThreads = 1; ORT.env.wasm.proxy = false;
+    }
+    if (sess) {   // en glas naenkrat: prejšnjega sprostimo (počakamo, da konča tekočo sintezo)
+      while (inRun > 0) await sleep(20);
+      try { await sess.release(); } catch (e) { }
+      sess = null; loadedV = ''; cfg = null;
+    }
+    const keep = v !== 'sl';
+    const c = JSON.parse(new TextDecoder().decode(await getVoiceFile(v + '.onnx.json', null, keep)));
+    post({ t: 'stage', s: 'model', v });
+    const model = await getVoiceFile(v + '.onnx', (n, t) => post({ t: 'prog', n, total: t, v }), keep);
+    post({ t: 'stage', s: 'start', v });
+    const se = await ORT.InferenceSession.create(model, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+    sess = se; cfg = c; loadedV = v;
+    if (!phon) await newPhon();
+    post({ t: 'ready', v, rate: (cfg.audio && cfg.audio.sample_rate) || 22050 });
+  };
+  const p = (loadP || Promise.resolve()).catch(() => { }).then(run);
+  loadP = p;
+  return p;
 }
 
 /* Fonemizator (espeak-ng v WASM) pušča pomnilnik: po ~150 povedih ob nadaljnjem klicu pade (»memory access out of bounds«).
@@ -164,7 +201,7 @@ async function synth(ids, mode, pitch, form, hz) {
     scales: new ORT.Tensor('float32', Float32Array.from([inf.noise_scale ?? 0.667, (inf.length_scale ?? 1) * fr, inf.noise_w ?? 0.8]), [3])
   };
   if (cfg.speaker_id_map && Object.keys(cfg.speaker_id_map).length) feeds.sid = new ORT.Tensor('int64', BigInt64Array.from([0n]), [1]);
-  const out = await sess.run(feeds);
+  inRun++; let out; try { out = await sess.run(feeds); } finally { inRun--; }
   const o = out.output || out[Object.keys(out)[0]];
   let f = new Float32Array(o.data);   // kopija
   const sr = (cfg.audio && cfg.audio.sample_rate) || 22050;
@@ -182,10 +219,11 @@ async function synth(ids, mode, pitch, form, hz) {
   return f;
 }
 
-async function say(id, sents, mode, pitch, form, hz) {
-  cur = id; allow = 3;
+async function say(id, sents, mode, pitch, form, hz, v) {
+  cur = id; allow = 3; curV = v;
   try {
-    await init();
+    await init(v);
+    if (cur !== id) return;
     const ids = [];   // fonemizacija po delih (po 30 povedi), sproti med sintezo
     for (let k = 0; k < sents.length; k++) {
       while (cur === id && k >= allow) await sleep(40);
@@ -195,17 +233,23 @@ async function say(id, sents, mode, pitch, form, hz) {
       let f = null;
       if (ids[k] && ids[k].length > 2) { f = await synth(ids[k], mode, pitch, form, hz); }
       if (cur !== id) return;
-      post({ t: 'pcm', id, k, rate: (cfg.audio && cfg.audio.sample_rate) || 22050, f }, f ? [f.buffer] : []);
+      post({ t: 'pcm', id, k, v, rate: (cfg.audio && cfg.audio.sample_rate) || 22050, f }, f ? [f.buffer] : []);
       await sleep(0);
     }
     if (cur === id) post({ t: 'end', id });
-  } catch (e) { post({ t: 'err', id, msg: String((e && e.message) || e) }); }
+  } catch (e) { post({ t: 'err', id, v, msg: String((e && e.message) || e) }); }
 }
 
 self.onmessage = e => {
   const m = e.data || {};
-  if (m.t === 'init') init().catch(err => post({ t: 'err', id: 0, msg: String((err && err.message) || err) }));
-  else if (m.t === 'say') { const cl = v => Math.max(0.6, Math.min(2.6, +v || 1)); say(m.id, m.sents, m.mode, cl(m.pitch), m.form ? cl(m.form) : 0, +m.hz > 0 ? Math.max(120, Math.min(320, +m.hz)) : 0); }
+  const vv = VOK.indexOf(m.v) >= 0 ? m.v : 'sl';
+  if (m.t === 'init') { if (loadedV && vv !== loadedV) cur = 0; init(vv).catch(err => post({ t: 'err', id: 0, v: vv, msg: String((err && err.message) || err) })); }
+  else if (m.t === 'say') {
+    const cl = x => Math.max(0.6, Math.min(2.6, +x || 1));
+    if (vv !== 'sl') say(m.id, m.sents, m.mode, 1, 0, 0, vv);   // višina in barva (Maja, Nika …) veljata samo za slovenski glas
+    else say(m.id, m.sents, m.mode, cl(m.pitch), m.form ? cl(m.form) : 0, +m.hz > 0 ? Math.max(120, Math.min(320, +m.hz)) : 0, vv);
+  }
+  else if (m.t === 'has') { haveCached(REMOTE + vv + '.onnx').then(a => haveCached(BASE + vv + '.onnx').then(b => post({ t: 'has', v: vv, ok: a || b }))); }
   else if (m.t === 'allow') { if (m.id === cur) allow = Math.max(allow, m.n); }
   else if (m.t === 'stop') { cur = 0; }
 };

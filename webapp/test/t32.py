@@ -41,10 +41,11 @@ async def main():
             ok('worker runs voice %s end to end (length ~ 1/form)' % nm, r == 'done' and L > 1000 and abs(lens[1] / L - fv) < 0.04, (r, L, lens))
         # izbira glasu
         await pg.evaluate("voiceDlg()"); await pg.wait_for_timeout(200)
-        rows = await pg.evaluate("[...document.querySelectorAll('#dlg .vox')].map(r => r.dataset.v)")
+        rows = await pg.evaluate("[...document.querySelectorAll('#dlg .vox:not(.vfor)')].map(r => r.dataset.v)")
         ok('offline voices first: Artur, Maja, Nika, Globoki', rows[:4] == ['auto', 'maja', 'nika', 'lo'] and rows[4:] == ['Kore', 'Charon', 'Sulafat', 'device'], rows)
         heads = await pg.evaluate("[...document.querySelectorAll('#dlg .voxh')].map(h => h.textContent)")
-        ok('section headings', len(heads) == 3 and 'Brez interneta' in heads[0], heads)
+        ok('section headings (+ Italian and English)', len(heads) == 4 and 'Brez interneta' in heads[0] and 'Italijan' in heads[1], heads)
+        ok('two foreign voice rows (Paola, Amy)', await pg.evaluate("[...document.querySelectorAll('#dlg .vox.vfor')].map(r => r.dataset.l).join()") == 'it,en')
         await pg.screenshot(path='vp/voice_dlg2.png')
         await pg.evaluate("document.querySelector('#dlg .vox[data-v=maja] .vpick').click()")
         ok('choose Maja: pitch+form+target Hz saved, still offline voice', await pg.evaluate("S.voice === 'auto' && S.vpitch > 1.5 && S.vform > 1.1 && S.vhz === 190 && voiceCur() === 'maja' && voiceName() === 'Maja'"))

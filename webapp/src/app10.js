@@ -47,18 +47,18 @@ async function addMat(src) {
     } else text = src.text;
     const old = (n.md || '').trim(), mat = imgs ? { imgs } : { text };
     let md;
-    if (!old) { ui.set('Pišem zapiske …'); md = await aiNotes({ style: S.style || 'study', extra: o.extra, ...mat, signal: ui.signal }); }
+    if (!old) { ui.set('Pišem zapiske …'); md = await aiNotes({ style: S.style || 'study', lang: noteLang(n), extra: o.extra, ...mat, signal: ui.signal }); }
     else if (o.mode === 'append') {
       ui.set('Pišem nov del zapiskov …');
-      const add = await aiNotes({ style: S.style || 'study', extra: o.extra, ...mat, signal: ui.signal });
-      md = n.md.trimEnd() + '\n\n## Dodano gradivo (' + dstr(Date.now()) + ')\n\n' + add.replace(/^\s*#\s[^\n]*\n+/, '').trim() + '\n';
+      const add = await aiNotes({ style: S.style || 'study', lang: noteLang(n), extra: o.extra, ...mat, signal: ui.signal });
+      md = n.md.trimEnd() + '\n\n## ' + ({ it: 'Materiale aggiunto', en: 'Added material' }[noteLang(n)] || 'Dodano gradivo') + ' (' + dstr(Date.now()) + ')\n\n' + add.replace(/^\s*#\s[^\n]*\n+/, '').trim() + '\n';
     } else {
       ui.set('AI združuje zapiske …');
       const head = AM_RULES + (o.extra ? '\nDodatno navodilo uporabnika: ' + o.extra : '') + '\n\n=== OBSTOJEČI ZAPISKI ===\n' + n.md + '\n\n=== NOVO GRADIVO ===\n';
       const parts = imgs
         ? [{ text: head + '(fotografije strani zapiskov, po vrstnem redu; najprej natančno preberi vso vsebino, tudi ročno pisavo in tabele; skice opiši v oklepaju)' }, ...imgs.map(b64 => ({ mime: 'image/jpeg', b64 }))]
         : [{ text: head + text }];
-      md = cleanMd(await aiCall(parts, { sys: AI_SYS, signal: ui.signal }));
+      md = cleanMd(await aiCall(parts, { sys: aiSys(noteLang(n)), signal: ui.signal }));
       if (md.length < n.md.length * 0.6) throw new AIError('AI je zapiske preveč skrajšal, zato jih nisem spremenila. Poskusi »Dodaj na konec kot nov del«.', 'api');
     }
     const bg = ui.end();

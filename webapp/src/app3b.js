@@ -355,7 +355,17 @@ async function transcribePcm(pcm, ui, parts, anch) {   // anch: [[t0, t1, znak0,
 }
 
 /* ================= pisanje zapiskov ================= */
-const AI_SYS = 'Si pomočnik za pisanje zapiskov (učenje, delo, sestanki). Piši v knjižni slovenščini (razen če je vir v drugem jeziku in uporabnik ne zahteva drugače). Pazi na slovenske črke (č, š, ž) in pravilne končnice. Vsebino povzemaj zvesto viru: ničesar ne izmišljaj in ne dodajaj dejstev, ki jih v viru ni. Nejasna mesta označi z [nejasno]. Izhod je izključno Markdown, brez ograd ``` in brez uvodnih ali zaključnih pripomb. Dovoljeni elementi: ena vrstica z # naslovom na začetku, ## in ### podnaslovi, odstavki, alineje (- ), oštevilčeni seznami (1. ), **krepko** za ključne pojme, *poševno*, citati (> ) za pomembna pravila ali opozorila ter preproste tabele (| a | b | z ločilno vrstico |---|---|) za primerjave.';
+/* jezik zapiskov: slovenščina (privzeto), italijanščina ali angleščina; naslovi razdelkov in glave tabel so v izbranem jeziku */
+const AI_LANG = {
+  sl: 'Piši v knjižni slovenščini (razen če je vir v drugem jeziku in uporabnik ne zahteva drugače). Pazi na slovenske črke (č, š, ž) in pravilne končnice.',
+  it: 'Piši v knjižni italijanščini (italiano standard), tudi če je vir v slovenščini ali drugem jeziku: vsebino zvesto prevedi. Tudi naslove razdelkov in glave tabel (Povzetek, Ključni pojmi, Vprašanja za ponavljanje, Sklepi, Naloge, Odprta vprašanja, Bistvo …) napiši v italijanščini (Riassunto, Concetti chiave, Domande di ripasso, Decisioni, Compiti, Questioni aperte, Punti chiave …); oznaki V in O zamenjaj z D in R. Pazi na pravilne naglase (à, è, é, ì, ò, ù) in črkovanje. Izjema: uporabnik v dodatnem navodilu izrecno zahteva drug jezik.',
+  en: 'Piši v knjižni angleščini (standard English), tudi če je vir v slovenščini ali drugem jeziku: vsebino zvesto prevedi. Tudi naslove razdelkov in glave tabel (Povzetek, Ključni pojmi, Vprašanja za ponavljanje, Sklepi, Naloge, Odprta vprašanja, Bistvo …) napiši v angleščini (Summary, Key terms, Review questions, Decisions, Action items, Open questions, Key points …); oznaki V in O zamenjaj s Q in A. Pazi na pravilno črkovanje. Izjema: uporabnik v dodatnem navodilu izrecno zahteva drug jezik.'
+};
+const AI_SYS_HEAD = 'Si pomočnik za pisanje zapiskov (učenje, delo, sestanki). ', AI_SYS_TAIL = ' Vsebino povzemaj zvesto viru: ničesar ne izmišljaj in ne dodajaj dejstev, ki jih v viru ni. Nejasna mesta označi z [nejasno]. Izhod je izključno Markdown, brez ograd ``` in brez uvodnih ali zaključnih pripomb. Dovoljeni elementi: ena vrstica z # naslovom na začetku, ## in ### podnaslovi, odstavki, alineje (- ), oštevilčeni seznami (1. ), **krepko** za ključne pojme, *poševno*, citati (> ) za pomembna pravila ali opozorila ter preproste tabele (| a | b | z ločilno vrstico |---|---|) za primerjave.';
+const AI_SYS = AI_SYS_HEAD + AI_LANG.sl + AI_SYS_TAIL;
+const aiSys = lg => AI_SYS_HEAD + (AI_LANG[lg] || AI_LANG.sl) + AI_SYS_TAIL;
+/* dodatek k navodilu sloga: izbrani jezik zapiskov (izrecno, ker so navodila slogov v slovenščini) */
+const langInst = lg => lg && lg !== 'sl' && LANGS[lg] ? ' Jezik zapiskov: ' + LANGS[lg].sl + ' (tudi vsi naslovi razdelkov in glave tabel v tem jeziku).' : '';
 const STYLES = {
   study: ['Lepi učni zapiski', 'Naredi pregledne, lepe učne zapiske: kratek naslov (#), pod njim razdelek ## Povzetek (2–3 stavki), nato razdelke z jasnimi podnaslovi, alineje, ključne pojme krepko in, kjer pomaga, tabele. Na koncu dodaj ## Ključni pojmi (pojem – kratka razlaga) in ## Vprašanja za ponavljanje (5–8 vprašanj).'],
   meeting: ['Zapisnik sestanka', 'Naredi zapisnik: naslov (#), ## Povzetek (2–3 stavki), ## Sklepi (alineje), ## Naloge (tabela s stolpci Kaj | Kdo | Do kdaj; če podatka ni, napiši –), ## Odprta vprašanja. Brez učnih vprašanj.'],
@@ -370,23 +380,24 @@ function styleDlg(o) {
     const w = document.createElement('div'), who = 'Google (Gemini)';
     const info = o.audio ? 'Posnetek se pošlje Googlu (Gemini) za pretvorbo v besedilo, besedilo pa ' + who + ' za pisanje zapiskov.' : o.kind === 'text' ? 'Besedilo se pošlje: ' + who + '.' : 'Slike se pošljejo: ' + who + '.';
     w.innerHTML = `<label class="l">Slog zapiskov</label><select class="txt" id="sd-style">${Object.entries(STYLES).map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`).join('')}</select>
+      <label class="l">Jezik zapiskov</label><select class="txt" id="sd-lang">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('')}</select>
       <label class="l">Predmet ali tema</label><select class="txt" id="sd-sub"><option value="">Brez predmeta</option>${S.subjects.map(s => `<option>${esc(s)}</option>`).join('')}</select>
       <label class="l">Dodatno navodilo (neobvezno)</label><input class="txt" id="sd-extra" placeholder="npr. poudari letnice">
       <p class="hint" style="text-align:left;padding:10px 0 0">${esc(info)} Ne pošiljaj občutljivih podatkov.</p>`;
-    dlg(o.title, w, [{ t: 'Prekliči', fn: () => res(null) }, { t: 'Začni', fn: () => { const v = { style: $('#sd-style', w).value, subject: $('#sd-sub', w).value, extra: $('#sd-extra', w).value.trim() }; S.style = v.style; saveS(); res(v); } }], { onCancel: () => res(null) });
-    $('#sd-style', w).value = S.style || (S.airole === 'general' ? 'summary' : 'study'); $('#sd-sub', w).value = S.subjects.includes(o.subject) ? o.subject : '';
+    dlg(o.title, w, [{ t: 'Prekliči', fn: () => res(null) }, { t: 'Začni', fn: () => { const v = { style: $('#sd-style', w).value, lang: $('#sd-lang', w).value, subject: $('#sd-sub', w).value, extra: $('#sd-extra', w).value.trim() }; S.style = v.style; S.nlang = v.lang; saveS(); res(v); } }], { onCancel: () => res(null) });
+    $('#sd-style', w).value = S.style || (S.airole === 'general' ? 'summary' : 'study'); $('#sd-lang', w).value = langOk(o.lang) ? o.lang : langOk(S.nlang) ? S.nlang : 'sl'; $('#sd-sub', w).value = S.subjects.includes(o.subject) ? o.subject : '';
   });
 }
 async function aiNotes(o) {
-  const inst = (STYLES[o.style] || STYLES.study)[1] + (o.extra ? ' Dodatno navodilo uporabnika: ' + o.extra : '');
+  const lg = langOk(o.lang) ? o.lang : 'sl', inst = (STYLES[o.style] || STYLES.study)[1] + langInst(lg) + (o.extra ? ' Dodatno navodilo uporabnika: ' + o.extra : '');
   const parts = o.imgs
     ? [{ text: 'Priložene so fotografije strani zapiskov, po vrstnem redu. Najprej natančno in dobesedno preberi vso vsebino (tudi ročno pisavo in tabele; skice opiši v oklepaju); ne popačuj besed in ne izmišljaj. ' + inst }, ...o.imgs.map(b64 => ({ mime: 'image/jpeg', b64 }))]
     : [{ text: inst + '\n\n=== VIR (prepis govora) ===\n' + o.text }];
-  return cleanMd(await aiCall(parts, { sys: AI_SYS, signal: o.signal }));
+  return cleanMd(await aiCall(parts, { sys: aiSys(lg), signal: o.signal }));
 }
 async function aiCards(note, signal) {
-  const src = (note.md || note.transcript || '').slice(0, 120000);
-  const t = await aiCall([{ text: 'Iz spodnjih zapiskov naredi 12–25 kartic za učenje (vprašanje in odgovor) v slovenščini. Vprašanja naj bodo konkretna, odgovori kratki (1–2 stavka). Brez ponavljanja. Vrni SAMO JSON polje oblike [{"q":"vprašanje","a":"odgovor"}].\n\n=== ZAPISKI ===\n' + src }], { json: true, signal });
+  const src = (note.md || note.transcript || '').slice(0, 120000), lg = noteLang(note);
+  const t = await aiCall([{ text: 'Iz spodnjih zapiskov naredi 12–25 kartic za učenje (vprašanje in odgovor) v ' + LANGS[lg].loc + '. Vprašanja naj bodo konkretna, odgovori kratki (1–2 stavka). Brez ponavljanja. Vrni SAMO JSON polje oblike [{"q":"vprašanje","a":"odgovor"}].\n\n=== ZAPISKI ===\n' + src }], { json: true, signal });
   const arr = parseJsonLoose(t);
   if (!Array.isArray(arr)) throw new AIError('Kartic ni bilo mogoče prebrati iz odgovora.', 'api');
   const cards = arr.filter(c => c && typeof c.q === 'string' && typeof c.a === 'string' && c.q.trim() && c.a.trim()).slice(0, 60).map(c => ({ q: c.q.trim(), a: c.a.trim() }));
@@ -410,13 +421,13 @@ async function noteFromRec(meta) {
     if (!tr.trim()) throw new AIError('V posnetku nisem zaznala govora.', 'empty');
     ui.set('Pišem zapiske …');
     const md = await aiNotes({ ...o, text: tr, signal: ui.signal });
-    const n = newNote({ title: titleOf(md) || meta.name, subject: o.subject, md, transcript: tr, recId: meta.id });
+    const n = newNote({ title: titleOf(md) || meta.name, subject: o.subject, lang: o.lang, md, transcript: tr, recId: meta.id });
     await DB.putNote(n); const bg = ui.end(); try { narrAuto(n); } catch (e) { } jobSay(bg, 'Zapiski so pripravljeni.', '#note/' + n.id);
   } catch (e) {
     const bg = ui.end();
     const have = (tr || e.partial || '').trim();
     if (have && !(e && e.name === 'AbortError' && !tr)) {
-      const n = newNote({ title: meta.name, subject: o.subject, md: '', transcript: have, recId: meta.id });
+      const n = newNote({ title: meta.name, subject: o.subject, lang: detectLang(have, o.lang), md: '', transcript: have, recId: meta.id });
       await DB.putNote(n);
       aiFail(e, 'Prepis govora je shranjen v novem zapisku. Tam tapni ✨ AI → »Naredi zapiske iz prepisa«, ko bo AI spet na voljo.', bg);
       return;
@@ -453,7 +464,7 @@ async function noteFromImages(blobs) {
     const pr = await imgPrepMany(blobs, ui);
     ui.set('Berem in urejam zapiske …');
     const md = await aiNotes({ ...o, imgs: pr.map(p => p.b64), signal: ui.signal });
-    const n = newNote({ title: titleOf(md) || 'Zapiski s fotografij', subject: o.subject, md, imgs: pr.map(p => p.thumb) });
+    const n = newNote({ title: titleOf(md) || 'Zapiski s fotografij', subject: o.subject, lang: o.lang, md, imgs: pr.map(p => p.thumb) });
     await DB.putNote(n); const bg = ui.end(); try { narrAuto(n); } catch (e) { } jobSay(bg, 'Zapiski so pripravljeni.', '#note/' + n.id);
   } catch (e) { const bg = ui.end(); aiFail(e, '', bg); }
 }

@@ -10,6 +10,8 @@ const narrUsable = () => { try { return pvUsable(); } catch (e) { return false; 
 /* ---------- besedilo ---------- */
 const narrNorm = ttsPrep;   // enaka priprava besedila kot pri branju zapiskov (app1.js)
 const NARR_SHORT = 'Spodaj so zapiski v Markdownu. Napiši ZGOŠČENO različico za poslušanje, ki jo bo prebral umetni glas v slovenščini.\nPravila:\n- Največ 700 besed (približno 5 minut govora). Ohrani najpomembnejše pojme, definicije, pravila in ključna dejstva; opusti podrobnosti in daljše primere.\n- Ničesar ne izmišljaj. Ohrani vrstni red tem.\n- Brez Markdown oznak, alinej, tabel in posebnih znakov: vse naj bodo tekoče, kratke povedi (do 25 besed) z naravnimi prehodi. Odstavke loči s prazno vrstico.\n- Okrajšave in znake napiši z besedami (npr. → na primer, % → odstotkov).\n- Brez uvoda in zaključka tipa »Tukaj je besedilo«. Vrni SAMO besedilo za poslušanje.\n\n=== ZAPISKI ===\n';
+/* pozivi so v slovenščini; za italijanske in angleške zapiske povemo, v katerem jeziku naj bo besedilo (okrajšave in znake napiše z besedami v tem jeziku) */
+const narrLg = (txt, lg) => lg === 'sl' || !LANGS[lg] ? txt : txt.replace(/v knjižni slovenščini/g, 'v ' + LANGS[lg].loc).replace(/v slovenščini/g, 'v ' + LANGS[lg].loc).replace(/\(npr\. [^)]*\)/g, '(z besedami v tem jeziku)');
 const narrWords = md => (String(md || '').match(/\S+/g) || []).length;
 const narrRtf = () => S.narrRtf > 0 ? S.narrRtf : (window.Android ? 1.2 : 0.3);   // sekund računanja na sekundo govora (izmerjeno na tej napravi)
 const narrMins = md => narrWords(ttsClean(md)) / 145;
@@ -17,15 +19,16 @@ function narrDur(min) { min = Math.max(0, min); if (min < 1) return 'manj kot mi
 const narrNow = () => NARR.clock ? NARR.clock() : Date.now();
 const narrWork = (on, txt) => { WK.narr = !!on; workSync(txt || 'Priprava zvoka …'); };
 /* brez AI: samo razdelek Povzetek (če ga je), sicer prvih 700 besed */
-function narrShortFallback(md) {
-  const m = String(md).match(/^##\s*Povzetek[^\n]*\n([\s\S]*?)(?=\n#{1,2}\s|$)/mi), t = ttsClean(m && m[1].trim().length > 80 ? m[1] : md).trim(), w = t.split(/\s+/);
+function narrShortFallback(md, lg) {
+  const m = String(md).match(/^##\s*(?:Povzetek|Summary|Riassunto|Sintesi)[^\n]*\n([\s\S]*?)(?=\n#{1,2}\s|$)/mi), t = ttsClean(m && m[1].trim().length > 80 ? m[1] : md, lg).trim(), w = t.split(/\s+/);
   return w.length > 700 ? w.slice(0, 700).join(' ') + '.' : t;
 }
 /* AI: zapiske preoblikuje v tekoč govorjeni jezik (cela: po delih; skrajšana: ena zahteva) */
 async function narrAiText(md, g, len) {
+  const lg = g.lang || 'sl', SYS = narrLg(NARR_SYS, lg);
   if (len === 'short') {
     g.stage = 'AI piše skrajšano besedilo za poslušanje …'; narrUi();
-    return cleanMd(await aiCall([{ text: NARR_SHORT + String(md).slice(0, 60000) }], { sys: NARR_SYS, signal: g.ctl.signal, fast: true, temp: 0.3 })).replace(/[*_`#>|]+/g, ' ');
+    return cleanMd(await aiCall([{ text: narrLg(NARR_SHORT, lg) + String(md).slice(0, 60000) }], { sys: SYS, signal: g.ctl.signal, fast: true, temp: 0.3 })).replace(/[*_`#>|]+/g, ' ');
   }
   const paras = String(md).split(/\n{2,}/), parts = []; let cur = '';
   paras.forEach(p => { if (cur && (cur + '\n\n' + p).length > 7000) { parts.push(cur); cur = p; } else cur = cur ? cur + '\n\n' + p : p; });
@@ -33,17 +36,17 @@ async function narrAiText(md, g, len) {
   const out = [];
   for (let i = 0; i < parts.length; i++) {
     g.stage = 'AI piše besedilo za poslušanje' + (parts.length > 1 ? ' (' + (i + 1) + '/' + parts.length + ')' : '') + ' …'; narrUi();
-    const t = cleanMd(await aiCall([{ text: NARR_PROMPT + parts[i] }], { sys: NARR_SYS, signal: g.ctl.signal, fast: true, temp: 0.3 }));
+    const t = cleanMd(await aiCall([{ text: narrLg(NARR_PROMPT, lg) + parts[i] }], { sys: SYS, signal: g.ctl.signal, fast: true, temp: 0.3 }));
     out.push(t.replace(/[*_`#>|]+/g, ' '));
   }
   return out.join('\n\n');
 }
 /* besedilo → kosi z dolžino premora (odstavek in naslov imata daljši premor) */
-function narrSegs(text) {
+function narrSegs(text, lg) {
   const out = [];
   String(text).split(/\n+/).map(s => s.trim()).filter(Boolean).forEach(par => {
     const head = par.length < 70 && !/[.!?…:;]/.test(par.replace(/\.$/, '')) && par.split(/\s+/).length <= 8;   // kratka vrstica brez ločil = naslov
-    const ch = ttsChunks(par, 170);
+    const ch = ttsChunks(par, 170, lg);
     ch.forEach((c, i) => out.push({ t: c, p: i === ch.length - 1 ? (head ? 0.8 : 0.5) : 0.16 }));
   });
   return out;
@@ -57,7 +60,8 @@ function narrSynth(segs, g, ck) {
     const sig = g.ctl.signal, abort = () => { try { if (PV.w) PV.w.postMessage({ t: 'stop' }); } catch (e) { } PV.h = null; rej(new DOMException('Preklicano', 'AbortError')); };
     if (sig.aborted) return abort();
     sig.addEventListener('abort', abort, { once: true });   // preklic velja tudi med nalaganjem glasu
-    pvEnsure().then(() => {
+    const lg = g.lang || 'sl', sl = lg === 'sl';
+    pvEnsure(lg).then(() => {
       if (sig.aborted) return;
       const id = ++TTS.tok, total = segs.length, parts = new Array(total), W = segs.map(s => s.t.length), sumW = W.reduce((a, b) => a + b, 0) || 1;
       const k0 = ck && ck.done ? ck.done.length : 0, pend = [];
@@ -96,7 +100,7 @@ function narrSynth(segs, g, ck) {
           if (got === total) finish();
         } else if (m.t === 'err') { PV.h = null; rej(new Error(m.msg)); }
       };
-      PV.w.postMessage({ t: 'say', id, sents: segs.slice(k0).map(s => s.t), mode: 'rms', pitch: S.vpitch || 1, form: S.vform || 0, hz: S.vhz || 0 });
+      PV.w.postMessage({ t: 'say', id, v: lg, sents: segs.slice(k0).map(s => s.t), mode: 'rms', pitch: sl ? S.vpitch || 1 : 1, form: sl ? S.vform || 0 : 0, hz: sl ? S.vhz || 0 : 0 });
     }).catch(rej);
   });
 }
@@ -104,7 +108,9 @@ function narrSynth(segs, g, ck) {
 /* ---------- vrsta in priprava ---------- */
 function narrAuto(n) {
   if (!n || !n.md || n.md.trim().length < 60 || S.narrAuto === false || !narrUsable()) return;
-  narrQueue(n.id, { ai: S.narrAi !== false && !!aiProv(), auto: true, len: 'full' });   // vedno cela verzija: vse iz zapiskov, enaka kakovost
+  const go = () => narrQueue(n.id, { ai: S.narrAi !== false && !!aiProv(), auto: true, len: 'full' });   // vedno cela verzija: vse iz zapiskov, enaka kakovost
+  const lg = noteLang(n);
+  if (lg === 'sl') go(); else pvHas(lg).then(ok => { if (ok) go(); }).catch(() => { });   // tujega glasu (~60 MB) ne prenašamo sami od sebe: samodejno samo, če je že preneseno
 }
 function narrQueue(id, o) {
   if (NARR.gen && NARR.gen.id === id) return;
@@ -120,24 +126,24 @@ async function narrCkLoad(id, h) {
 async function narrCkClear(id) { await DB.delKvPrefix('narrp:' + id + ':'); await DB.delKv('narrpm:' + id); if (NARR.ck && NARR.ck.id === id) NARR.ck = null; }
 async function narrNext() {
   if (NARR.gen) return; const job = NARR.q.shift(); if (!job) return;
-  const g = NARR.gen = { id: job.id, pct: 0, eta: 0, stage: 'Pripravljam …', ctl: new AbortController(), auto: !!job.auto, len: job.len, rtf: 0 };
+  const g = NARR.gen = { lang: 'sl', id: job.id, pct: 0, eta: 0, stage: 'Pripravljam …', ctl: new AbortController(), auto: !!job.auto, len: job.len, rtf: 0 };
   narrUi(); narrWork(true, 'Pripravljam zvočno verzijo …');
   try {
     if (N.note && N.note.id === job.id) await saveNoteNow();
     const n = (N.note && N.note.id === job.id) ? N.note : await DB.note(job.id);
     if (!n || !n.md) throw new Error('Zapisek je prazen.');
-    const h = narrHash(n) + '|' + job.len;
+    const lg = g.lang = noteLang(n), h = narrHash(n) + '|' + job.len;
     let text = null, ai = false, done = [], resumed = null;
     if (job.resume) resumed = await narrCkLoad(n.id, h); else await narrCkClear(n.id);
     if (resumed) { text = resumed.m.script; ai = resumed.m.ai; done = resumed.done; }
     else {
       if (job.ai && aiProv()) {
-        try { const t = await narrAiText(n.md, g, job.len); if (t.trim().length >= (job.len === 'short' ? 200 : 0.3 * ttsClean(n.md).length)) { text = t; ai = true; } else if (!g.auto) toast('AI je besedilo preveč skrajšal; uporabljam izvirne zapiske.', 3500); }
+        try { const t = await narrAiText(n.md, g, job.len); if (t.trim().length >= (job.len === 'short' ? 200 : 0.3 * ttsClean(n.md, lg).length)) { text = t; ai = true; } else if (!g.auto) toast('AI je besedilo preveč skrajšal; uporabljam izvirne zapiske.', 3500); }
         catch (e) { if (e && e.name === 'AbortError') throw e; if (!g.auto) toast('AI besedila ni naredil (' + ((e && e.message) || 'napaka') + '). Uporabljam izvirne zapiske.', 4500); }
       }
-      if (text == null) text = job.len === 'short' ? narrShortFallback(n.md) : ttsClean(n.md);
+      if (text == null) text = job.len === 'short' ? narrShortFallback(n.md, lg) : ttsClean(n.md, lg);
     }
-    const segs = narrSegs(narrNorm(text)); if (!segs.length) throw new Error('V zapisku ni besedila za branje.');
+    const segs = narrSegs(narrNorm(text, lg), lg); if (!segs.length) throw new Error('V zapisku ni besedila za branje.');
     if (done.length > segs.length) done = [];
     let nb = resumed ? resumed.m.nb : 0;
     const ck = {

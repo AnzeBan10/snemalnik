@@ -1,3 +1,3 @@
-AI preklopiš med Učiteljem (za učenje) in Asistentom (splošni AI za odrasle, ne uči)
-Maja in Nika sta zdaj res ženska glasova (višina okoli 190 in 220 Hz), še vedno brez interneta
-Novi slogi zapiskov: Zapisnik sestanka in Splošen povzetek
+Zapiske lahko pišeš v italijanščini ali angleščini (izbereš jezik zapiskov, naslovi razdelkov so v tem jeziku)
+Naravni glasovi Paola (italijanščina) in Amy (angleščina) berejo zapiske; ob prvi uporabi se prenese ~60 MB, potem delujeta brez interneta
+Jezik zapiska se zazna sam, v meniju zapiska ga lahko spremeniš; prevajalec zna tudi italijanščino

@@ -84,6 +84,7 @@ $('#nt-more').onclick = () => {
   menu([
     { t: 'Predmet: ' + (n.subject || 'brez'), fn: async () => { const s = await subjectPick(n.subject); if (s !== undefined) { n.subject = s; noteTouch(); saveNoteNow(); toast('Predmet nastavljen.'); } } },
     ...(n.recId ? [{ t: 'Poslušaj posnetek', fn: async () => { if (await DB.meta(n.recId)) go('#play/' + n.recId); else toast('Posnetek je bil izbrisan.'); } }] : []),
+    { t: 'Jezik zapiska (branje): ' + LANGS[noteLang(n)].name, fn: () => setTimeout(() => menu(Object.entries(LANGS).map(([k, v]) => ({ t: v.name + (noteLang(n) === k ? ' ✓' : ''), fn: () => { n.lang = k; noteTouch(); saveNoteNow(); toast('Jezik zapiska: ' + v.name + '. Beri zdaj z ' + (k === 'sl' ? 'slovenskim' : v.adj + 'im') + ' glasom.', 3500); } }))), 50) },
     { t: 'Kopiraj besedilo', fn: async () => { try { await navigator.clipboard.writeText(n.md || n.transcript || ''); toast('Kopirano.'); } catch (e) { toast('Kopiranje ni uspelo.'); } } },
     { t: 'Izbriši zapisek', cls: 'danger', fn: async () => { if (await confirmD('Izbriši zapisek', `»${n.title}« bo izbrisan.`, 'Izbriši')) { N.dirty = false; await DB.delNote(n.id); N.note = null; toast('Izbrisano.'); go('#notes', true); } } }
   ]);
@@ -131,16 +132,17 @@ function setMd(n, md, bg, extra) {
   try { narrAuto(t); } catch (e) { }
 }
 async function redoFromTranscript() {
-  const n = N.note, o = await styleDlg({ title: 'Zapiski iz prepisa', kind: 'text', subject: n.subject }); if (!o) return;
+  const n = N.note, o = await styleDlg({ title: 'Zapiski iz prepisa', kind: 'text', subject: n.subject, lang: noteLang(n) }); if (!o) return;
   const ui = busy('Pišem zapiske …');
-  try { const md = await aiNotes({ ...o, text: n.transcript, signal: ui.signal }); const bg = ui.end(); setMd(n, md, bg, t => { t.subject = o.subject; }); jobSay(bg, 'Zapiski so pripravljeni.', '#note/' + n.id, false); }
+  try { const md = await aiNotes({ ...o, text: n.transcript, signal: ui.signal }); const bg = ui.end(); setMd(n, md, bg, t => { t.subject = o.subject; t.lang = o.lang; }); jobSay(bg, 'Zapiski so pripravljeni.', '#note/' + n.id, false); }
   catch (e) { const bg = ui.end(); aiFail(e, '', bg); }
 }
 async function aiEdit(inst) {
   const n = N.note, ui = busy('AI ureja zapiske …');
   try {
-    const md = cleanMd(await aiCall([{ text: 'Spodaj so zapiski v Markdownu. Navodilo: ' + inst + '\nVrni CELOTNE popravljene zapiske v istem Markdown formatu.\n\n=== ZAPISKI ===\n' + n.md }], { sys: AI_SYS, signal: ui.signal }));
-    const bg = ui.end(); setMd(n, md, bg); jobSay(bg, 'Končano. Razveljavi: ✨ AI → Razveljavi.', '#note/' + n.id, false, 4000);
+    /* navodilo je lahko prevod: jezik zapiska sledi vsebini */
+    const md = cleanMd(await aiCall([{ text: 'Spodaj so zapiski v Markdownu. Navodilo: ' + inst + '\nVrni CELOTNE popravljene zapiske v istem Markdown formatu.\n\n=== ZAPISKI ===\n' + n.md }], { sys: aiSys(noteLang(n)), signal: ui.signal }));
+    const bg = ui.end(); setMd(n, md, bg, t => { t.lang = detectLang(md, noteLang(n)); }); jobSay(bg, 'Končano. Razveljavi: ✨ AI → Razveljavi.', '#note/' + n.id, false, 4000);
   } catch (e) { const bg = ui.end(); aiFail(e, '', bg); }
 }
 function aiAsk() { aiFromNote(N.note.id); }
@@ -152,9 +154,9 @@ function aiCustom() {
 async function genSummary() {
   const n = N.note, ui = busy('Pišem povzetek …');
   try {
-    const t = cleanMd(await aiCall([{ text: 'Napiši povzetek spodnjih zapiskov v 3–5 alinejah (vsaka ena kratka poved), v istem jeziku kot zapiski. Vrni SAMO alineje, ki se začnejo z "- ".\n\n' + n.md }], { sys: AI_SYS, signal: ui.signal }));
-    const lines = n.md.split('\n'), k = lines.findIndex(l => /^#\s/.test(l)), ins = '\n## Povzetek\n' + t + '\n';
-    const md = k >= 0 ? [...lines.slice(0, k + 1), ins, ...lines.slice(k + 1)].join('\n') : '## Povzetek\n' + t + '\n\n' + n.md;
+    const t = cleanMd(await aiCall([{ text: 'Napiši povzetek spodnjih zapiskov v 3–5 alinejah (vsaka ena kratka poved), v istem jeziku kot zapiski. Vrni SAMO alineje, ki se začnejo z "- ".\n\n' + n.md }], { sys: aiSys(noteLang(n)), signal: ui.signal }));
+    const lines = n.md.split('\n'), k = lines.findIndex(l => /^#\s/.test(l)), hd = { it: 'Riassunto', en: 'Summary' }[noteLang(n)] || 'Povzetek', ins = '\n## ' + hd + '\n' + t + '\n';
+    const md = k >= 0 ? [...lines.slice(0, k + 1), ins, ...lines.slice(k + 1)].join('\n') : '## ' + hd + '\n' + t + '\n\n' + n.md;
     const bg = ui.end(); setMd(n, md, bg); jobSay(bg, 'Povzetek je dodan.', '#note/' + n.id, false);
   } catch (e) { const bg = ui.end(); aiFail(e, '', bg); }
 }
@@ -183,11 +185,11 @@ $('#nt-tts').onclick = async () => {
   if (ttsOn) { ttsStop(); return; }
   try { narrPause(); } catch (e) { }
   if (!ttsAvail()) { toast('Branje na glas na tej napravi ni na voljo.'); return; }
-  const n = N.note, text = ttsClean(N.view === 'tr' ? n.transcript : (n.md || n.transcript || ''));
+  const n = N.note, lg = N.view === 'tr' ? detectLang(n.transcript, noteLang(n)) : noteLang(n), text = ttsClean(N.view === 'tr' ? n.transcript : (n.md || n.transcript || ''), lg);
   if (!text.trim()) { toast('Ni besedila za branje.'); return; }
   ttsOn = true; updTts(); try { hlBegin(text); } catch (e) { }
-  const r = await ttsSay(text);
-  if (r !== 'cancel') { ttsOn = false; updTts(); try { hlEnd(); } catch (e) { } ttsFail(r); }
+  const r = await ttsSay(text, lg);
+  if (r !== 'cancel') { ttsOn = false; updTts(); try { hlEnd(); } catch (e) { } ttsFail(r, lg); }
 };
 
 /* ================= KARTICE ================= */
