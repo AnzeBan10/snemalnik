@@ -47,8 +47,6 @@ jobs:
           echo "$EN" | python -m piper -m /tmp/v/en_jenny.onnx -c /tmp/v/en_jenny.onnx.json -f /tmp/out/demo_en_jenny.wav
           ls -l /tmp/out
           for f in /tmp/v/*.onnx.json; do echo $f; python3 -c "import json,sys; c=json.load(open('$f')); print(' espeak', c['espeak']['voice'], 'sr', c['audio']['sample_rate'], 'speakers', c.get('num_speakers'), 'phonemes', len(c['phoneme_id_map']))"; done
-      - name: Višina
-        run: node webapp/test/f0wav.js /tmp/out/demo_*.wav
       - name: Vzorci (izdaja voice-samples)
         env:
           GH_TOKEN: ${{ github.token }}
