@@ -1,11 +1,11 @@
 name: Meritve glasu (ročno)
-# Sintetizira stavke s pravim glasom Artur in izmeri višino tona in barvo pred obdelavo in po njej (Maja, Nika, Globoki). Zažene se samo ročno.
+# Preverja razpoložljivost in velikost italijanskih in angleških glasov Piper ter naredi vzorce. Samo ročno.
 on:
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
-  measure:
+  lab:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,28 +16,42 @@ jobs:
         with:
           node-version: '20'
       - run: pip install piper-tts==1.2.0
-      - name: Model glasu
+      - name: Razpoložljivost in velikost
+        run: |
+          B=https://huggingface.co/rhasspy/piper-voices/resolve/main
+          for p in it/it_IT/paola/medium/it_IT-paola-medium it/it_IT/riccardo/x_low/it_IT-riccardo-x_low \
+                   en/en_US/amy/medium/en_US-amy-medium en/en_US/amy/low/en_US-amy-low en/en_US/hfc_female/medium/en_US-hfc_female-medium \
+                   en/en_US/lessac/medium/en_US-lessac-medium en/en_US/lessac/low/en_US-lessac-low en/en_US/kathleen/low/en_US-kathleen-low \
+                   en/en_GB/jenny_dioco/medium/en_GB-jenny_dioco-medium en/en_GB/alba/medium/en_GB-alba-medium en/en_GB/southern_english_female/low/en_GB-southern_english_female-low; do
+            code=$(curl -sIL -o /tmp/h.txt -w '%{http_code}' "$B/$p.onnx"); len=$(grep -i '^content-length' /tmp/h.txt | tail -1 | tr -d '\r')
+            echo "$p => $code $len"
+          done
+      - name: Modeli za vzorce
         run: |
           mkdir -p /tmp/v && cd /tmp/v
-          HF=https://huggingface.co/rhasspy/piper-voices/resolve/main/sl/sl_SI/artur/medium
-          curl -fL --retry 5 --retry-delay 3 -o sl.onnx "$HF/sl_SI-artur-medium.onnx"
-          curl -fL --retry 5 --retry-delay 3 -o sl.onnx.json "$HF/sl_SI-artur-medium.onnx.json"
-      - name: Sinteza
+          B=https://huggingface.co/rhasspy/piper-voices/resolve/main
+          get() { n=$1; p=$2; curl -fL --retry 4 --retry-delay 3 -o $n.onnx "$B/$p.onnx" && curl -fL --retry 4 --retry-delay 3 -o $n.onnx.json "$B/$p.onnx.json" || { echo "NI: $p"; rm -f $n.onnx $n.onnx.json; }; }
+          get it_paola it/it_IT/paola/medium/it_IT-paola-medium
+          get en_amy en/en_US/amy/medium/en_US-amy-medium
+          get en_hfc en/en_US/hfc_female/medium/en_US-hfc_female-medium
+          get en_jenny en/en_GB/jenny_dioco/medium/en_GB-jenny_dioco-medium
+          ls -l
+      - name: Vzorci
         run: |
-          i=0
-          while IFS= read -r line; do
-            i=$((i+1))
-            echo "$line" | python -m piper -m /tmp/v/sl.onnx -c /tmp/v/sl.onnx.json -f /tmp/v/s$i.wav
-            echo "$line" | python -m piper -m /tmp/v/sl.onnx -c /tmp/v/sl.onnx.json --length-scale 1.15 -f /tmp/v/m$i.wav
-            echo "$line" | python -m piper -m /tmp/v/sl.onnx -c /tmp/v/sl.onnx.json --length-scale 1.2 -f /tmp/v/n$i.wav
-            echo "$line" | python -m piper -m /tmp/v/sl.onnx -c /tmp/v/sl.onnx.json --length-scale 0.92 -f /tmp/v/g$i.wav
-          done < webapp/test/voice_sentences.txt
-          ls -l /tmp/v
-      - name: Meritve in vzorci
-        run: node webapp/test/voice_real.js /tmp/v /tmp/out
-      - name: Vzorci za poslušanje (izdaja voice-samples)
+          mkdir -p /tmp/out
+          IT="Buongiorno! Oggi parliamo della fotosintesi: le piante trasformano la luce, l'acqua e l'anidride carbonica in zucchero e ossigeno. Sai dove avviene questo processo? Nei cloroplasti, che contengono la clorofilla. Domani alle otto abbiamo una riunione, non dimenticare i documenti."
+          EN="Good morning! Today we are talking about photosynthesis: plants turn light, water and carbon dioxide into sugar and oxygen. Do you know where this happens? In the chloroplasts, which contain chlorophyll. Tomorrow at eight we have a meeting, so please don't forget the documents."
+          echo "$IT" | python -m piper -m /tmp/v/it_paola.onnx -c /tmp/v/it_paola.onnx.json -f /tmp/out/demo_it_paola.wav
+          echo "$EN" | python -m piper -m /tmp/v/en_amy.onnx -c /tmp/v/en_amy.onnx.json -f /tmp/out/demo_en_amy.wav
+          echo "$EN" | python -m piper -m /tmp/v/en_hfc.onnx -c /tmp/v/en_hfc.onnx.json -f /tmp/out/demo_en_hfc.wav
+          echo "$EN" | python -m piper -m /tmp/v/en_jenny.onnx -c /tmp/v/en_jenny.onnx.json -f /tmp/out/demo_en_jenny.wav
+          ls -l /tmp/out
+          for f in /tmp/v/*.onnx.json; do echo $f; python3 -c "import json,sys; c=json.load(open('$f')); print(' espeak', c['espeak']['voice'], 'sr', c['audio']['sample_rate'], 'speakers', c.get('num_speakers'), 'phonemes', len(c['phoneme_id_map']))"; done
+      - name: Višina
+        run: node webapp/test/f0wav.js /tmp/out/demo_*.wav
+      - name: Vzorci (izdaja voice-samples)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view voice-samples >/dev/null 2>&1 || gh release create voice-samples --prerelease --title "Vzorci glasov" --notes "Samodejno ustvarjeni vzorci glasov Artur, Maja, Nika in Globoki."
+          gh release view voice-samples >/dev/null 2>&1 || gh release create voice-samples --prerelease --title "Vzorci glasov" --notes "Samodejni vzorci glasov."
           gh release upload voice-samples /tmp/out/demo_*.wav --clobber
