@@ -37,6 +37,9 @@ const med = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? 
     if (!okAudio) bad++;
     fs.writeFileSync(path.join(outDir, 'node_' + v + '.wav'), wav(f, sr));
   }
-  const ks = Object.keys(maps); console.log('phoneme_id_map enak za vse glasove:', ks.every(k => maps[k] === maps[ks[0]]), ks.map(k => k + ':' + Object.keys(JSON.parse(maps[k])).length).join(' '));
+  const ks = Object.keys(maps), M = {}; ks.forEach(k => { M[k] = JSON.parse(maps[k]); });
+  let conf = 0, shared = 0; for (const a of ks) for (const b of ks) if (a < b) for (const k of Object.keys(M[a])) if (k in M[b]) { shared++; if (JSON.stringify(M[a][k]) !== JSON.stringify(M[b][k])) { conf++; console.log('KONFLIKT', a, b, JSON.stringify(k), M[a][k], M[b][k]); } }
+  console.log('phoneme_id_map: velikosti', ks.map(k => k + ':' + Object.keys(M[k]).length).join(' '), '| skupnih znakov', shared, '| konfliktov (isti znak, drugačna številka)', conf);
+  if (conf && ks.length > 1) bad++;
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('NAPAKA', e && e.stack || e); process.exit(2); });
