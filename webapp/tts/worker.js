@@ -108,7 +108,7 @@ function pitchTrack(x, sr) {
   return { T: T2, V, hop: hop * D };
 }
 /* TD-PSOLA: višino spremeni za razmerje q, barva in trajanje ostaneta */
-function psola(x, sr, q, pt0) {
+function psola(x, sr, q, pt0, win) {
   const n = x.length; if (n < 3000) return x;
   const pt = pt0 || pitchTrack(x, sr), T = pt.T, V = pt.V, hopF = pt.hop, H = Math.round(sr * 0.01), nf = T.length;
   const fr = t => Math.min(nf - 1, Math.max(0, Math.round(t / hopF)));
@@ -134,20 +134,21 @@ function psola(x, sr, q, pt0) {
   let s = pos[0], k = 0;
   while (s < n) {
     while (k + 1 < M && Math.abs(pos[k + 1] - s) <= Math.abs(pos[k] - s)) k++;
-    const P = per[k], len = Math.round(P), sp = pos[k], si0 = Math.round(s);
+    const P = per[k], sp = pos[k], si0 = Math.round(s);
+    const len = Math.round(win > 0 && vo[k] && q > 1 ? Math.max(sr / 900, Math.min(P, win * P / q)) : P);   // pri dvigu višine okno ne sme zajeti več kot ~eno novo periodo na vsako stran (manj kovinskega zvena)
     for (let j = -len; j <= len; j++) {
       const a = sp + j, o = si0 + j; if (a < 0 || a >= n || o < 0 || o >= n) continue;
       const w = 0.5 + 0.5 * Math.cos(Math.PI * j / (len + 1)); out[o] += x[a] * w; ws[o] += w;
     }
     s += vo[k] ? P / q : P;
   }
-  for (let i = 0; i < n; i++) out[i] /= Math.sqrt(Math.max(ws[i], 0.25));   // izmerjeno na pravem govoru: jakost zvenečih delov raste približno s korenom razmerja
+  for (let i = 0; i < n; i++) out[i] /= win > 0 ? Math.max(ws[i], 0.5) : Math.sqrt(Math.max(ws[i], 0.25));   // izmerjeno na pravem govoru: jakost zvenečih delov raste približno s korenom razmerja
   return out;
 }
 /* pr = razmerje višine (osnovnega tona), fr = razmerje barve (formantov); trajanje se ohrani, če je sinteza prej upočasnjena za fr */
-function voiceShift(f, sr, pr, fr, pt) {
+function voiceShift(f, sr, pr, fr, pt, win) {
   const q = pr / fr;
-  if (Math.abs(q - 1) > 0.03) f = psola(f, sr, q, pt);
+  if (Math.abs(q - 1) > 0.03) f = psola(f, sr, q, pt, win);
   if (Math.abs(fr - 1) > 0.01) f = pitchShift(f, fr);
   return f;
 }

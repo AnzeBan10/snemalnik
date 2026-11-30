@@ -1,0 +1,53 @@
+name: Laboratorij glasov (ročno)
+# Preizkus naravnih ženskih glasov drugih jezikov na slovenskem besedilu + pretvorjeni glasovi iz Arturja. Samo ročno.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: pip install piper-tts==1.2.0
+      - name: Modeli
+        run: |
+          mkdir -p /tmp/v && cd /tmp/v
+          B=https://huggingface.co/rhasspy/piper-voices/resolve/main
+          get() { n=$1; p=$2; curl -fL --retry 4 --retry-delay 3 -o $n.onnx "$B/$p.onnx" && curl -fL --retry 4 --retry-delay 3 -o $n.onnx.json "$B/$p.onnx.json" || { echo "NI: $p"; rm -f $n.onnx $n.onnx.json; }; }
+          get sl sl/sl_SI/artur/medium/sl_SI-artur-medium
+          get cand_sk_lili sk/sk_SK/lili/medium/sk_SK-lili-medium
+          get cand_sr_serbski sr/sr_RS/serbski_institut/medium/sr_RS-serbski_institut-medium
+          get cand_pl_gosia pl/pl_PL/gosia/medium/pl_PL-gosia-medium
+          get cand_ru_irina ru/ru_RU/irina/medium/ru_RU-irina-medium
+          get cand_uk_lada uk/uk_UA/lada/x_low/uk_UA-lada-x_low
+          ls -l /tmp/v
+      - name: Tuji ženski glasovi berejo slovensko
+        run: python webapp/test/voice_lab.py /tmp/v /tmp/out
+      - name: Arturjevi stavki za pretvorbo
+        run: |
+          i=0
+          while IFS= read -r line; do
+            i=$((i+1))
+            echo "$line" | python -m piper -m /tmp/v/sl.onnx -c /tmp/v/sl.onnx.json -f /tmp/v/s$i.wav
+            echo "$line" | python -m piper -m /tmp/v/sl.onnx -c /tmp/v/sl.onnx.json --length-scale 1.15 -f /tmp/v/m$i.wav
+            echo "$line" | python -m piper -m /tmp/v/sl.onnx -c /tmp/v/sl.onnx.json --length-scale 1.2 -f /tmp/v/n$i.wav
+            echo "$line" | python -m piper -m /tmp/v/sl.onnx -c /tmp/v/sl.onnx.json --length-scale 1.2 -f /tmp/v/p$i.wav
+            echo "$line" | python -m piper -m /tmp/v/sl.onnx -c /tmp/v/sl.onnx.json --length-scale 0.92 -f /tmp/v/g$i.wav
+          done < webapp/test/voice_sentences.txt
+      - name: Pretvorba in meritve
+        run: node webapp/test/voice_real.js /tmp/v /tmp/out
+      - name: Višina tujih glasov
+        run: node webapp/test/f0wav.js /tmp/out/demo_tuj_*.wav /tmp/out/demo_artur.wav /tmp/out/demo_maja_k.wav /tmp/out/demo_nika_k.wav /tmp/out/demo_maja_n.wav
+      - name: Vzorci (izdaja voice-samples)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view voice-samples >/dev/null 2>&1 || gh release create voice-samples --prerelease --title "Vzorci glasov" --notes "Samodejni vzorci glasov."
+          gh release upload voice-samples /tmp/out/demo_*.wav --clobber
