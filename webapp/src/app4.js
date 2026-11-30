@@ -26,7 +26,7 @@ window.onAndroidBack = () => {
 
 /* ===== bližnjice na tipkovnici (računalnik) ===== */
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || document.getElementById('updwall')) return;
   const t = e.target, tag = (t && t.tagName) || '', k = e.key;
   const click = id => { const b = $(id); if (b && !b.disabled && b.offsetParent !== null) { b.click(); e.preventDefault(); return true; } return false; };
   if (k === 'Escape') {

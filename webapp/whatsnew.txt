@@ -1,3 +1,2 @@
-Zapiske lahko pišeš v italijanščini ali angleščini (izbereš jezik zapiskov, naslovi razdelkov so v tem jeziku)
-Naravni glasovi Paola (italijanščina) in Amy (angleščina) berejo zapiske; ob prvi uporabi se prenese ~60 MB, potem delujeta brez interneta
-Jezik zapiska se zazna sam, v meniju zapiska ga lahko spremeniš; prevajalec zna tudi italijanščino
+Nove različice so obvezne: ko izide posodobitev, se čez cel zaslon pokaže sporočilo in aplikacije ni mogoče uporabljati, dokler je ne posodobiš (snemanje se ne prekine)
+Zapiski in posnetki ostanejo ob posodobitvi

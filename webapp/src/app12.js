@@ -17,21 +17,56 @@ async function updFetch() {
     return j && /^\d+(\.\d+)*$/.test(String(j.v)) ? j : null;
   } catch (e) { return null; } finally { clearTimeout(to); }
 }
-/* samodejno (ob zagonu, največ na 6 ur) ali ročno (Nastavitve) */
-async function updCheck(manual) {
+/* ob zagonu in ob vrnitvi v aplikacijo (največ na 30 min) ali ročno (Nastavitve). Nova različica je OBVEZNA: čez cel zaslon, dokler je ne posodobiš
+   (razen če je v version.json force: false, takrat je navaden pogovor z »Pozneje«) */
+async function updCheck(manual, soft) {
   const u = updGet();
-  if (!manual && (Date.now() - (u.at || 0) < 6 * 3600e3)) return;
+  if (soft && Date.now() - (u.at || 0) < 30 * 60e3) return;
   const j = await updFetch();
   if (!j) { if (manual) toast('Preverjanje ni uspelo. Preveri internet.', 3200); return; }
-  updSet({ at: Date.now(), latest: j.v });
-  if (verCmp(j.v, APP_VER) > 0) {
+  const newer = verCmp(j.v, APP_VER) > 0, force = j.force !== false;
+  const slim = { v: j.v, apk: j.apk || '', notes: Array.isArray(j.notes) ? j.notes.slice(0, 6).map(String) : [] };
+  updSet({ at: Date.now(), latest: j.v, need: newer && force ? j.v : '', nj: newer && force ? slim : null });
+  if (newer && force) { updWall(slim); return; }
+  if (newer) {
     if (!manual) {
       const w = updGet();
       if (w.skip === j.v && Date.now() - (w.skipAt || 0) < 86400e3) return;   // »Pozneje« molči en dan
-      if (!$('#ov').hidden || R.state !== 'idle' || E.recording || !$('#cam').hidden || cur === 'rec') return;   // ne motimo snemanja ali dela
+      if (!$('#ov').hidden || updBusy()) return;   // ne motimo snemanja ali dela
     }
     updDlg(j);
   } else if (manual) toast('Imaš najnovejšo različico (' + APP_VER + ').', 3200);
+}
+/* obvezna posodobitev: zaslon čez vse, vse ostalo je neaktivno; snemanja ne prekinemo (zaslon se pokaže takoj po koncu) */
+const UPDW = { timer: 0 };
+const updNeed = () => { const u = updGet(); return u.need && u.nj && verCmp(u.need, APP_VER) > 0 ? u.nj : null; };
+const updBusy = () => { try { return R.state !== 'idle' || E.recording || !$('#cam').hidden || cur === 'rec'; } catch (e) { return false; } };
+function updWallOff() { const w = $('#updwall'); if (w) w.remove(); $$('[data-wi]').forEach(el => { el.inert = false; delete el.dataset.wi; }); document.documentElement.classList.remove('updlock'); }
+function updWall(j) {
+  j = j || updNeed(); if (!j) return;
+  if (!$('#updwall') && updBusy()) {
+    if (!UPDW.timer) UPDW.timer = setInterval(() => { if (!updBusy()) { clearInterval(UPDW.timer); UPDW.timer = 0; updWall(); } }, 3000);
+    return;
+  }
+  const an = !!window.Android;
+  let w = $('#updwall'); if (!w) { w = document.createElement('div'); w.id = 'updwall'; w.setAttribute('role', 'alertdialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'uw-h'); document.body.append(w); }
+  const notes = j.notes && j.notes.length ? '<div class="uwn"><b>Kaj je novega:</b><ul>' + j.notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul></div>' : '';
+  w.innerHTML = '<div class="uwi"><svg viewBox="0 0 64 64" width="72" height="72" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="27"/><path d="M32 44V21M22 30l10-10 10 10"/></svg>' +
+    '<h1 id="uw-h">Aplikacija ima novo verzijo</h1><p class="uws">Za nadaljevanje jo moraš posodobiti. Zapiski in posnetki ostanejo.</p>' +
+    '<p class="uwv">Nova različica <b>' + esc(j.v) + '</b> · imaš ' + esc(APP_VER) + '</p>' + notes +
+    '<button class="uwb" id="uw-go" type="button">' + (an ? 'Posodobi' : 'Osveži') + '</button>' +
+    '<p class="hint" style="padding:10px 0 0">' + (an ? 'Prenese se datoteka. Ko je prenesena, jo odpri in tapni <b>Namesti</b> (ob prvem vprašanju dovoli namestitev iz brskalnika).' : 'Aplikacija se naloži na novo.') + '</p>' +
+    '<button class="uwl" id="uw-re" type="button">Že posodobljeno? Preveri znova</button></div>';
+  $('#uw-go', w).onclick = () => updApply(j);
+  $('#uw-re', w).onclick = async () => {
+    const x = await updFetch();
+    if (!x) { toast('Preverjanje ni uspelo. Preveri internet.', 3200); return; }
+    if (verCmp(x.v, APP_VER) > 0 && x.force !== false) { updSet({ need: x.v, nj: { v: x.v, apk: x.apk || '', notes: Array.isArray(x.notes) ? x.notes.slice(0, 6).map(String) : [] } }); toast('Nova različica še ni nameščena.', 3000); updWall(updGet().nj); }
+    else { updSet({ need: '', nj: null }); updWallOff(); }
+  };
+  [...document.body.children].forEach(el => { if (el !== w && el.tagName !== 'SCRIPT' && el.id !== 'toast' && !el.inert) { el.inert = true; el.dataset.wi = '1'; } });
+  document.documentElement.classList.add('updlock');
+  try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) { }
 }
 function updDlg(j) {
   const w = document.createElement('div'), an = !!window.Android;
@@ -48,6 +83,7 @@ function updDlg(j) {
 async function updApply(j) {
   if (window.Android) { openExternal(j.apk || 'https://github.com/AnzeBan10/snemalnik/releases/download/latest/SnemalniZapiski.apk'); toast('Prenos se začne v brskalniku. Nato odpri datoteko in tapni Namesti.', 6000); return; }
   try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.update())); } catch (e) { }
+  try { const ks = await caches.keys(); await Promise.all(ks.filter(k => k.indexOf('snemalnizapiski') === 0).map(k => caches.delete(k))); } catch (e) { }   // stara kopija strani (glasov ne brišemo)
   location.reload();
 }
 
@@ -82,7 +118,8 @@ function updMenu() {   // Nastavitve → Posodobitve
   updCheck(true);
 }
 /* ob zagonu: tiho preveri posodobitev (ko se zaslon umiri) */
-setTimeout(() => { try { updCheck(false); } catch (e) { } }, 5000);
+setTimeout(() => { try { if (updNeed()) updWall(); updCheck(false, false); } catch (e) { } }, 800);   // že znana obvezna posodobitev se pokaže takoj, tudi brez interneta
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { try { if (updNeed()) updWall(); updCheck(false, true); } catch (e) { } } });
 
 /* ---------- navodila: kako dobiš brezplačen Gemini ključ (AI) ---------- */
 const VIDEO_URL = 'https://anzeban10.github.io/snemalnik/video/gemini-kljuc.mp4';

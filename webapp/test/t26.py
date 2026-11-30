@@ -9,7 +9,7 @@ async def main():
     async def route(r):
         state['hits'] += 1
         if state['status'] != 200: await r.fulfill(status=state['status'], body='x'); return
-        await r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps({'v': state['v'], 'apk': 'https://example.com/a.apk', 'notes': ['Prva novost', 'Druga novost']}))
+        await r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=json.dumps({'force': False, 'v': state['v'], 'apk': 'https://example.com/a.apk', 'notes': ['Prva novost', 'Druga novost']}))
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 800}); await ctx.route(VJ + '*', route)
@@ -60,8 +60,8 @@ async def main():
         await pg.evaluate("[...document.querySelectorAll('#dlg .tbtn')].find(b => b.textContent === 'Pozneje').click()")
         await pg.evaluate("localStorage.setItem('snem_upd', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('snem_upd')), {at: 0}))); updCheck(false); 0"); await pg.wait_for_timeout(500)
         ok('auto: Pozneje stays quiet', await dl() == '')
-        h = state['hits']; await pg.evaluate("updCheck(false); 0"); await pg.wait_for_timeout(300)
-        ok('auto: not more than once per 6 h', state['hits'] == h)
+        h = state['hits']; await pg.evaluate("updCheck(false, true); 0"); await pg.wait_for_timeout(300)
+        ok('auto: on return to the app not more than once per 30 min', state['hits'] == h)
         await pg.evaluate("localStorage.removeItem('snem_upd'); R.state = 'rec'; updCheck(false); 0"); await pg.wait_for_timeout(500)
         ok('auto: silent while recording', await dl() == '')
         await pg.evaluate("R.state = 'idle'")

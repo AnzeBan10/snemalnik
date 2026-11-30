@@ -531,3 +531,16 @@ html.wide #s-list .promo,html.wide #s-notes .promo{display:none}
 .airole button small{font-size:11px;font-weight:500;opacity:.85}
 .airole button.on{background:#fff;color:var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.14)}
 html.wide .airole{margin:10px 28px 4px}
+
+/* obvezna posodobitev */
+#updwall{position:fixed;inset:0;z-index:95;background:#fff;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto;text-align:center;color:var(--ink)}
+#updwall .uwi{width:100%;max-width:420px;margin:auto;padding:12px 0}
+#updwall svg{color:var(--acc)}
+#updwall h1{font-size:26px;line-height:1.2;margin:14px 0 8px}
+#updwall .uws{font-size:16px;color:#3a3a3c;margin:0 0 8px}
+#updwall .uwv{font-size:15px;color:var(--mute);margin:0 0 12px}
+#updwall .uwn{text-align:left;background:#f4f6f6;border-radius:14px;padding:12px 16px;margin:0 0 18px;font-size:14px;color:#3a3a3c}
+#updwall .uwn ul{margin:6px 0 0;padding-left:20px}#updwall .uwn li{margin:4px 0}
+#updwall .uwb{width:100%;border:0;border-radius:14px;background:var(--acc);color:#fff;font-size:19px;font-weight:600;padding:16px;cursor:pointer}
+#updwall .uwl{margin-top:14px;border:0;background:none;color:var(--acc);font-size:15px;padding:10px}
+.updlock #toast{z-index:120}

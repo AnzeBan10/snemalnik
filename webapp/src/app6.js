@@ -54,7 +54,7 @@ function helpDlg() {
   <h3>Prejšnji pogovori z AI</h3><p>V zavihku AI tapni <b>ikono ure</b> zgoraj: seznam prejšnjih pogovorov, odpri, nadaljuj ali izbriši. Na začetnem zaslonu AI so zadnji pogovori tudi navedeni.</p>
   <h3>Glas za branje</h3><p>V zapisku tapni <b>Bralec</b> (ali zobnik → Glas za branje): Artur, Maja (ženski), Nika (ženski) in Globoki delujejo vedno, brez interneta; Kore, Charon in Sulafat so Googlovi (potrebujejo internet). Vsakega lahko pred izbiro poslušaš.</p>
   <h3>Gemini ključ (AI)</h3><p>Ko aplikacija prvič potrebuje AI, ti korak za korakom pokaže, kako dobiš brezplačen ključ. Tam je tudi <b>video navodilo</b>.</p>
-  <h3>Posodobitve in prijatelji</h3><p>Aplikacija ob zagonu sama opozori na novo različico. Ročno: Nastavitve → <b>Preveri posodobitve</b>. Nastavitve → <b>Namesti in deli</b> pokaže povezave in QR kode za Android, iPhone in računalnik.</p>
+  <h3>Posodobitve in prijatelji</h3><p>Ko izide nova različica, se čez cel zaslon pokaže <b>Aplikacija ima novo verzijo</b> in je ne moreš uporabljati, dokler je ne posodobiš (tapni <b>Posodobi</b> ali <b>Osveži</b>); snemanje se ne prekine. Zapiski in posnetki ostanejo. Ročno: Nastavitve → <b>Preveri posodobitve</b>. Nastavitve → <b>Namesti in deli</b> pokaže povezave in QR kode za Android, iPhone in računalnik.</p>
   <h3>Profil</h3><p>Ikona osebe zgoraj: z njo prenesi zapiske, kartice, pogovore in Gemini ključ na vse svoje naprave. Posnetki zvoka ostanejo v napravi.</p>
   <h3>Bližnjice (računalnik)</h3><p><kbd>R</kbd> snemanje · <kbd>N</kbd> nov zapisek · <kbd>Preslednica</kbd> predvajaj ali snemaj · <kbd>Esc</kbd> nazaj</p>`;
   w.insertAdjacentHTML('beforeend', '<p class="hint" style="text-align:left;padding:8px 0 0">SnemalniZapiski, različica __VER__</p>');

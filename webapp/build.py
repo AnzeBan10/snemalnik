@@ -57,6 +57,7 @@ site.mkdir(exist_ok=True)
 (here / 'snemalnik.html').write_text(page(False))   # za teste (ni v gitu)
 import json
 vj = {'v': ver, 'code': int(re.search(r"versionCode\s+(\d+)", (here.parent / 'app/build.gradle').read_text()).group(1)), 'apk': 'https://github.com/AnzeBan10/snemalnik/releases/download/latest/SnemalniZapiski.apk', 'pwa': 'https://anzeban10.github.io/snemalnik/', 'guide': 'https://anzeban10.github.io/snemalnik/namesti.html', 'notes': [l.strip() for l in (here / 'whatsnew.txt').read_text().splitlines() if l.strip()]}
+vj['force'] = not (here / 'optional_update').exists()   # nova različica je obvezna; datoteka webapp/optional_update (prazna) jo za to izdajo naredi neobvezno
 (site / 'version.json').write_text(json.dumps(vj, ensure_ascii=False))   # aplikacija iz tega ugotovi, da obstaja novejša različica
 worker = (here / 'tts/worker.js').read_text()          # slovenski glas: delavec (glas in knjižnice prenese scripts/fetch_voice.sh)
 for d in (site / 'tts', here.parent / 'app/src/main/assets/tts'):
