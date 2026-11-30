@@ -1,5 +1,5 @@
 name: Meritve glasu (ročno)
-# Sintetizira stavke s pravim glasom Artur in izmeri višino tona in barvo pred obdelavo in po njej (Maja, Nika, Globoki). Zažene se samo ročno.
+# Preizkus pravih glasov sl/it/en s tehnologijo aplikacije (espeak-ng WASM + onnxruntime-web): fonemizacija, model, smiselnost zvoka. Zažene se samo ročno.
 on:
   workflow_dispatch:
 permissions:
@@ -9,35 +9,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: pip install piper-tts==1.2.0
-      - name: Model glasu
+      - name: Glasovi in knjižnice (kot na spletni strani)
+        run: bash scripts/fetch_voice.sh /tmp/vt --extra
+      - name: Preizkus v nodu
         run: |
-          mkdir -p /tmp/v && cd /tmp/v
-          HF=https://huggingface.co/rhasspy/piper-voices/resolve/main/sl/sl_SI/artur/medium
-          curl -fL --retry 5 --retry-delay 3 -o sl.onnx "$HF/sl_SI-artur-medium.onnx"
-          curl -fL --retry 5 --retry-delay 3 -o sl.onnx.json "$HF/sl_SI-artur-medium.onnx.json"
-      - name: Sinteza
-        run: |
-          i=0
-          while IFS= read -r line; do
-            i=$((i+1))
-            echo "$line" | python -m piper -m /tmp/v/sl.onnx -c /tmp/v/sl.onnx.json -f /tmp/v/s$i.wav
-            echo "$line" | python -m piper -m /tmp/v/sl.onnx -c /tmp/v/sl.onnx.json --length-scale 1.15 -f /tmp/v/m$i.wav
-            echo "$line" | python -m piper -m /tmp/v/sl.onnx -c /tmp/v/sl.onnx.json --length-scale 1.2 -f /tmp/v/n$i.wav
-            echo "$line" | python -m piper -m /tmp/v/sl.onnx -c /tmp/v/sl.onnx.json --length-scale 0.92 -f /tmp/v/g$i.wav
-          done < webapp/test/voice_sentences.txt
-          ls -l /tmp/v
-      - name: Meritve in vzorci
-        run: node webapp/test/voice_real.js /tmp/v /tmp/out
-      - name: Vzorci za poslušanje (izdaja voice-samples)
+          mkdir -p /tmp/nodet && cd /tmp/nodet && npm init -y >/dev/null && npm i onnxruntime-web@1.18.0 >/dev/null
+          cd "$GITHUB_WORKSPACE" && NODE_PATH=/tmp/nodet/node_modules node webapp/test/voice_node.js /tmp/vt /tmp/out sl,it,en
+      - name: Vzorci (izdaja voice-samples)
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view voice-samples >/dev/null 2>&1 || gh release create voice-samples --prerelease --title "Vzorci glasov" --notes "Samodejno ustvarjeni vzorci glasov Artur, Maja, Nika in Globoki."
-          gh release upload voice-samples /tmp/out/demo_*.wav --clobber
+          gh release view voice-samples >/dev/null 2>&1 || gh release create voice-samples --prerelease --title "Vzorci glasov" --notes "Samodejno ustvarjeni vzorci glasov."
+          gh release upload voice-samples /tmp/out/node_*.wav --clobber
